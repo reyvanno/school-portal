@@ -6,6 +6,7 @@ import Lobby from "../pages/Lobby.vue";
 import Login from "../pages/Login.vue";
 import Dashboard from "../pages/Dashboard.vue";
 import ConnectionTest from "../pages/ConnectionTest.vue";
+import Unauthorized from "../pages/Unauthorized.vue";
 
 const routes = [
   {
@@ -34,6 +35,14 @@ const routes = [
     path: "/connection-test",
     name: "connection-test",
     component: ConnectionTest,
+  },
+  {
+    path: "/unauthorized",
+    name: "unauthorized",
+    component: Unauthorized,
+    meta: {
+      title: "Akses Ditolak",
+    },
   },
 
   // Route dari seluruh modul
@@ -74,19 +83,49 @@ const router = createRouter({
   },
 });
 
+if (typeof window !== "undefined") {
+  window.addEventListener("school-portal:session-expired", () => {
+    const current = router.currentRoute.value;
+    const isProtected =
+      current.meta.requiresAuth ||
+      (Array.isArray(current.meta.allowedRoles) &&
+        current.meta.allowedRoles.length > 0);
+
+    if (isProtected) {
+      router.replace({
+        name: "login",
+        query: { redirect: current.fullPath },
+      });
+    }
+  });
+}
+
 router.beforeEach(async (to) => {
   const auth = useAuthStore();
+  const allowedRoles = to.meta.allowedRoles;
+  const requiresAuth =
+    to.meta.requiresAuth ||
+    (Array.isArray(allowedRoles) && allowedRoles.length > 0);
 
-  if (to.meta.requiresAuth || to.meta.guestOnly) {
+  if (requiresAuth || to.meta.guestOnly) {
     const authenticated = await auth.ensureSession();
 
-    if (to.meta.requiresAuth && !authenticated) {
+    if (requiresAuth && !authenticated) {
       return {
         name: "login",
         query: {
           redirect: to.fullPath,
         },
       };
+    }
+
+    if (
+      requiresAuth &&
+      Array.isArray(allowedRoles) &&
+      allowedRoles.length > 0 &&
+      !allowedRoles.some((role) => auth.hasRole(role))
+    ) {
+      return { name: "unauthorized" };
     }
 
     if (to.meta.guestOnly && authenticated) {

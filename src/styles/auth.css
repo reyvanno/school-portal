@@ -8,7 +8,7 @@
 .auth-heading p{margin:0;color:#7e8ba1;font-size:12px;line-height:1.7}
 .auth-form{display:grid;gap:10px;margin-top:27px}
 .auth-form label{margin-top:7px;color:#34435e;font-size:11px;font-weight:700}
-.auth-form input{width:100%;height:45px;padding:0 13px;border:1px solid #dfe5ef;border-radius:9px;background:#fff;color:#24334e;font-size:12px}
+.auth-form input,.auth-form select{width:100%;height:45px;padding:0 13px;border:1px solid #dfe5ef;border-radius:9px;background:#fff;color:#24334e;font-size:12px}
 .auth-form input::placeholder{color:#aab3c1}
 .password-field{display:flex;align-items:center;border:1px solid #dfe5ef;border-radius:9px}
 .password-field:focus-within{outline:3px solid #a9c0ff}

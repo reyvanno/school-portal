@@ -6,7 +6,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth.store'
 import AuthLayout from '../layouts/AuthLayout.vue'
 
-const nis = ref('')
+const accountType = ref('student')
+const identifier = ref('')
 const password = ref('')
 const showPassword = ref(false)
 const errorMessage = ref('')
@@ -18,13 +19,25 @@ const route = useRoute()
 async function handleLogin() {
   errorMessage.value = ''
 
-  if (!nis.value.trim() || !password.value) {
-    errorMessage.value = 'Masukkan NIS dan password terlebih dahulu.'
+  const normalizedIdentifier = identifier.value.trim()
+
+  if (!normalizedIdentifier || !password.value) {
+    errorMessage.value = 'Masukkan identitas akun dan password terlebih dahulu.'
+    return
+  }
+
+  if (accountType.value === 'student' && !/^\d{10}$/.test(normalizedIdentifier)) {
+    errorMessage.value = 'NISN siswa harus terdiri dari 10 digit.'
+    return
+  }
+
+  if (accountType.value === 'teacher' && !/^\d{18}$/.test(normalizedIdentifier)) {
+    errorMessage.value = 'NIP guru harus terdiri dari 18 digit.'
     return
   }
 
   try {
-    await auth.login(nis.value.trim(), password.value)
+    await auth.login(normalizedIdentifier, password.value)
 
     const requestedRedirect = route.query.redirect
 
@@ -42,7 +55,7 @@ async function handleLogin() {
       error.response?.data?.error?.message ||
       error.response?.data?.message ||
       error.message ||
-      'Login gagal. Periksa NIS dan password.'
+      'Login gagal. Periksa identitas dan password.'
   }
 }
 </script>
@@ -66,24 +79,33 @@ async function handleLogin() {
 
         <h1>Masuk ke akunmu</h1>
 
-        <p>
-          Gunakan NIS dan password yang telah diberikan sekolah.
-        </p>
+        <p>Masuk menggunakan identitas yang terdaftar pada akun sekolah.</p>
       </div>
 
       <form class="auth-form" @submit.prevent="handleLogin">
 
-        <label for="nis">
-          Nomor Induk Siswa (NIS)
+        <label for="account-type">
+          Jenis akun
+        </label>
+
+        <select id="account-type" v-model="accountType" :disabled="auth.loading">
+          <option value="student">Siswa</option>
+          <option value="teacher">Guru</option>
+          <option value="admin">Admin</option>
+        </select>
+
+        <label for="identifier">
+          {{ accountType === 'student' ? 'NISN' : accountType === 'teacher' ? 'NIP' : 'Username admin' }}
         </label>
 
         <input
-          id="nis"
-          v-model.trim="nis"
+          id="identifier"
+          v-model.trim="identifier"
           type="text"
-          inputmode="numeric"
+          :inputmode="accountType === 'admin' ? 'text' : 'numeric'"
           autocomplete="username"
-          placeholder="Masukkan NIS"
+          :maxlength="accountType === 'student' ? 10 : accountType === 'teacher' ? 18 : undefined"
+          :placeholder="accountType === 'student' ? 'Masukkan NISN 10 digit' : accountType === 'teacher' ? 'Masukkan NIP 18 digit' : 'Masukkan username admin'"
           required
           :disabled="auth.loading"
         />
