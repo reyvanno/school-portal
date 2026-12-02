@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 
 import {
   getCurrentUser,
-  loginStudent,
+  login as loginRequest,
   logout as logoutRequest,
 } from "../services/auth.service";
 
@@ -17,14 +17,24 @@ function extractUser(payload) {
   if (
     !user ||
     typeof user !== "object" ||
-    !user.id ||
+    !Number.isInteger(user.id) ||
+    typeof user.login !== "string" ||
     !user.login ||
-    user.active !== true
+    typeof user.name !== "string" ||
+    !user.name ||
+    !Array.isArray(user.roles) ||
+    !Array.isArray(user.permissions) ||
+    (user.active !== undefined && typeof user.active !== "boolean") ||
+    user.active === false
   ) {
     return null;
   }
 
-  return user;
+  return {
+    ...user,
+    roles: user.roles.filter((role) => typeof role === "string"),
+    permissions: user.permissions.filter((permission) => typeof permission === "string"),
+  };
 }
 
 export const useAuthStore = defineStore("auth", () => {
@@ -34,14 +44,39 @@ export const useAuthStore = defineStore("auth", () => {
 
   const isAuthenticated = computed(() => Boolean(user.value));
 
+  /** Mengecek apakah pengguna memiliki role dengan nama yang diberikan. */
+  function hasRole(role) {
+    if (
+      !user.value ||
+      typeof role !== "string" ||
+      !Array.isArray(user.value.roles)
+    ) {
+      return false;
+    }
+
+    return user.value.roles.includes(role);
+  }
+
+  /** Mengecek permission persis sesuai string dari backend. */
+  function hasPermission(permission) {
+    return Boolean(
+      user.value &&
+        typeof permission === "string" &&
+        Array.isArray(user.value.permissions) &&
+        user.value.permissions.includes(permission),
+    );
+  }
+
   /**
-   * Login siswa.
+   * Login menggunakan identifier dari form login.
    */
-  async function login(nis, password) {
+  async function login(login, password) {
     loading.value = true;
+    user.value = null;
+    checked.value = false;
 
     try {
-      await loginStudent(nis, password);
+      await loginRequest(login, password);
 
       const session = await getCurrentUser();
       const authenticatedUser = extractUser(session.data);
@@ -57,6 +92,10 @@ export const useAuthStore = defineStore("auth", () => {
       checked.value = true;
 
       return authenticatedUser;
+    } catch (error) {
+      user.value = null;
+      checked.value = false;
+      throw error;
     } finally {
       loading.value = false;
     }
@@ -93,9 +132,7 @@ export const useAuthStore = defineStore("auth", () => {
     return false;
   }
 
-  /**
-   * Logout siswa.
-   */
+  /** Logout pengguna dan bersihkan state sesi lokal. */
   async function logout() {
     loading.value = true;
 
@@ -116,11 +153,17 @@ export const useAuthStore = defineStore("auth", () => {
     checked.value = true;
   }
 
+  if (typeof window !== "undefined") {
+    window.addEventListener("school-portal:session-expired", clearSession);
+  }
+
   return {
     user,
     checked,
     loading,
     isAuthenticated,
+    hasRole,
+    hasPermission,
     login,
     ensureSession,
     logout,

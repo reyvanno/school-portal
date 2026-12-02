@@ -21,25 +21,17 @@ export async function getCsrfToken() {
   return csrfToken;
 }
 
-/**
- * Login siswa menggunakan NIS sebagai nilai field login.
- */
-export async function loginStudent(nis, password) {
+/** Login memakai identifier sesuai jenis akun dan skema LoginRequest. */
+export async function login(login, password) {
   const token = await getCsrfToken();
-
   const response = await api.post(
     "/api/v1/auth/login",
     {
-      login: nis,
+      login,
       password,
     },
     {
-      params: {
-        csrf_token: token,
-      },
-      headers: {
-        "X-CSRF-Token": token,
-      },
+      params: { csrf_token: token },
     },
   );
 
@@ -47,7 +39,7 @@ export async function loginStudent(nis, password) {
     throw new Error(
       response.data?.error?.message ||
         response.data?.message ||
-        "Login gagal. Periksa NIS dan password.",
+        "Login gagal. Periksa identitas dan password.",
     );
   }
 
