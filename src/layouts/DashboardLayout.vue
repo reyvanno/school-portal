@@ -3,6 +3,7 @@
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth.store'
+import { useToastStore } from '../stores/toast.store'
 
 import AppSidebar from '../components/layout/AppSidebar.vue'
 import AppTopbar from '../components/layout/AppTopbar.vue'
@@ -10,6 +11,7 @@ import AppTopbar from '../components/layout/AppTopbar.vue'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const toast = useToastStore()
 
 const sidebarOpen = ref(false)
 
@@ -48,11 +50,11 @@ function closeSidebar() {
 async function handleLogout() {
   try {
     await auth.logout()
+    toast.success('Logout berhasil.')
     await router.replace({ name: 'login' })
   } catch (error) {
-    console.error('Logout gagal:', error)
-
     auth.clearSession()
+    toast.warning('Sesi lokal diakhiri. Server tidak mengonfirmasi logout.')
     await router.replace({ name: 'login' })
   }
 }

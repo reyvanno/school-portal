@@ -1,0 +1,484 @@
+{
+  "database": "smk_academy_staging",
+  "base": "http://127.0.0.1:8070",
+  "captured_utc": "2026-11-30T09:33:05.151732+00:00",
+  "vue_uat": "NOT_VERIFIED",
+  "deployment": {
+    "status": "DEPLOYED",
+    "academy_version": "19.0.1.8.1",
+    "library_version": "19.0.1.0.0",
+    "new_uat_accounts": 3,
+    "reused_demo_teacher_accounts": 2,
+    "tracked_fixture_creations": 30,
+    "historical_tables_unchanged": 70,
+    "baseline_filestore_verified": 91,
+    "orphan_checklist_files_restored": 6,
+    "basic_auth_unchanged": true,
+    "ngrok_running": true,
+    "ngrok_without_basic_auth_http": 401
+  },
+  "clone_gate": {
+    "sessions_pass": 8,
+    "sessions_total": 8,
+    "http_pass": 31,
+    "http_total": 31,
+    "academy_regression_pass": 152,
+    "academy_regression_fail": 0,
+    "academy_regression_error": 0,
+    "library_regression_pass": 20,
+    "library_regression_fail": 0,
+    "library_regression_error": 0
+  },
+  "accounts": {
+    "academic_admin": {
+      "odoo_session_http": 200,
+      "odoo_uid_present": true,
+      "auth_me_http": 200,
+      "roles": [
+        "academic_admin"
+      ],
+      "pass": true
+    },
+    "subject_teacher": {
+      "odoo_session_http": 200,
+      "odoo_uid_present": true,
+      "auth_me_http": 200,
+      "roles": [
+        "subject_teacher"
+      ],
+      "pass": true
+    },
+    "homeroom_teacher": {
+      "odoo_session_http": 200,
+      "odoo_uid_present": true,
+      "auth_me_http": 200,
+      "roles": [
+        "subject_teacher",
+        "homeroom_teacher"
+      ],
+      "pass": true
+    },
+    "library_staff": {
+      "odoo_session_http": 200,
+      "odoo_uid_present": true,
+      "auth_me_http": 200,
+      "roles": [
+        "library_staff"
+      ],
+      "pass": true
+    },
+    "teacher_library_staff": {
+      "odoo_session_http": 200,
+      "odoo_uid_present": true,
+      "auth_me_http": 200,
+      "roles": [
+        "subject_teacher",
+        "library_staff"
+      ],
+      "pass": true
+    },
+    "student_a": {
+      "odoo_session_http": 200,
+      "odoo_uid_present": true,
+      "auth_me_http": 200,
+      "roles": [
+        "student"
+      ],
+      "pass": true
+    },
+    "student_b": {
+      "odoo_session_http": 200,
+      "odoo_uid_present": true,
+      "auth_me_http": 200,
+      "roles": [
+        "student"
+      ],
+      "pass": true
+    },
+    "student_report": {
+      "odoo_session_http": 200,
+      "odoo_uid_present": true,
+      "auth_me_http": 200,
+      "roles": [
+        "student"
+      ],
+      "pass": true
+    }
+  },
+  "requests": [
+    {
+      "alias": "academic_admin",
+      "method": "GET",
+      "path": "/api/v1/academy/students",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 20,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "academic_admin",
+      "method": "GET",
+      "path": "/api/v1/library/reports/summary",
+      "http": 403,
+      "expected_http": 403,
+      "data_count": 0,
+      "nonempty_required": false,
+      "pass": true,
+      "error_code": "FORBIDDEN",
+      "error_message_redacted": null
+    },
+    {
+      "alias": "subject_teacher",
+      "method": "GET",
+      "path": "/api/v2/academy/my-schedule?scope=week&date=2026-11-25",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "subject_teacher",
+      "method": "GET",
+      "path": "/api/v2/academy/learning-assignments",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "subject_teacher",
+      "method": "GET",
+      "path": "/api/v1/library/books",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 3,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "subject_teacher",
+      "method": "GET",
+      "path": "/api/v1/library/reports/summary",
+      "http": 403,
+      "expected_http": 403,
+      "data_count": 0,
+      "nonempty_required": false,
+      "pass": true,
+      "error_code": "FORBIDDEN",
+      "error_message_redacted": null
+    },
+    {
+      "alias": "subject_teacher",
+      "method": "GET",
+      "path": "/api/v1/accounts",
+      "http": 403,
+      "expected_http": 403,
+      "data_count": 0,
+      "nonempty_required": false,
+      "pass": true,
+      "error_code": "FORBIDDEN",
+      "error_message_redacted": null
+    },
+    {
+      "alias": "homeroom_teacher",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/homeroom/recap?class_id=1337&semester_id=605",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "homeroom_teacher",
+      "method": "GET",
+      "path": "/api/v2/academy/report-cards",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 2,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "library_staff",
+      "method": "GET",
+      "path": "/api/v1/library/books",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 3,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "library_staff",
+      "method": "GET",
+      "path": "/api/v1/library/loans",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 4,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "library_staff",
+      "method": "GET",
+      "path": "/api/v1/library/reports/summary",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "library_staff",
+      "method": "GET",
+      "path": "/api/v1/academy/students",
+      "http": 403,
+      "expected_http": 403,
+      "data_count": 0,
+      "nonempty_required": false,
+      "pass": true,
+      "error_code": "FORBIDDEN",
+      "error_message_redacted": null
+    },
+    {
+      "alias": "teacher_library_staff",
+      "method": "GET",
+      "path": "/api/v2/academy/my-schedule?scope=week&date=2026-11-26",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "teacher_library_staff",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/sessions",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "teacher_library_staff",
+      "method": "GET",
+      "path": "/api/v2/academy/learning-assignments",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "teacher_library_staff",
+      "method": "GET",
+      "path": "/api/v1/library/loans",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 4,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "teacher_library_staff",
+      "method": "GET",
+      "path": "/api/v1/library/reports/summary",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "teacher_library_staff",
+      "method": "GET",
+      "path": "/api/v1/accounts",
+      "http": 403,
+      "expected_http": 403,
+      "data_count": 0,
+      "nonempty_required": false,
+      "pass": true,
+      "error_code": "FORBIDDEN",
+      "error_message_redacted": null
+    },
+    {
+      "alias": "student_a",
+      "method": "GET",
+      "path": "/api/v2/academy/my-schedule?scope=week&date=2026-11-25",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 2,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "student_a",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/my",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 4,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "student_a",
+      "method": "GET",
+      "path": "/api/v2/academy/learning-assignments",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 4,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "student_a",
+      "method": "GET",
+      "path": "/api/v2/academy/report-cards",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 0,
+      "nonempty_required": false,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "student_a",
+      "method": "GET",
+      "path": "/api/v1/academy/fees/bills",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "student_a",
+      "method": "GET",
+      "path": "/api/v1/library/my-loans",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "student_a",
+      "method": "GET",
+      "path": "/api/v1/library/books",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 3,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "student_a",
+      "method": "GET",
+      "path": "/api/v1/academy/students/2240",
+      "http": 404,
+      "expected_http": 404,
+      "data_count": 0,
+      "nonempty_required": false,
+      "pass": true,
+      "error_code": "NOT_FOUND",
+      "error_message_redacted": null
+    },
+    {
+      "alias": "student_a",
+      "method": "GET",
+      "path": "/api/v1/library/loans",
+      "http": 403,
+      "expected_http": 403,
+      "data_count": 0,
+      "nonempty_required": false,
+      "pass": true,
+      "error_code": "FORBIDDEN",
+      "error_message_redacted": null
+    },
+    {
+      "alias": "student_b",
+      "method": "GET",
+      "path": "/api/v1/library/my-loans",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "student_report",
+      "method": "GET",
+      "path": "/api/v2/academy/report-cards",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    },
+    {
+      "alias": "student_report",
+      "method": "GET",
+      "path": "/api/v2/academy/gradebooks",
+      "http": 200,
+      "expected_http": 200,
+      "data_count": 1,
+      "nonempty_required": true,
+      "pass": true,
+      "error_code": null,
+      "error_message_redacted": null
+    }
+  ],
+  "pass": true,
+  "failure_labels": []
+}

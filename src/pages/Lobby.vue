@@ -21,27 +21,13 @@ const features = [
   },
   {
     number: '03',
-    icon: 'store',
-    title: 'Koperasi & E-Kantin',
-    description: 'Akses layanan koperasi dan pemesanan kantin sekolah.',
-    tone: 'green',
-  },
-  {
-    number: '04',
-    icon: 'book',
-    title: 'Perpustakaan',
-    description: 'Temukan informasi buku dan layanan perpustakaan.',
-    tone: 'purple',
-  },
-  {
-    number: '05',
     icon: 'clipboard',
     title: 'Kehadiran & Catatan',
     description: 'Pantau informasi presensi dan catatan siswa.',
     tone: 'orange',
   },
   {
-    number: '06',
+    number: '04',
     icon: 'megaphone',
     title: 'Pengumuman',
     description: 'Ikuti informasi dan kabar terbaru dari sekolah.',
@@ -50,11 +36,8 @@ const features = [
 ]
 
 const audiences = [
-  { initials: 'AD', name: 'Admin', description: 'Pengelolaan portal' },
-  { initials: 'PT', name: 'Petugas', description: 'Layanan operasional' },
-  { initials: 'GU', name: 'Guru', description: 'Akademik dan kelas' },
-  { initials: 'SW', name: 'Siswa', description: 'Informasi pembelajaran' },
-  { initials: 'OT', name: 'Orang Tua', description: 'Informasi anak' },
+  { initials: 'GU', name: 'Guru Mata Pelajaran', description: 'Pembelajaran dan penilaian' },
+  { initials: 'SW', name: 'Siswa', description: 'Informasi dan aktivitas akademik' },
 ]
 </script>
 

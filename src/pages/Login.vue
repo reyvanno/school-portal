@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useAuthStore } from '../stores/auth.store'
 import AuthLayout from '../layouts/AuthLayout.vue'
+import { useToastStore } from '../stores/toast.store'
 
 const accountType = ref('student')
 const identifier = ref('')
@@ -13,6 +14,7 @@ const showPassword = ref(false)
 const errorMessage = ref('')
 
 const auth = useAuthStore()
+const toast = useToastStore()
 const router = useRouter()
 const route = useRoute()
 
@@ -37,7 +39,15 @@ async function handleLogin() {
   }
 
   try {
-    await auth.login(normalizedIdentifier, password.value)
+    const authenticatedUser = await auth.login(normalizedIdentifier, password.value)
+    const isPortalRole = authenticatedUser.roles.some((role) =>
+      ['student', 'subject_teacher', 'homeroom_teacher'].includes(role),
+    )
+    if (!isPortalRole) {
+      await auth.logout()
+      throw new Error('Akun ini tidak memiliki akses ke School Portal.')
+    }
+    toast.success('Login berhasil.')
 
     const requestedRedirect = route.query.redirect
 
@@ -51,11 +61,13 @@ async function handleLogin() {
 
     await router.replace(redirect)
   } catch (error) {
-    errorMessage.value =
+    errorMessage.value = ''
+    toast.error(
       error.response?.data?.error?.message ||
       error.response?.data?.message ||
       error.message ||
-      'Login gagal. Periksa identitas dan password.'
+      'Login gagal. Periksa identitas dan password.',
+    )
   }
 }
 </script>
@@ -91,21 +103,20 @@ async function handleLogin() {
         <select id="account-type" v-model="accountType" :disabled="auth.loading">
           <option value="student">Siswa</option>
           <option value="teacher">Guru</option>
-          <option value="admin">Admin</option>
         </select>
 
         <label for="identifier">
-          {{ accountType === 'student' ? 'NISN' : accountType === 'teacher' ? 'NIP' : 'Username admin' }}
+          {{ accountType === 'student' ? 'NISN' : 'NIP' }}
         </label>
 
         <input
           id="identifier"
           v-model.trim="identifier"
           type="text"
-          :inputmode="accountType === 'admin' ? 'text' : 'numeric'"
+          inputmode="numeric"
           autocomplete="username"
-          :maxlength="accountType === 'student' ? 10 : accountType === 'teacher' ? 18 : undefined"
-          :placeholder="accountType === 'student' ? 'Masukkan NISN 10 digit' : accountType === 'teacher' ? 'Masukkan NIP 18 digit' : 'Masukkan username admin'"
+          :maxlength="accountType === 'student' ? 10 : 18"
+          :placeholder="accountType === 'student' ? 'Masukkan NISN 10 digit' : 'Masukkan NIP 18 digit'"
           required
           :disabled="auth.loading"
         />

@@ -1,6 +1,8 @@
-
 <script setup>
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { useAuthStore } from '../../stores/auth.store'
+import { navigation } from '../../config/navigation'
 
 defineProps({
   open: {
@@ -12,45 +14,42 @@ defineProps({
 const emit = defineEmits(['close', 'logout'])
 
 const route = useRoute()
+const auth = useAuthStore()
 
-const menuItems = [
-  {
-    label: 'Dashboard',
-    icon: '⌂',
-    path: '/dashboard',
-    disabled: false,
-  },
-  {
-    label: 'Akademik',
-    icon: '▦',
-    disabled: true,
-  },
-  {
-    label: 'Tagihan SPP',
-    icon: 'Rp',
-    disabled: true,
-  },
-  {
-    label: 'Koperasi',
-    icon: '▣',
-    disabled: true,
-  },
-  {
-    label: 'Perpustakaan',
-    icon: '▤',
-    disabled: true,
-  },
-  {
-    label: 'Kehadiran',
-    icon: '✓',
-    disabled: true,
-  },
-  {
-    label: 'Pengumuman',
-    icon: '◉',
-    disabled: true,
-  },
-]
+function canAccess(item) {
+  if (!auth.isAuthenticated) return false
+
+  if (!Array.isArray(item.allowedRoles) || item.allowedRoles.length === 0) {
+    return true
+  }
+
+  return item.allowedRoles.some((role) => auth.hasRole(role))
+}
+
+const menuItems = computed(() =>
+  navigation.reduce((visibleItems, item) => {
+    if (Array.isArray(item.children)) {
+      const children = item.children.filter(canAccess)
+
+      if (children.length > 0) {
+        visibleItems.push({ ...item, children })
+      }
+
+      return visibleItems
+    }
+
+    if (canAccess(item)) visibleItems.push(item)
+    return visibleItems
+  }, []),
+)
+
+function isItemActive(item) {
+  if (item.path) {
+    return route.path === item.path || route.path.startsWith(`${item.path}/`)
+  }
+
+  return item.children?.some(isItemActive) || false
+}
 </script>
 
 <template>
@@ -88,26 +87,38 @@ const menuItems = [
     <nav class="side-nav">
       <template v-for="item in menuItems" :key="item.label">
         <RouterLink
-          v-if="!item.disabled"
+          v-if="item.path"
           :to="item.path"
           class="side-link"
-          :class="{
-            'side-link--active': route.path === item.path,
-          }"
-          :aria-current="route.path === item.path ? 'page' : undefined"
+          :class="{ 'side-link--active': isItemActive(item) }"
+          :aria-current="isItemActive(item) ? 'page' : undefined"
           @click="emit('close')"
         >
           <span class="side-icon">{{ item.icon }}</span>
           <span>{{ item.label }}</span>
         </RouterLink>
 
-        <div
-          v-else
-          class="side-link side-link--disabled"
-        >
-          <span class="side-icon">{{ item.icon }}</span>
-          <span>{{ item.label }}</span>
-          <small>Segera</small>
+        <div v-else class="side-nav-group">
+          <div
+            class="side-link side-nav-group__title"
+            :class="{ 'side-link--active': isItemActive(item) }"
+          >
+            <span class="side-icon">{{ item.icon }}</span>
+            <span>{{ item.label }}</span>
+          </div>
+
+          <RouterLink
+            v-for="child in item.children"
+            :key="child.path"
+            :to="child.path"
+            class="side-link side-nav-child"
+            :class="{ 'side-link--active': isItemActive(child) }"
+            :aria-current="isItemActive(child) ? 'page' : undefined"
+            @click="emit('close')"
+          >
+            <span class="side-icon">{{ child.icon }}</span>
+            <span>{{ child.label }}</span>
+          </RouterLink>
         </div>
       </template>
     </nav>
@@ -130,3 +141,16 @@ const menuItems = [
     </div>
   </aside>
 </template>
+
+<style scoped>
+.side-nav-group__title {
+  cursor: default;
+}
+
+.side-nav-child {
+  min-height: 40px;
+  margin-left: 13px;
+  padding-left: 11px;
+  font-size: 11px;
+}
+</style>

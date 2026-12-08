@@ -84,7 +84,7 @@ const safeRadius = computed(() =>
 .base-card {
   width: 100%;
   min-width: 0;
-  background: #fff;
+  background: var(--color-surface, #fff);
   transition:
     box-shadow 0.2s ease,
     border-color 0.2s ease,
@@ -132,7 +132,7 @@ const safeRadius = computed(() =>
 
 /* Shadow */
 .base-card--shadow {
-  box-shadow: 0 4px 16px rgb(24 36 59 / 5%);
+  box-shadow: 0 5px 18px rgb(24 36 59 / 5%);
 }
 
 /* Hover */

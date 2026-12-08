@@ -1,0 +1,88 @@
+export const navigation = [
+  {
+    label: "Dashboard",
+    icon: "⌂",
+    path: "/dashboard",
+    requiresAuth: true,
+  },
+  {
+    label: "Akademik",
+    icon: "▦",
+    children: [
+      {
+        label: "Jadwal Pelajaran",
+        icon: "◷",
+        path: "/schedule",
+        requiresAuth: true,
+        allowedRoles: ["student", "subject_teacher"],
+      },
+      {
+        label: "Kehadiran Saya",
+        icon: "A",
+        path: "/attendance",
+        requiresAuth: true,
+        allowedRoles: ["student"],
+      },
+      {
+        label: "Sesi Kehadiran",
+        icon: "A",
+        path: "/teaching-attendance",
+        requiresAuth: true,
+        allowedRoles: ["subject_teacher"],
+      },
+      {
+        label: "Tugas Pembelajaran",
+        icon: "✓",
+        path: "/assignments",
+        requiresAuth: true,
+        allowedRoles: ["student", "subject_teacher"],
+      },
+      {
+        label: "Nilai Akademik",
+        icon: "▤",
+        path: "/grades",
+        requiresAuth: true,
+        allowedRoles: ["student", "subject_teacher"],
+      },
+      {
+        label: "Rapor Akademik",
+        icon: "▧",
+        path: "/report-cards",
+        requiresAuth: true,
+        allowedRoles: ["student", "subject_teacher"],
+      },
+      {
+        label: "Tagihan Sekolah",
+        icon: "Rp",
+        path: "/finance/bills",
+        requiresAuth: true,
+        allowedRoles: ["student"],
+      },
+      {
+        label: "Riwayat Pembayaran",
+        icon: "↗",
+        path: "/finance/payments",
+        requiresAuth: true,
+        allowedRoles: ["student"],
+      },
+    ],
+  },
+  {
+    label: "Wali Kelas",
+    icon: "K",
+    children: [
+      { label: "Dashboard Kelas", icon: "⌂", path: "/homeroom", requiresAuth: true, allowedRoles: ["homeroom_teacher"] },
+      { label: "Data Siswa", icon: "S", path: "/homeroom/students", requiresAuth: true, allowedRoles: ["homeroom_teacher"] },
+      { label: "Absensi Kelas", icon: "A", path: "/homeroom/attendance", requiresAuth: true, allowedRoles: ["homeroom_teacher"] },
+      { label: "Monitoring Nilai", icon: "N", path: "/homeroom/grades", requiresAuth: true, allowedRoles: ["homeroom_teacher"] },
+      { label: "Rapor Kelas", icon: "R", path: "/homeroom/reports", requiresAuth: true, allowedRoles: ["homeroom_teacher"] },
+    ],
+  },
+  {
+    label: "Akun Saya",
+    icon: "◎",
+    path: "/profile",
+    requiresAuth: true,
+    allowedRoles: ["student", "subject_teacher", "homeroom_teacher"],
+  },
+];

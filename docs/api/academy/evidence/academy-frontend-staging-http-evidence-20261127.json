@@ -1,0 +1,1341 @@
+{
+  "checked_at": "2026-11-27T14:17:02.509275+00:00",
+  "staging_version": "19.0.1.8.1",
+  "base_url": "http://127.0.0.1:8070",
+  "openapi_sha256": "bfc9be3a34f19ebde73b5b8a0da69f65d80b88f29f1a2bb63cf14ae1183b63d8",
+  "endpoints": [
+    {
+      "topic": "auth",
+      "method": "POST",
+      "path": "/web/session/authenticate",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "result": {
+          "uid": "***REDACTED***"
+        }
+      }
+    },
+    {
+      "topic": "auth",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": {
+          "id": "***REDACTED***",
+          "login": "***REDACTED***",
+          "name": "***REDACTED***",
+          "roles": [
+            "academic_admin"
+          ],
+          "permissions": [],
+          "student_id": null,
+          "teacher_id": null,
+          "active": "***REDACTED***",
+          "commerce_units": []
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "attendance",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/sessions",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "slot_id": "***REDACTED***",
+            "date": "***REDACTED***",
+            "teacher_id": "***REDACTED***",
+            "original_teacher_id": "***REDACTED***",
+            "exception_id": null,
+            "opened_by_id": "***REDACTED***",
+            "is_substitute": "***REDACTED***",
+            "class_id": "***REDACTED***",
+            "subject_id": "***REDACTED***",
+            "semester_id": "***REDACTED***",
+            "state": "open"
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 6
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "attendance",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/sessions/4",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": {
+          "id": "***REDACTED***",
+          "slot_id": "***REDACTED***",
+          "date": "***REDACTED***",
+          "teacher_id": "***REDACTED***",
+          "original_teacher_id": "***REDACTED***",
+          "exception_id": null,
+          "opened_by_id": "***REDACTED***",
+          "is_substitute": "***REDACTED***",
+          "class_id": "***REDACTED***",
+          "subject_id": "***REDACTED***",
+          "semester_id": "***REDACTED***",
+          "state": "open",
+          "records": [
+            {
+              "id": "***REDACTED***",
+              "session_id": "***REDACTED***",
+              "student_id": "***REDACTED***",
+              "enrollment_id": "***REDACTED***",
+              "status": "present",
+              "reason": null,
+              "marked_by_id": "***REDACTED***"
+            }
+          ]
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "attendance",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/homeroom/recap?class_id=1337&semester_id=605",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": {
+          "class_id": "***REDACTED***",
+          "semester_id": "***REDACTED***",
+          "date_start": "***REDACTED***",
+          "date_end": "***REDACTED***",
+          "students": [
+            {
+              "student_id": "***REDACTED***",
+              "semester_id": "***REDACTED***",
+              "class_id": "***REDACTED***",
+              "date_start": "***REDACTED***",
+              "date_end": "***REDACTED***",
+              "present": "***REDACTED***",
+              "excused": "***REDACTED***",
+              "sick": "***REDACTED***",
+              "absent": "***REDACTED***",
+              "total_sessions": 4,
+              "unmarked": "***REDACTED***"
+            }
+          ]
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "phase2",
+      "method": "GET",
+      "path": "/api/v2/academy/learning-assignments",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "teaching_assignment_id": "***REDACTED***",
+            "class_id": "***REDACTED***",
+            "subject_id": "***REDACTED***",
+            "semester_id": "***REDACTED***",
+            "title": "***REDACTED***",
+            "state": "published",
+            "due_at": "***REDACTED***",
+            "published_at": null
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 29
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "phase2",
+      "method": "GET",
+      "path": "/api/v2/academy/learning-assignments/888",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": {
+          "id": "***REDACTED***",
+          "teaching_assignment_id": "***REDACTED***",
+          "class_id": "***REDACTED***",
+          "subject_id": "***REDACTED***",
+          "semester_id": "***REDACTED***",
+          "title": "***REDACTED***",
+          "state": "published",
+          "due_at": "***REDACTED***",
+          "published_at": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "phase2",
+      "method": "GET",
+      "path": "/api/v2/academy/learning-assignments/888/submissions",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "assignment_id": "***REDACTED***",
+            "student_id": "***REDACTED***",
+            "enrollment_id": "***REDACTED***",
+            "state": "pending",
+            "submitted_at": null,
+            "revision_number": "***REDACTED***",
+            "is_late": "***REDACTED***",
+            "score_is_set": "***REDACTED***",
+            "score": null,
+            "normalized_score": null,
+            "teacher_feedback": null
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 2
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "phase2",
+      "method": "GET",
+      "path": "/api/v2/academy/gradebooks",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "enrollment_id": "***REDACTED***",
+            "semester_id": "***REDACTED***",
+            "subject_id": "***REDACTED***",
+            "policy_id": null,
+            "configuration_status": "***REDACTED***",
+            "state": "draft",
+            "score_is_complete": "***REDACTED***",
+            "final_score": null,
+            "components": [
+              {
+                "component_id": "***REDACTED***",
+                "source_type": "***REDACTED***",
+                "score": null,
+                "weight": "***REDACTED***",
+                "weighted_score": null
+              }
+            ]
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 2
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "phase2",
+      "method": "GET",
+      "path": "/api/v2/academy/report-cards",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "enrollment_id": "***REDACTED***",
+            "semester_id": "***REDACTED***",
+            "state": "published",
+            "snapshot_version": "***REDACTED***",
+            "snapshot_hash": null,
+            "published_at": "***REDACTED***",
+            "lines": [
+              {
+                "subject_id": "***REDACTED***",
+                "final_score": "***REDACTED***",
+                "passing_score": "***REDACTED***",
+                "predicate": null
+              }
+            ]
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 5
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "schedule_admin",
+      "method": "GET",
+      "path": "/api/v2/academy/rooms",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "code": "***REDACTED***",
+            "name": "***REDACTED***",
+            "active": "***REDACTED***"
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 3,
+          "total_pages": 1
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "schedule_admin",
+      "method": "GET",
+      "path": "/api/v2/academy/teacher-competencies",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "teacher_id": "***REDACTED***",
+            "subject_id": "***REDACTED***",
+            "major_id": "***REDACTED***",
+            "grade_level": null,
+            "date_start": "***REDACTED***",
+            "date_end": "***REDACTED***",
+            "active": "***REDACTED***"
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 3,
+          "total_pages": 1
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "schedule_admin",
+      "method": "GET",
+      "path": "/api/v2/academy/teaching-assignments",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "teacher_id": "***REDACTED***",
+            "class_id": "***REDACTED***",
+            "subject_id": "***REDACTED***",
+            "academic_year_id": "***REDACTED***",
+            "semester_id": null,
+            "valid_from": "***REDACTED***",
+            "valid_to": "***REDACTED***",
+            "active": "***REDACTED***"
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 18,
+          "total_pages": 1
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "schedule_admin",
+      "method": "GET",
+      "path": "/api/v2/academy/schedule-slots",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "teaching_assignment_id": "***REDACTED***",
+            "class_id": "***REDACTED***",
+            "class_name": "***REDACTED***",
+            "teacher_id": "***REDACTED***",
+            "teacher_name": "***REDACTED***",
+            "subject_id": "***REDACTED***",
+            "subject_name": "***REDACTED***",
+            "academic_year_id": "***REDACTED***",
+            "semester_id": "***REDACTED***",
+            "weekday": "***REDACTED***",
+            "slot_number": "***REDACTED***",
+            "start_time": "***REDACTED***",
+            "end_time": "***REDACTED***",
+            "valid_from": "***REDACTED***",
+            "valid_to": "***REDACTED***",
+            "status": "***REDACTED***",
+            "previous_slot_id": null,
+            "room_id": null
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 7,
+          "total_pages": 1
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "schedule_admin",
+      "method": "GET",
+      "path": "/api/v1/academy/schedule-slots",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "teaching_assignment_id": "***REDACTED***",
+            "class_id": "***REDACTED***",
+            "class_name": "***REDACTED***",
+            "teacher_id": "***REDACTED***",
+            "teacher_name": "***REDACTED***",
+            "subject_id": "***REDACTED***",
+            "subject_name": "***REDACTED***",
+            "academic_year_id": "***REDACTED***",
+            "semester_id": "***REDACTED***",
+            "weekday": "***REDACTED***",
+            "slot_number": "***REDACTED***",
+            "start_time": "***REDACTED***",
+            "end_time": "***REDACTED***",
+            "valid_from": "***REDACTED***",
+            "valid_to": "***REDACTED***",
+            "status": "***REDACTED***",
+            "previous_slot_id": null
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 50,
+          "total": 7,
+          "total_pages": 1
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "finance",
+      "method": "GET",
+      "path": "/api/v1/academy/fees/items",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "code": "***REDACTED***",
+            "name": "***REDACTED***",
+            "category": "***REDACTED***",
+            "required_charge": false,
+            "billing_cycle": "***REDACTED***",
+            "default_amount": "***REDACTED***",
+            "due_day": "***REDACTED***",
+            "currency_id": "***REDACTED***",
+            "active": "***REDACTED***"
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 4,
+          "total_pages": 1
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "finance",
+      "method": "GET",
+      "path": "/api/v1/academy/fees/bills",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "student_id": "***REDACTED***",
+            "enrollment_id": "***REDACTED***",
+            "period_year": "***REDACTED***",
+            "period_month": "***REDACTED***",
+            "currency_id": "***REDACTED***",
+            "state": "open",
+            "required_amount": "***REDACTED***",
+            "optional_amount": "***REDACTED***",
+            "total_amount": "***REDACTED***",
+            "paid_amount": "***REDACTED***",
+            "balance_amount": "***REDACTED***",
+            "required_balance": "***REDACTED***",
+            "arrears_amount": "***REDACTED***",
+            "payment_status": "partial"
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 2,
+          "total_pages": 1
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "finance",
+      "method": "GET",
+      "path": "/api/v1/academy/fees/bills/2",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": {
+          "id": "***REDACTED***",
+          "student_id": "***REDACTED***",
+          "enrollment_id": "***REDACTED***",
+          "period_year": "***REDACTED***",
+          "period_month": "***REDACTED***",
+          "currency_id": "***REDACTED***",
+          "state": "open",
+          "required_amount": "***REDACTED***",
+          "optional_amount": "***REDACTED***",
+          "total_amount": "***REDACTED***",
+          "paid_amount": "***REDACTED***",
+          "balance_amount": "***REDACTED***",
+          "required_balance": "***REDACTED***",
+          "arrears_amount": "***REDACTED***",
+          "payment_status": "partial",
+          "lines": [
+            {
+              "id": "***REDACTED***",
+              "item_id": "***REDACTED***",
+              "item_name": "***REDACTED***",
+              "required_charge": false,
+              "quantity": "***REDACTED***",
+              "unit_amount": "***REDACTED***",
+              "amount": "***REDACTED***",
+              "paid_amount": "***REDACTED***",
+              "balance_amount": "***REDACTED***",
+              "due_date": "***REDACTED***"
+            }
+          ],
+          "payments": [
+            {
+              "id": "***REDACTED***",
+              "bill_id": "***REDACTED***",
+              "amount": "***REDACTED***",
+              "payment_date": "***REDACTED***",
+              "method": "***REDACTED***",
+              "reference": "***REDACTED***",
+              "state": "***REDACTED***",
+              "receipt_id": "***REDACTED***",
+              "allocations": [
+                {
+                  "line_id": "***REDACTED***",
+                  "amount": "***REDACTED***"
+                }
+              ],
+              "recorded_by_id": "***REDACTED***",
+              "reversal_reason": null,
+              "reversed_at": null,
+              "reversed_by_id": null
+            }
+          ]
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "finance",
+      "method": "GET",
+      "path": "/api/v1/academy/fees/payments?bill_id=2",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [
+          {
+            "id": "***REDACTED***",
+            "bill_id": "***REDACTED***",
+            "amount": "***REDACTED***",
+            "payment_date": "***REDACTED***",
+            "method": "***REDACTED***",
+            "reference": "***REDACTED***",
+            "state": "***REDACTED***",
+            "receipt_id": "***REDACTED***",
+            "allocations": [
+              {
+                "line_id": "***REDACTED***",
+                "amount": "***REDACTED***"
+              }
+            ],
+            "recorded_by_id": "***REDACTED***",
+            "reversal_reason": null,
+            "reversed_at": null,
+            "reversed_by_id": null
+          }
+        ],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 1,
+          "total_pages": 1
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "spp_vs_fees",
+      "method": "GET",
+      "path": "/api/v1/academy/spp/bills",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 403,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": false,
+        "error": {
+          "code": "***REDACTED***",
+          "message": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "spp_vs_fees",
+      "method": "GET",
+      "path": "/api/v1/finance/spp/bills",
+      "role": "academic_admin_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 403,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": false,
+        "error": {
+          "code": "***REDACTED***",
+          "message": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "auth",
+      "method": "POST",
+      "path": "/web/session/authenticate",
+      "role": "teacher_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "result": {
+          "uid": "***REDACTED***"
+        }
+      }
+    },
+    {
+      "topic": "auth",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "role": "teacher_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": {
+          "id": "***REDACTED***",
+          "login": "***REDACTED***",
+          "name": "***REDACTED***",
+          "roles": [
+            "subject_teacher"
+          ],
+          "permissions": [],
+          "student_id": null,
+          "teacher_id": "***REDACTED***",
+          "active": "***REDACTED***",
+          "commerce_units": []
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "attendance",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/sessions",
+      "role": "teacher_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 0
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "attendance",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/my",
+      "role": "teacher_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 403,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": false,
+        "error": {
+          "code": "***REDACTED***",
+          "message": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "attendance",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/homeroom/recap?class_id=1337&semester_id=605",
+      "role": "teacher_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 403,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": false,
+        "error": {
+          "code": "***REDACTED***",
+          "message": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "phase2",
+      "method": "GET",
+      "path": "/api/v2/academy/learning-assignments",
+      "role": "teacher_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 0
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "phase2",
+      "method": "GET",
+      "path": "/api/v2/academy/gradebooks",
+      "role": "teacher_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 0
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "schedule_admin",
+      "method": "GET",
+      "path": "/api/v1/academy/my-schedule?scope=semester",
+      "role": "teacher_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 422,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": false,
+        "error": {
+          "code": "***REDACTED***",
+          "message": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "schedule_admin",
+      "method": "GET",
+      "path": "/api/v1/academy/my-schedule?scope=week&date=2026-11-23",
+      "role": "teacher_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "start": "***REDACTED***",
+          "end": "***REDACTED***",
+          "total": 0,
+          "timezone": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "schedule_admin",
+      "method": "GET",
+      "path": "/api/v2/academy/teaching-assignments",
+      "role": "teacher_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 0,
+          "total_pages": 0
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "finance",
+      "method": "GET",
+      "path": "/api/v1/academy/fees/bills",
+      "role": "teacher_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 403,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": false,
+        "error": {
+          "code": "***REDACTED***",
+          "message": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "auth",
+      "method": "POST",
+      "path": "/web/session/authenticate",
+      "role": "student_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "result": {
+          "uid": "***REDACTED***"
+        }
+      }
+    },
+    {
+      "topic": "auth",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "role": "student_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": {
+          "id": "***REDACTED***",
+          "login": "***REDACTED***",
+          "name": "***REDACTED***",
+          "roles": [
+            "student"
+          ],
+          "permissions": [],
+          "student_id": "***REDACTED***",
+          "teacher_id": null,
+          "active": "***REDACTED***",
+          "commerce_units": []
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "attendance",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/sessions",
+      "role": "student_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 403,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": false,
+        "error": {
+          "code": "***REDACTED***",
+          "message": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "attendance",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/my",
+      "role": "student_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 0
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "attendance",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/my/recap?semester_id=605",
+      "role": "student_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": {
+          "student_id": "***REDACTED***",
+          "semester_id": "***REDACTED***",
+          "class_id": null,
+          "date_start": "***REDACTED***",
+          "date_end": "***REDACTED***",
+          "present": "***REDACTED***",
+          "excused": "***REDACTED***",
+          "sick": "***REDACTED***",
+          "absent": "***REDACTED***",
+          "total_sessions": 0,
+          "unmarked": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "phase2",
+      "method": "GET",
+      "path": "/api/v2/academy/learning-assignments",
+      "role": "student_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 0
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "phase2",
+      "method": "GET",
+      "path": "/api/v2/academy/report-cards",
+      "role": "student_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 0
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "student_schedule",
+      "method": "GET",
+      "path": "/api/v1/academy/my-schedule?scope=semester",
+      "role": "student_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 422,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": false,
+        "error": {
+          "code": "***REDACTED***",
+          "message": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "student_schedule",
+      "method": "GET",
+      "path": "/api/v1/academy/my-schedule?scope=week&date=2026-11-23",
+      "role": "student_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "start": "***REDACTED***",
+          "end": "***REDACTED***",
+          "total": 0,
+          "timezone": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "finance",
+      "method": "GET",
+      "path": "/api/v1/academy/fees/bills",
+      "role": "student_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 0,
+          "total_pages": 0
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "spp_vs_fees",
+      "method": "GET",
+      "path": "/api/v1/academy/spp/bills",
+      "role": "student_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 0,
+          "total_pages": 0
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "spp_vs_fees",
+      "method": "GET",
+      "path": "/api/v1/finance/spp/bills",
+      "role": "student_test",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "page": 1,
+          "per_page": 20,
+          "total": 0,
+          "total_pages": 0
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "auth",
+      "method": "POST",
+      "path": "/web/session/authenticate",
+      "role": "student_test_2",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "result": {
+          "uid": "***REDACTED***"
+        }
+      }
+    },
+    {
+      "topic": "auth",
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "role": "student_test_2",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": {
+          "id": "***REDACTED***",
+          "login": "***REDACTED***",
+          "name": "***REDACTED***",
+          "roles": [
+            "student"
+          ],
+          "permissions": [],
+          "student_id": "***REDACTED***",
+          "teacher_id": null,
+          "active": "***REDACTED***",
+          "commerce_units": []
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "student_schedule",
+      "method": "GET",
+      "path": "/api/v1/academy/my-schedule?scope=semester",
+      "role": "student_test_2",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 422,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": false,
+        "error": {
+          "code": "***REDACTED***",
+          "message": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "student_schedule",
+      "method": "GET",
+      "path": "/api/v1/academy/my-schedule?scope=week&date=2026-11-23",
+      "role": "student_test_2",
+      "verification_status": "LIVE_HTTP_VERIFIED",
+      "http_status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "sanitized_response": {
+        "success": true,
+        "data": [],
+        "meta": {
+          "start": "***REDACTED***",
+          "end": "***REDACTED***",
+          "total": 0,
+          "timezone": "***REDACTED***"
+        }
+      },
+      "sample_only": true
+    },
+    {
+      "topic": "finance",
+      "method": "GET",
+      "path": "/api/v1/academy/fees/bills",
+      "role": "finance_staff_test",
+      "verification_status": "REGISTERED_NOT_HTTP_VERIFIED",
+      "http_status": null,
+      "reason_unverified": "auth blocker: akun testing finance_staff ID 2348 nonaktif; akun lain terlindungi/nonaktif"
+    },
+    {
+      "topic": "finance",
+      "method": "GET",
+      "path": "/api/v1/academy/fees/payments",
+      "role": "finance_staff_test",
+      "verification_status": "REGISTERED_NOT_HTTP_VERIFIED",
+      "http_status": null,
+      "reason_unverified": "auth blocker: akun testing finance_staff ID 2348 nonaktif"
+    },
+    {
+      "topic": "spp_vs_fees",
+      "method": "GET",
+      "path": "/api/v1/finance/spp/bills",
+      "role": "finance_staff_test",
+      "verification_status": "REGISTERED_NOT_HTTP_VERIFIED",
+      "http_status": null,
+      "reason_unverified": "auth blocker: akun testing finance_staff ID 2348 nonaktif"
+    },
+    {
+      "topic": "attendance",
+      "method": "GET",
+      "path": "/api/v1/academy/attendance/homeroom/recap?class_id=1337&semester_id=605",
+      "role": "wali_kelas_test",
+      "verification_status": "REGISTERED_NOT_HTTP_VERIFIED",
+      "http_status": null,
+      "reason_unverified": "auth blocker: kredensial akun Wali Kelas demo aktif tidak tersedia"
+    },
+    {
+      "topic": "student_schedule",
+      "method": "GET",
+      "path": "/api/v1/academy/my-schedule?scope=week&date=2026-11-23",
+      "role": "approved_demo_student",
+      "verification_status": "REGISTERED_NOT_HTTP_VERIFIED",
+      "http_status": null,
+      "reason_unverified": "auth blocker: siswa demo dengan slot terjadwal tidak punya kredensial uji tersedia"
+    },
+    {
+      "topic": "attendance",
+      "method": "POST",
+      "path": "/api/v1/academy/attendance/sessions",
+      "role": "teacher_or_admin",
+      "verification_status": "REGISTERED_NOT_HTTP_VERIFIED",
+      "http_status": null,
+      "reason_unverified": "mutasi dilarang dalam handoff read-only"
+    },
+    {
+      "topic": "attendance",
+      "method": "PUT",
+      "path": "/api/v1/academy/attendance/sessions/{session_id}/records",
+      "role": "assigned_teacher_or_admin",
+      "verification_status": "REGISTERED_NOT_HTTP_VERIFIED",
+      "http_status": null,
+      "reason_unverified": "mutasi dilarang dalam handoff read-only"
+    },
+    {
+      "topic": "phase2",
+      "method": "POST",
+      "path": "/api/v2/academy/learning-assignments",
+      "role": "teacher_or_admin",
+      "verification_status": "REGISTERED_NOT_HTTP_VERIFIED",
+      "http_status": null,
+      "reason_unverified": "mutasi dilarang dalam handoff read-only"
+    },
+    {
+      "topic": "phase2",
+      "method": "POST",
+      "path": "/api/v2/academy/learning-assignments/{assignment_id}/my-submission",
+      "role": "student",
+      "verification_status": "REGISTERED_NOT_HTTP_VERIFIED",
+      "http_status": null,
+      "reason_unverified": "mutasi dilarang dalam handoff read-only"
+    },
+    {
+      "topic": "schedule_admin",
+      "method": "POST",
+      "path": "/api/v1/academy/schedule-slots",
+      "role": "academic_admin",
+      "verification_status": "REGISTERED_NOT_HTTP_VERIFIED",
+      "http_status": null,
+      "reason_unverified": "mutasi dilarang dalam handoff read-only"
+    },
+    {
+      "topic": "schedule_admin",
+      "method": "PATCH",
+      "path": "/api/v1/academy/schedule-slots/{slot_id}",
+      "role": "academic_admin",
+      "verification_status": "REGISTERED_NOT_HTTP_VERIFIED",
+      "http_status": null,
+      "reason_unverified": "mutasi dilarang dalam handoff read-only"
+    },
+    {
+      "topic": "finance",
+      "method": "POST",
+      "path": "/api/v1/academy/fees/payments",
+      "role": "finance_staff_or_admin",
+      "verification_status": "REGISTERED_NOT_HTTP_VERIFIED",
+      "http_status": null,
+      "reason_unverified": "mutasi dilarang dalam handoff read-only"
+    }
+  ],
+  "session_cookie_flags": {
+    "secure": true,
+    "httponly": true,
+    "samesite": "Lax"
+  },
+  "public_probe": {
+    "url": "https://sizing-prodigy-canister.ngrok-free.dev/web/login",
+    "without_basic_auth_http_status": 401
+  }
+}

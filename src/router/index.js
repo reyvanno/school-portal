@@ -5,7 +5,6 @@ import moduleRoutes from "../modules";
 import Lobby from "../pages/Lobby.vue";
 import Login from "../pages/Login.vue";
 import Dashboard from "../pages/Dashboard.vue";
-import ConnectionTest from "../pages/ConnectionTest.vue";
 import Unauthorized from "../pages/Unauthorized.vue";
 
 const routes = [
@@ -28,13 +27,9 @@ const routes = [
     component: Dashboard,
     meta: {
       requiresAuth: true,
+      allowedRoles: ["student", "subject_teacher", "homeroom_teacher"],
       title: "Dashboard",
     },
-  },
-  {
-    path: "/connection-test",
-    name: "connection-test",
-    component: ConnectionTest,
   },
   {
     path: "/unauthorized",
@@ -55,6 +50,7 @@ const routes = [
           path: "/dev/components",
           name: "component-playground",
           component: () => import("../dev/ComponentPlayground.vue"),
+          meta: { requiresAuth: true, allowedRoles: ["student", "subject_teacher", "homeroom_teacher"] },
         },
       ]
     : []),

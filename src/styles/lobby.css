@@ -1,9 +1,9 @@
 
 .lobby {
   --lobby-navy: #192b59;
-  --lobby-blue: #195cff;
-  --lobby-muted: #687b98;
-  --lobby-border: #e5eaf2;
+  --lobby-blue: var(--color-primary, #315fe8);
+  --lobby-muted: var(--color-muted, #687b98);
+  --lobby-border: var(--color-border, #e5eaf2);
   min-height: 100vh;
   overflow: hidden;
   color: #172747;
