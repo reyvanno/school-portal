@@ -50,27 +50,27 @@ onBeforeUnmount(() => { requestId += 1; });
   <DashboardLayout>
     <section class="detail-page">
       <div class="back-link"><RouterLink :to="{ name: listRouteName }">← Kembali ke daftar rapor</RouterLink></div>
-      <header><span class="eyebrow">AKADEMIK / {{ isTeacher ? "RAPOR SISWA" : isHomeroom ? "RAPOR KELAS" : "E-RAPOR" }}</span><h1>{{ isTeacher ? "Status Rapor Siswa" : isHomeroom ? "Rincian Rapor Kelas" : "Detail Nilai per Mata Pelajaran" }}</h1><p>{{ isTeacher ? "Ringkasan status rapor dalam ruang lingkup pengajaranmu." : isHomeroom ? "Rincian baca-saja dari snapshot rapor yang diberikan backend." : "Rincian nilai yang tercatat pada rapor semester ini." }}</p></header>
+      <header><h1>{{ isTeacher ? "Status Rapor Siswa" : isHomeroom ? "Rincian Rapor Kelas" : "Detail Nilai per Mata Pelajaran" }}</h1><p>{{ isTeacher ? "Ringkasan status rapor dalam ruang lingkup pengajaranmu." : isHomeroom ? "Rincian baca-saja dari snapshot rapor yang diberikan backend." : "Rincian nilai yang tercatat pada rapor semester ini." }}</p></header>
       <BaseAlert v-if="errorMessage" variant="danger" title="Detail rapor gagal dimuat"><div class="error-row"><span>{{ errorMessage }}</span><BaseButton size="sm" variant="outline" @click="fetchDetail">Coba lagi</BaseButton></div></BaseAlert>
-      <div v-else-if="loading" class="detail-grid"><BaseSkeleton variant="rounded" height="150px" /><BaseSkeleton variant="rounded" height="220px" /></div>
+      <div v-else-if="loading" class="detail-grid"><BaseSkeleton variant="rounded" height="96px" /><BaseSkeleton variant="rounded" height="220px" /></div>
       <template v-else-if="report">
         <template v-if="isTeacher">
-          <div class="summary-grid">
-            <BaseCard><span class="summary-label">Identitas siswa</span><strong>{{ studentLabel }}</strong><small>{{ report.academic_year_name || `Semester #${report.semester_id}` }}</small></BaseCard>
-            <BaseCard><span class="summary-label">Status rapor</span><strong class="status-text">{{ report.status === "published" ? "Diterbitkan" : "Belum diterbitkan" }}</strong><small>{{ formatDate(report.published_at) }}</small></BaseCard>
+          <div class="summary-grid summary-grid--two">
+            <article class="summary-card"><span class="summary-label">Identitas siswa</span><strong>{{ studentLabel }}</strong><small>{{ report.academic_year_name || `Semester #${report.semester_id}` }}</small></article>
+            <article class="summary-card"><span class="summary-label">Status rapor</span><span class="state-badge" :class="report.status === 'published' ? 'state-badge--published' : 'state-badge--draft'">{{ report.status === "published" ? "Diterbitkan" : "Belum diterbitkan" }}</span><small>{{ formatDate(report.published_at) }}</small></article>
           </div>
           <BaseAlert variant="info" title="Rincian nilai tidak tersedia">Ringkasan rapor untuk guru mata pelajaran belum memuat baris nilai per mata pelajaran.</BaseAlert>
         </template>
         <template v-else>
         <div class="summary-grid">
-          <BaseCard><span class="summary-label">Semester</span><strong>#{{ report.semester_id }}</strong><small>Enrollment #{{ report.enrollment_id }}</small></BaseCard>
-          <BaseCard><span class="summary-label">Status rapor</span><strong class="status-text">{{ states[report.state] }}</strong><small>{{ formatDate(report.published_at) }}</small></BaseCard>
-          <BaseCard><span class="summary-label">Snapshot</span><strong>v{{ report.snapshot_version }}</strong><small>{{ report.snapshot_hash ? `Hash: ${report.snapshot_hash.slice(0, 12)}…` : "Hash tidak tersedia" }}</small></BaseCard>
+          <article class="summary-card"><span class="summary-label">Semester</span><strong>#{{ report.semester_id }}</strong><small>Enrollment #{{ report.enrollment_id }}</small></article>
+          <article class="summary-card"><span class="summary-label">Status rapor</span><span class="state-badge" :class="`state-badge--${report.state}`">{{ states[report.state] || report.state }}</span><small>{{ formatDate(report.published_at) }}</small></article>
+          <article class="summary-card"><span class="summary-label">Snapshot</span><strong>v{{ report.snapshot_version }}</strong><small>{{ report.snapshot_hash ? `Hash: ${report.snapshot_hash.slice(0, 12)}…` : "Hash tidak tersedia" }}</small></article>
         </div>
         <BaseCard>
           <template #header><div><h2>Nilai Mata Pelajaran</h2><p class="muted">Nilai akhir, batas ketuntasan, dan predikat sesuai snapshot rapor.</p></div></template>
           <BaseEmptyState v-if="report.lines.length === 0" title="Belum ada rincian nilai" description="Snapshot rapor ini belum memiliki baris nilai mata pelajaran." />
-          <div v-else class="table-wrap"><table><thead><tr><th>Mata pelajaran</th><th>Nilai akhir</th><th>Nilai ketuntasan</th><th>Predikat</th><th>Keterangan</th></tr></thead><tbody><tr v-for="line in report.lines" :key="line.subject_id"><td>{{ line.subject_name || `Mata pelajaran #${line.subject_id}` }}</td><td><strong>{{ formatScore(line.final_score) }}</strong></td><td>{{ formatScore(line.passing_score) }}</td><td>{{ line.predicate || "—" }}</td><td><span v-if="line.final_score === null || line.passing_score === null">Belum dapat ditentukan</span><span v-else-if="line.final_score >= line.passing_score" class="pass">Memenuhi</span><span v-else class="not-pass">Belum memenuhi</span></td></tr></tbody></table></div>
+          <div v-else class="table-wrap"><table><thead><tr><th>Mata pelajaran</th><th class="num">Nilai akhir</th><th class="num">Nilai ketuntasan</th><th class="num">Predikat</th><th>Keterangan</th></tr></thead><tbody><tr v-for="line in report.lines" :key="line.subject_id"><td class="name-cell">{{ line.subject_name || `Mata pelajaran #${line.subject_id}` }}</td><td class="num"><strong>{{ formatScore(line.final_score) }}</strong></td><td class="num">{{ formatScore(line.passing_score) }}</td><td class="num">{{ line.predicate || "—" }}</td><td><span v-if="line.final_score === null || line.passing_score === null" class="result result--unknown">Belum dapat ditentukan</span><span v-else-if="line.final_score >= line.passing_score" class="result result--pass">Memenuhi</span><span v-else class="result result--fail">Belum memenuhi</span></td></tr></tbody></table></div>
         </BaseCard>
         </template>
       </template>
@@ -79,5 +79,45 @@ onBeforeUnmount(() => { requestId += 1; });
 </template>
 
 <style scoped>
-.detail-page{display:flex;flex-direction:column;gap:20px;min-width:0}.back-link a{color:#3157d5;font-size:12px;font-weight:700;text-decoration:none}.back-link a:hover{text-decoration:underline}.eyebrow{color:#3157d5;font-size:11px;font-weight:800;letter-spacing:.12em}.detail-page h1{margin:8px 0 6px;color:#1b2c50;font:800 24px 'Plus Jakarta Sans',sans-serif}.detail-page header p,.muted{margin:0;color:#697b9a;font-size:13px;line-height:1.6}.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.summary-grid :deep(.base-card__body){display:flex;flex-direction:column;gap:7px}.summary-label{color:#718096;font-size:11px}.summary-grid strong{color:#1b2c50;font-size:23px}.summary-grid small{color:#718096;font-size:11px;overflow-wrap:anywhere}.summary-grid .status-text{font-size:17px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{padding:13px 12px;border-bottom:1px solid #edf0f5;text-align:left;font-size:12px}th{color:#667085;font-weight:700;background:#f9fafb}td{color:#344054}td strong{color:#1b2c50}.pass{color:#027a48;font-weight:700}.not-pass{color:#b42318;font-weight:700}.error-row{display:flex;align-items:center;justify-content:space-between;gap:12px}@media(max-width:700px){.summary-grid{grid-template-columns:1fr}.error-row{align-items:flex-start;flex-direction:column}}
+.detail-page{display:flex;flex-direction:column;gap:24px;min-width:0}
+.back-link a{color:#1d4ed8;font-size:13px;font-weight:500;text-decoration:none}
+.back-link a:hover{text-decoration:underline}
+.detail-page h1{margin:0;color:#0f172a;font-size:24px;font-weight:700;line-height:1.25}
+.detail-page header p{margin:4px 0 0;color:#64748b;font-size:14px}
+.muted{margin:0;color:#64748b;font-size:13px;line-height:1.6}
+:deep(.base-card__heading h2){margin:0 0 2px;color:#0f172a;font-size:16px;font-weight:600}
+.detail-grid{display:grid;gap:16px}
+
+.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.summary-grid--two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.summary-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+.summary-label{color:#64748b;font-size:14px}
+.summary-card strong{color:#0f172a;font-size:20px;font-weight:700;line-height:1.3}
+.summary-card small{color:#64748b;font-size:12px;overflow-wrap:anywhere}
+
+.state-badge{display:inline-flex;padding:2px 10px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.state-badge--draft{border-color:#e2e8f0;background:#f1f5f9;color:#334155}
+.state-badge--generated{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8}
+.state-badge--verified{border-color:#ddd6fe;background:#f5f3ff;color:#6d28d9}
+.state-badge--published{border-color:#bbf7d0;background:#f0fdf4;color:#15803d}
+.state-badge--locked{border-color:#fde68a;background:#fffbeb;color:#92400e}
+
+.table-wrap{overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+table{width:100%;min-width:650px;border-collapse:collapse}
+th,td{padding:12px 16px;text-align:left;font-size:14px;color:#475569}
+th{background:#f8fafc;color:#64748b;font-size:12px;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+tbody tr{border-top:1px solid #e2e8f0}
+tbody tr:hover td{background:#f8fafc}
+.name-cell{color:#0f172a;font-weight:500}
+td strong{color:#0f172a;font-weight:600}
+.num{text-align:center}
+
+.result{display:inline-block;padding:2px 10px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.result--pass{border-color:#bbf7d0;background:#f0fdf4;color:#15803d}
+.result--fail{border-color:#fecaca;background:#fef2f2;color:#b91c1c}
+.result--unknown{border-color:#e2e8f0;background:#f1f5f9;color:#334155}
+
+.error-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:1000px){.summary-grid,.summary-grid--two{grid-template-columns:1fr}}
+@media(max-width:700px){.error-row{align-items:flex-start;flex-direction:column}}
 </style>

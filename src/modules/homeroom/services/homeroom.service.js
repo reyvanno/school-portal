@@ -6,6 +6,8 @@ const STUDENTS = "/api/v1/academy/students";
 const CLASS_ENROLLMENTS = "/api/v1/academy/class-enrollments";
 const ATTENDANCE_RECAP = "/api/v1/academy/attendance/homeroom/recap";
 const MY_SCHEDULE = "/api/v2/academy/my-schedule";
+const SPP_HOMEROOM_SUMMARY = "/api/v1/academy/spp/homeroom-summary";
+const SPP_HOMEROOM_BILLS = "/api/v1/academy/spp/homeroom-bills";
 
 function positiveInteger(value) {
   return Number.isSafeInteger(Number(value)) && Number(value) > 0;
@@ -163,3 +165,32 @@ export async function getHomeroomSchedule(classId, { scope = "today", date } = {
   return response.data.data;
 }
 
+const isFiniteNumber = (value) => typeof value === "number" && Number.isFinite(value);
+
+export async function getHomeroomSppSummary(classId) {
+  if (!positiveInteger(classId)) throw new Error("Pilih kelas yang valid.");
+  const response = await api.get(SPP_HOMEROOM_SUMMARY, { params: { class_id: Number(classId) } });
+  const data = response.data?.data;
+  if (
+    response.data?.success !== true || Number(data?.class_id) !== Number(classId) ||
+    !Number.isSafeInteger(data?.student_count) || !Number.isSafeInteger(data?.bill_count) ||
+    !isFiniteNumber(data?.outstanding_amount) || !data?.status_counts || typeof data.status_counts !== "object"
+  ) throw new Error("Format ringkasan SPP kelas tidak sesuai kontrak.");
+  return data;
+}
+
+export async function getHomeroomSppBills(classId, { page = 1, perPage = 20 } = {}) {
+  if (!positiveInteger(classId)) throw new Error("Pilih kelas yang valid.");
+  const response = await api.get(SPP_HOMEROOM_BILLS, {
+    params: { class_id: Number(classId), page, per_page: perPage },
+  });
+  const result = validatePage(response.data, "tagihan SPP kelas");
+  if (!result.data.every((item) =>
+    positiveInteger(item.id) && positiveInteger(item.student_id) &&
+    Number.isSafeInteger(item.period_year) && Number.isSafeInteger(item.period_month) &&
+    item.period_month >= 1 && item.period_month <= 12 &&
+    isFiniteNumber(item.total_amount) && isFiniteNumber(item.paid_amount) && isFiniteNumber(item.balance_amount) &&
+    typeof item.due_date === "string" && typeof item.payment_status === "string" && typeof item.overdue === "boolean"
+  )) throw new Error("Struktur tagihan SPP kelas tidak valid.");
+  return result;
+}

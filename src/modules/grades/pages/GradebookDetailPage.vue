@@ -35,6 +35,10 @@ function isUnchanged(component) {
   return componentScoreIsSet(component) && value !== "" && value !== undefined && Number(value) === component.score;
 }
 
+// Tampilan: label dan warna lencana status gradebook (sama dengan daftar Nilai Akademik) serta label konfigurasi.
+const stateLabels = { draft: "Draft", submitted: "Diajukan", approved: "Disetujui", locked: "Dikunci" };
+const configLabels = { unconfigured: "Belum dikonfigurasi", incomplete: "Belum lengkap", complete: "Lengkap" };
+
 async function fetchDetail() {
   const current = ++requestId;
   loading.value = true;
@@ -103,20 +107,20 @@ onBeforeUnmount(() => { requestId += 1; });
   <DashboardLayout>
     <section class="detail-page">
       <div class="detail-page__back"><RouterLink :to="{ name: listRouteName }">← Kembali ke nilai akademik</RouterLink></div>
-      <header class="detail-page__header"><div><span class="eyebrow">AKADEMIK / NILAI</span><h1>Rincian Komponen Nilai</h1><p>Rincian nilai untuk mata pelajaran dan semester ini.</p></div></header>
+      <header class="detail-page__header"><h1>Rincian Komponen Nilai</h1><p>Rincian nilai untuk mata pelajaran dan semester ini.</p></header>
       <BaseAlert v-if="errorMessage" variant="danger" title="Detail nilai gagal dimuat"><div class="error-row"><span>{{ errorMessage }}</span><BaseButton size="sm" variant="outline" @click="fetchDetail">Coba lagi</BaseButton></div></BaseAlert>
-      <div v-else-if="loading" class="detail-grid"><BaseSkeleton variant="rounded" height="150px" /><BaseSkeleton variant="rounded" height="220px" /></div>
+      <div v-else-if="loading" class="detail-grid"><BaseSkeleton variant="rounded" height="96px" /><BaseSkeleton variant="rounded" height="220px" /></div>
       <template v-else-if="gradebook">
         <BaseAlert v-if="mutationError" variant="danger" title="Pembaruan nilai gagal">{{ mutationError }}</BaseAlert>
         <div class="summary-grid">
-          <BaseCard><span class="summary-label">Mata pelajaran</span><strong>{{ gradebook.subject_name || `#${gradebook.subject_id}` }}</strong><small>Semester #{{ gradebook.semester_id }}<template v-if="gradebook.academic_year_id"> · Tahun ajaran #{{ gradebook.academic_year_id }}</template></small><small v-if="gradebook.student_name">{{ gradebook.student_name }}<template v-if="gradebook.class_name"> · {{ gradebook.class_name }}</template></small></BaseCard>
-          <BaseCard><span class="summary-label">Nilai akhir</span><strong>{{ formatScore(gradebook.final_score) }}</strong><small>{{ gradebook.score_is_complete ? "Nilai lengkap" : "Nilai belum lengkap" }}</small></BaseCard>
-          <BaseCard><span class="summary-label">Status gradebook</span><strong class="summary-state">{{ gradebook.state }}</strong><small>Konfigurasi: {{ gradebook.configuration_status }}</small></BaseCard>
+          <article class="summary-card"><span class="summary-label">Mata pelajaran</span><strong>{{ gradebook.subject_name || `#${gradebook.subject_id}` }}</strong><small>Semester #{{ gradebook.semester_id }}<template v-if="gradebook.academic_year_id"> · Tahun ajaran #{{ gradebook.academic_year_id }}</template></small><small v-if="gradebook.student_name">{{ gradebook.student_name }}<template v-if="gradebook.class_name"> · {{ gradebook.class_name }}</template></small></article>
+          <article class="summary-card"><span class="summary-label">Nilai akhir</span><strong class="summary-score">{{ formatScore(gradebook.final_score) }}</strong><small>{{ gradebook.score_is_complete ? "Nilai lengkap" : "Nilai belum lengkap" }}</small></article>
+          <article class="summary-card"><span class="summary-label">Status gradebook</span><span class="grade-status" :class="`grade-status--${gradebook.state}`">{{ stateLabels[gradebook.state] || gradebook.state }}</span><small>Konfigurasi: {{ configLabels[gradebook.configuration_status] || gradebook.configuration_status }}</small></article>
         </div>
         <BaseCard>
           <template #header><div><h2>Komponen Penilaian</h2><p class="muted">Bobot dan nilai untuk mata pelajaran ini.</p></div></template>
           <BaseEmptyState v-if="gradebook.components.length === 0" title="Belum ada komponen nilai" description="Belum ada komponen penilaian pada gradebook ini." />
-          <div v-else class="table-wrap"><table><thead><tr><th>Komponen</th><th>Sumber</th><th>Nilai</th><th>Bobot</th><th>Nilai berbobot</th><th v-if="isTeacher && gradebook.state === 'draft'">Pembaruan manual</th></tr></thead><tbody><tr v-for="component in gradebook.components" :key="component.component_id"><td><strong>{{ component.component_name || `Komponen #${component.component_id}` }}</strong><small v-if="component.component_code" class="component-code">{{ component.component_code }}</small></td><td>{{ sourceLabels[component.source_type] }}</td><td>{{ formatComponentScore(component) }}</td><td>{{ formatScore(component.weight) }}%</td><td><strong>{{ formatComponentScore({ score: component.weighted_score, score_is_set: component.score_is_set }) }}</strong></td><td v-if="isTeacher && gradebook.state === 'draft'"><form v-if="component.source_type === 'manual'" class="component-edit-form" @submit.prevent="saveComponent(component)"><label>Nilai<input v-model="componentForms[component.component_id].score" type="number" min="0" step="any" required /><small>Nilai maksimum mengikuti kebijakan penilaian aktif dan akan diverifikasi backend.</small></label><label>Alasan<input v-model="componentForms[component.component_id].reason" required /></label><BaseButton type="submit" size="sm" :disabled="savingComponentId !== null || isUnchanged(component)" :loading="savingComponentId === component.component_id">Simpan</BaseButton></form><span v-else>Nilai submission dikelola dari penilaian tugas.</span></td></tr></tbody></table></div>
+          <div v-else class="table-wrap"><table><thead><tr><th>Komponen</th><th>Sumber</th><th class="num">Nilai</th><th class="num">Bobot</th><th class="num">Nilai berbobot</th><th v-if="isTeacher && gradebook.state === 'draft'">Pembaruan manual</th></tr></thead><tbody><tr v-for="component in gradebook.components" :key="component.component_id"><td><strong>{{ component.component_name || `Komponen #${component.component_id}` }}</strong><small v-if="component.component_code" class="component-code">{{ component.component_code }}</small></td><td>{{ sourceLabels[component.source_type] }}</td><td class="num">{{ formatComponentScore(component) }}</td><td class="num">{{ formatScore(component.weight) }}%</td><td class="num"><strong>{{ formatComponentScore({ score: component.weighted_score, score_is_set: component.score_is_set }) }}</strong></td><td v-if="isTeacher && gradebook.state === 'draft'"><form v-if="component.source_type === 'manual'" class="component-edit-form" @submit.prevent="saveComponent(component)"><label>Nilai<input v-model="componentForms[component.component_id].score" type="number" min="0" step="any" required /><small>Nilai maksimum mengikuti kebijakan penilaian aktif dan akan diverifikasi backend.</small></label><label>Alasan<input v-model="componentForms[component.component_id].reason" required /></label><BaseButton type="submit" size="sm" :disabled="savingComponentId !== null || isUnchanged(component)" :loading="savingComponentId === component.component_id">Simpan</BaseButton></form><span v-else>Nilai submission dikelola dari penilaian tugas.</span></td></tr></tbody></table></div>
         </BaseCard>
       </template>
     </section>
@@ -124,7 +128,44 @@ onBeforeUnmount(() => { requestId += 1; });
 </template>
 
 <style scoped>
-.detail-page{display:flex;flex-direction:column;gap:20px;min-width:0}.detail-page__back a{color:#3157d5;font-size:12px;font-weight:700;text-decoration:none}.detail-page__back a:hover{text-decoration:underline}.eyebrow{color:#3157d5;font-size:11px;font-weight:800;letter-spacing:.12em}.detail-page__header h1{margin:8px 0 6px;color:#1b2c50;font:800 24px 'Plus Jakarta Sans',sans-serif}.detail-page__header p,.muted{margin:0;color:#697b9a;font-size:13px;line-height:1.6}.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.summary-grid :deep(.base-card__body){display:flex;flex-direction:column;gap:7px}.summary-label{color:#718096;font-size:11px}.summary-grid strong{color:#1b2c50;font-size:23px}.summary-grid small{color:#718096;font-size:11px}.summary-grid .summary-state{font-size:17px;text-transform:capitalize}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:620px}th,td{padding:13px 12px;border-bottom:1px solid #edf0f5;text-align:left;font-size:12px}th{color:#667085;font-weight:700;background:#f9fafb}td{color:#344054}td strong{color:#1b2c50}.error-row{display:flex;align-items:center;justify-content:space-between;gap:12px}@media(max-width:700px){.summary-grid{grid-template-columns:1fr}.error-row{align-items:flex-start;flex-direction:column}}
-.component-edit-form{display:grid;gap:7px;min-width:170px}.component-edit-form label{display:grid;gap:3px;color:#667085;font-size:10px}.component-edit-form input{min-height:32px;padding:5px;border:1px solid #d0d5dd;border-radius:5px;font:inherit}
-.component-code{display:block;margin-top:4px;color:#7b879b;font-size:10px}
+.detail-page{display:flex;flex-direction:column;gap:24px;min-width:0}
+.detail-page__back a{color:#1d4ed8;font-size:13px;font-weight:500;text-decoration:none}
+.detail-page__back a:hover{text-decoration:underline}
+.detail-page__header h1{margin:0;color:#0f172a;font-size:24px;font-weight:700;line-height:1.25}
+.detail-page__header p{margin:4px 0 0;color:#64748b;font-size:14px}
+.muted{margin:0;color:#64748b;font-size:13px;line-height:1.6}
+:deep(.base-card__heading h2){margin:0 0 2px;color:#0f172a;font-size:16px;font-weight:600}
+.detail-grid{display:grid;gap:16px}
+
+.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.summary-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+.summary-label{color:#64748b;font-size:14px}
+.summary-card strong{color:#0f172a;font-size:18px;font-weight:700;line-height:1.3}
+.summary-card .summary-score{font-size:24px}
+.summary-card small{color:#64748b;font-size:12px}
+
+.grade-status{display:inline-flex;padding:2px 10px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.grade-status--draft{border-color:#e2e8f0;background:#f1f5f9;color:#334155}
+.grade-status--submitted{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8}
+.grade-status--approved{border-color:#bbf7d0;background:#f0fdf4;color:#15803d}
+.grade-status--locked{border-color:#ddd6fe;background:#f5f3ff;color:#6d28d9}
+
+.table-wrap{overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+table{width:100%;min-width:620px;border-collapse:collapse}
+th,td{padding:12px 16px;text-align:left;font-size:14px;color:#475569}
+th{background:#f8fafc;color:#64748b;font-size:12px;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
+tbody tr{border-top:1px solid #e2e8f0}
+td strong{color:#0f172a;font-weight:500}
+.num{text-align:center}
+.component-code{display:block;margin-top:2px;color:#94a3b8;font-size:12px}
+
+.component-edit-form{display:grid;gap:8px;min-width:180px}
+.component-edit-form label{display:grid;gap:3px;color:#64748b;font-size:12px}
+.component-edit-form input{min-height:34px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#0f172a;font:inherit;font-size:14px}
+.component-edit-form input:focus{border-color:#2563eb;outline:2px solid #bfdbfe;outline-offset:0}
+.component-edit-form small{color:#94a3b8;font-size:11px}
+
+.error-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:1000px){.summary-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.error-row{align-items:flex-start;flex-direction:column}}
 </style>

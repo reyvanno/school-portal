@@ -6,6 +6,12 @@ const homeroomRoutes = [
     meta: { requiresAuth: true, allowedRoles: ["homeroom_teacher"], title: "Dashboard Wali Kelas" },
   },
   {
+    path: "/homeroom/schedule",
+    name: "homeroom-schedule",
+    component: () => import("./pages/HomeroomSchedulePage.vue"),
+    meta: { requiresAuth: true, allowedRoles: ["homeroom_teacher"], title: "Jadwal Kelas" },
+  },
+  {
     path: "/homeroom/students",
     name: "homeroom-students",
     component: () => import("./pages/HomeroomStudentsPage.vue"),
@@ -28,6 +34,12 @@ const homeroomRoutes = [
     name: "homeroom-grades",
     component: () => import("./pages/HomeroomGradesPage.vue"),
     meta: { requiresAuth: true, allowedRoles: ["homeroom_teacher"], title: "Monitoring Nilai" },
+  },
+  {
+    path: "/homeroom/spp",
+    name: "homeroom-spp",
+    component: () => import("./pages/HomeroomSppPage.vue"),
+    meta: { requiresAuth: true, allowedRoles: ["homeroom_teacher"], title: "SPP Kelas" },
   },
   {
     path: "/homeroom/reports",

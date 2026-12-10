@@ -72,9 +72,11 @@ export const navigation = [
     icon: "K",
     children: [
       { label: "Dashboard Kelas", icon: "⌂", path: "/homeroom", requiresAuth: true, allowedRoles: ["homeroom_teacher"] },
+      { label: "Jadwal Kelas", icon: "J", path: "/homeroom/schedule", requiresAuth: true, allowedRoles: ["homeroom_teacher"] },
       { label: "Data Siswa", icon: "S", path: "/homeroom/students", requiresAuth: true, allowedRoles: ["homeroom_teacher"] },
       { label: "Absensi Kelas", icon: "A", path: "/homeroom/attendance", requiresAuth: true, allowedRoles: ["homeroom_teacher"] },
       { label: "Monitoring Nilai", icon: "N", path: "/homeroom/grades", requiresAuth: true, allowedRoles: ["homeroom_teacher"] },
+      { label: "SPP Kelas", icon: "P", path: "/homeroom/spp", requiresAuth: true, allowedRoles: ["homeroom_teacher"] },
       { label: "Rapor Kelas", icon: "R", path: "/homeroom/reports", requiresAuth: true, allowedRoles: ["homeroom_teacher"] },
     ],
   },

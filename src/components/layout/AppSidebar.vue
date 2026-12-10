@@ -148,9 +148,15 @@ function isItemActive(item) {
 }
 
 .side-nav-child {
-  min-height: 40px;
-  margin-left: 13px;
-  padding-left: 11px;
-  font-size: 11px;
+  min-height: 36px;
+  margin-left: 20px;
+  padding-left: 12px;
+  border-left: 1px solid #1e40af;
+  border-radius: 0 8px 8px 0;
+  font-size: 13px;
+}
+
+.side-nav-child.side-link--active {
+  border-left-color: #2563eb;
 }
 </style>

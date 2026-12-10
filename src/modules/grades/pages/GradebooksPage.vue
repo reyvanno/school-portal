@@ -36,12 +36,16 @@ const pageDescription = computed(() => auth.hasRole("student")
   : auth.hasRole("homeroom_teacher")
     ? "Pantau gradebook dalam cakupan kelas binaan."
   : "Pantau gradebook sesuai penugasan dan cakupan akses akunmu.");
-const detailRouteName = computed(() => auth.hasRole("homeroom_teacher") ? "homeroom-grade-detail" : "gradebook-detail");
+// Rute rincian gradebook hanya satu: "gradebook-detail" (/grades/:id), dan role wali kelas sudah diizinkan di rute itu.
+const detailRouteName = "gradebook-detail";
 
 const stateLabels = { draft: "Draft", submitted: "Diajukan", approved: "Disetujui", locked: "Dikunci" };
 const configLabels = { unconfigured: "Belum dikonfigurasi", incomplete: "Belum lengkap", complete: "Lengkap" };
 const stateClass = (state) => `grade-status--${state}`;
 const formatScore = (value) => value === null ? "—" : new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(value);
+
+// Tampilan: ikon gradebook (gaya garis, 24x24). Konstanta statis.
+const GRADE_ICON = '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>';
 
 async function fetchGradebooks() {
   const id = ++requestId;
@@ -102,7 +106,7 @@ onBeforeUnmount(() => { requestId++; teachingAssignmentsRequestId++; });
   <DashboardLayout>
     <section class="academic-page">
       <header class="academic-page__header">
-        <div><span class="academic-page__eyebrow">AKADEMIK</span><h1>Nilai Akademik</h1><p>{{ pageDescription }}</p></div>
+        <div><h1>Nilai Akademik</h1><p>{{ pageDescription }}</p></div>
         <div v-if="metadata" class="academic-page__total"><strong>{{ metadata.total }}</strong><span>Gradebook</span></div>
       </header>
       <BaseCard>
@@ -122,16 +126,18 @@ onBeforeUnmount(() => { requestId++; teachingAssignmentsRequestId++; });
         <BaseAlert v-if="errorMessage" variant="danger" title="Gradebook gagal dimuat"><div class="error-row"><span>{{ errorMessage }}</span><BaseButton size="sm" variant="outline" @click="fetchGradebooks">Coba lagi</BaseButton></div></BaseAlert>
         <div v-else-if="loading" class="skeleton-list"><BaseSkeleton variant="rounded" height="92px" :count="3" /></div>
         <BaseEmptyState v-else-if="metadata && metadata.total === 0" title="Belum ada data nilai" description="Gradebook belum tersedia untuk akunmu pada semester atau penugasan yang aktif." />
-        <div v-else-if="metadata" class="record-list">
-          <article v-for="item in gradebooks" :key="item.id" class="record-card">
-            <div class="record-card__main">
-              <div class="record-card__heading"><h3>{{ item.subject_name || `Mata pelajaran #${item.subject_id}` }}</h3><span class="grade-status" :class="stateClass(item.state)">{{ stateLabels[item.state] }}</span></div>
+        <ul v-else-if="metadata" class="record-list">
+          <li v-for="item in gradebooks" :key="item.id" class="record-item">
+            <span class="record-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="GRADE_ICON"></svg></span>
+            <div class="record-item__main">
+              <div class="record-item__heading"><h3>{{ item.subject_name || `Mata pelajaran #${item.subject_id}` }}</h3><span class="grade-status" :class="stateClass(item.state)">{{ stateLabels[item.state] }}</span></div>
               <div class="record-meta"><span>Semester #{{ item.semester_id }}</span><span v-if="item.academic_year_id">Tahun ajaran #{{ item.academic_year_id }}</span><span v-if="!auth.hasRole('student') && item.student_name">Siswa: {{ item.student_name }}</span><span v-if="item.class_name">Kelas: {{ item.class_name }}</span><span>{{ configLabels[item.configuration_status] }}</span></div>
               <p class="record-note">{{ item.score_is_complete ? "Komponen nilai lengkap" : "Komponen nilai belum lengkap" }}</p>
             </div>
-            <div class="record-score"><span>Nilai akhir</span><strong>{{ formatScore(item.final_score) }}</strong><RouterLink :to="{ name: detailRouteName, params: { id: item.id } }">Lihat rincian <span aria-hidden="true">→</span></RouterLink></div>
-          </article>
-        </div>
+            <div class="record-score"><span>Nilai akhir</span><strong>{{ formatScore(item.final_score) }}</strong></div>
+            <RouterLink class="record-action" :to="{ name: detailRouteName, params: { id: item.id } }">Lihat rincian <span aria-hidden="true">→</span></RouterLink>
+          </li>
+        </ul>
         <BasePagination v-if="metadata && metadata.total > 0 && !errorMessage" :model-value="currentPage" :total-items="metadata.total" :per-page="metadata.per_page" @page-change="changePage" />
       </BaseCard>
     </section>
@@ -139,6 +145,43 @@ onBeforeUnmount(() => { requestId++; teachingAssignmentsRequestId++; });
 </template>
 
 <style scoped>
-.academic-page{display:flex;flex-direction:column;gap:22px;min-width:0}.academic-page__header{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}.academic-page__eyebrow{color:#3157d5;font-size:11px;font-weight:800;letter-spacing:.12em}.academic-page__header h1{margin:8px 0 6px;color:#1b2c50;font:800 24px 'Plus Jakarta Sans',sans-serif}.academic-page__header p,.muted{margin:0;color:#697b9a;font-size:13px;line-height:1.6}.academic-page__total{display:flex;flex-direction:column;align-items:flex-end;color:#697b9a;font-size:12px}.academic-page__total strong{color:#1b2c50;font-size:25px}.record-list,.skeleton-list{display:grid;gap:12px}.record-card{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px;border:1px solid #e9edf4;border-radius:11px}.record-card__main{min-width:0}.record-card__heading{display:flex;align-items:center;flex-wrap:wrap;gap:9px}.record-card h3{margin:0;color:#243653;font-size:14px;font-weight:700}.record-meta{display:flex;flex-wrap:wrap;gap:7px 14px;margin-top:10px;color:#718096;font-size:11px}.record-note{margin:8px 0 0;color:#718096;font-size:11px}.record-score{display:flex;flex:0 0 135px;flex-direction:column;gap:4px;color:#718096;font-size:11px}.record-score strong{color:#1b2c50;font-size:22px}.record-score a{margin-top:4px;color:#3157d5;font-size:11px;font-weight:700;text-decoration:none}.record-score a:hover{text-decoration:underline}.grade-status{display:inline-flex;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:700}.grade-status--draft{background:#f2f4f7;color:#475467}.grade-status--submitted{background:#eff8ff;color:#175cd3}.grade-status--approved{background:#ecfdf3;color:#027a48}.grade-status--locked{background:#f4f3ff;color:#5925dc}.error-row{display:flex;align-items:center;justify-content:space-between;gap:12px}@media(max-width:650px){.academic-page__header,.record-card{align-items:flex-start;flex-direction:column}.academic-page__total{align-items:flex-start}.record-score{flex-basis:auto}.error-row{align-items:flex-start;flex-direction:column}}
-.filters{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:14px}.filters label{display:grid;gap:5px;min-width:220px;color:#667085;font-size:12px;font-weight:600}.filters select,.filters input{min-height:40px;padding:8px 11px;border:1px solid #d0d5dd;border-radius:9px;background:#fff;color:#344054;font:inherit}.filters select:focus,.filters input:focus{border-color:#315fe8;outline:3px solid #315fe822}.filters input::placeholder{color:#98a2b3}
+.academic-page{display:flex;flex-direction:column;gap:24px;min-width:0}
+.academic-page__header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.academic-page__header h1{margin:0;color:#0f172a;font-size:24px;font-weight:700;line-height:1.25}
+.academic-page__header p{margin:4px 0 0;color:#64748b;font-size:14px}
+.muted{margin:0;color:#64748b;font-size:13px;line-height:1.6}
+:deep(.base-card__heading h2){margin:0 0 2px;color:#0f172a;font-size:16px;font-weight:600}
+.academic-page__total{display:flex;flex-direction:column;align-items:flex-end;color:#64748b;font-size:12px}
+.academic-page__total strong{color:#0f172a;font-size:24px;font-weight:700;line-height:1.2}
+
+.filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:16px}
+.filters label{display:grid;gap:5px;min-width:220px;color:#64748b;font-size:12px;font-weight:500}
+.filters select,.filters input{min-height:38px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font:inherit;font-size:14px}
+.filters select:focus,.filters input:focus{border-color:#2563eb;outline:2px solid #bfdbfe;outline-offset:0}
+.filters input::placeholder{color:#94a3b8}
+
+.skeleton-list{display:grid;gap:12px}
+.record-list{display:grid;margin:0;padding:0;list-style:none}
+.record-item{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid #e2e8f0}
+.record-item:last-child{border-bottom:0}
+.record-icon{display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;border-radius:8px;background:#dbeafe;color:#1d4ed8}
+.record-icon svg{width:20px;height:20px}
+.record-item__main{flex:1 1 240px;min-width:0}
+.record-item__heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.record-item h3{margin:0;color:#0f172a;font-size:14px;font-weight:600}
+.record-meta{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;color:#64748b;font-size:12px}
+.record-note{margin:2px 0 0;color:#64748b;font-size:12px}
+.record-score{display:flex;flex:0 0 90px;flex-direction:column;align-items:flex-end;color:#64748b;font-size:12px}
+.record-score strong{color:#0f172a;font-size:20px;font-weight:700;line-height:1.3}
+.record-action{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:6px;background:#172554;color:#fff;font-size:14px;font-weight:500;text-decoration:none;transition:background-color .15s ease}
+.record-action:hover{background:#1e3a8a}
+
+.grade-status{display:inline-flex;padding:2px 10px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.grade-status--draft{border-color:#e2e8f0;background:#f1f5f9;color:#334155}
+.grade-status--submitted{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8}
+.grade-status--approved{border-color:#bbf7d0;background:#f0fdf4;color:#15803d}
+.grade-status--locked{border-color:#ddd6fe;background:#f5f3ff;color:#6d28d9}
+
+.error-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:650px){.academic-page__header,.error-row{align-items:flex-start;flex-direction:column}.academic-page__total{align-items:flex-start}.record-score{flex-basis:auto;align-items:flex-start}.record-action{width:100%;justify-content:center}.filters label{width:100%}}
 </style>
