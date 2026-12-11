@@ -14,3 +14,14 @@ export async function getTeachers({ page = 1, perPage = 20, search = "" } = {}) 
   return response.data;
 }
 
+export async function getTeacherDetail(teacherId) {
+  const id = Number(teacherId);
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("Profil guru tidak tersedia.");
+  const response = await api.get(`${TEACHERS_ENDPOINT}/${id}`);
+  const payload = response.data;
+  if (payload?.success !== true || payload.data?.id !== id || typeof payload.data?.name !== "string") {
+    throw new Error("Format profil guru dari server tidak sesuai kontrak API.");
+  }
+  return payload.data;
+}
+

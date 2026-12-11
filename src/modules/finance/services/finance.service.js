@@ -54,7 +54,7 @@ export async function getMyFeeBills(params = {}) {
 
 export async function getMyFeeBill(billId) {
   const id = Number(billId);
-  if (!positiveInteger(id)) throw new Error("ID tagihan tidak valid.");
+  if (!positiveInteger(id)) throw new Error("Detail tagihan tidak dapat dibuka.");
   const response = await api.get(`${FEES_ENDPOINT}/bills/${id}`);
   const bill = response.data?.data;
   if (
@@ -70,7 +70,7 @@ export async function getMyFeeBill(billId) {
 
 export async function getMyFeeReceipt(receiptId) {
   const id = Number(receiptId);
-  if (!positiveInteger(id)) throw new Error("ID kuitansi tidak valid.");
+  if (!positiveInteger(id)) throw new Error("Kuitansi tidak dapat dibuka.");
   const response = await api.get(`${FEES_ENDPOINT}/receipts/${id}`);
   const receipt = response.data?.data;
   if (

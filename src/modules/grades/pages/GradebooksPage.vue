@@ -11,6 +11,7 @@ import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { getAllMyTeachingAssignments } from "@/modules/assignments/services/assignments.service";
 import { useSemesterOptions } from "../composables/useSemesterOptions";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { getGradebooks } from "../services/grades.service";
 
 const auth = useAuthStore();
@@ -30,6 +31,7 @@ const perPage = 20;
 let requestId = 0;
 let teachingAssignmentsRequestId = 0;
 const { semesters, loadingSemesters, semesterError, loadSemesters, semesterLabel } = useSemesterOptions();
+const { classLabel, academicYearLabel, subjectLabel, semesterLabel: academicSemesterLabel } = useAcademicLabels({ include: ["classes", "academicYears", "semesters", "subjects"] });
 
 const pageDescription = computed(() => auth.hasRole("student")
   ? "Lihat hasil penilaian dan rincian komponen nilai akademikmu."
@@ -112,7 +114,7 @@ onBeforeUnmount(() => { requestId++; teachingAssignmentsRequestId++; });
         </template>
         <form class="filters" @submit.prevent="applySearch">
           <label for="grade-semester-filter">Semester<select id="grade-semester-filter" v-model="selectedSemesterId" :disabled="loadingSemesters"><option value="">Semua semester</option><option v-for="semester in semesters" :key="semester.id" :value="String(semester.id)">{{ semesterLabel(semester) }}</option></select></label>
-          <label v-if="auth.hasRole('subject_teacher')" for="grade-teaching-assignment-filter">Penugasan mengajar<select id="grade-teaching-assignment-filter" v-model="selectedTeachingAssignmentId" :disabled="teachingAssignmentsLoading"><option value="">Semua penugasan saya</option><option v-for="assignment in teachingAssignments" :key="assignment.id" :value="String(assignment.id)">Kelas #{{ assignment.class_id }} · Mapel #{{ assignment.subject_id }} · Tahun #{{ assignment.academic_year_id }}</option></select></label>
+          <label v-if="auth.hasRole('subject_teacher')" for="grade-teaching-assignment-filter">Penugasan mengajar<select id="grade-teaching-assignment-filter" v-model="selectedTeachingAssignmentId" :disabled="teachingAssignmentsLoading"><option value="">Semua penugasan saya</option><option v-for="assignment in teachingAssignments" :key="assignment.id" :value="String(assignment.id)">{{ classLabel(assignment.class_id) }} · {{ subjectLabel(assignment.subject_id) }} · {{ academicYearLabel(assignment.academic_year_id) }}</option></select></label>
           <label v-if="auth.hasRole('subject_teacher')" for="grade-student-search">Cari gradebook<input id="grade-student-search" v-model="searchText" type="search" placeholder="Cari dalam gradebook yang diizinkan" /></label>
           <BaseButton v-if="auth.hasRole('subject_teacher')" type="submit" variant="outline" :loading="loading">Cari</BaseButton>
         </form>
@@ -125,8 +127,8 @@ onBeforeUnmount(() => { requestId++; teachingAssignmentsRequestId++; });
         <div v-else-if="metadata" class="record-list">
           <article v-for="item in gradebooks" :key="item.id" class="record-card">
             <div class="record-card__main">
-              <div class="record-card__heading"><h3>{{ item.subject_name || `Mata pelajaran #${item.subject_id}` }}</h3><span class="grade-status" :class="stateClass(item.state)">{{ stateLabels[item.state] }}</span></div>
-              <div class="record-meta"><span>Semester #{{ item.semester_id }}</span><span v-if="item.academic_year_id">Tahun ajaran #{{ item.academic_year_id }}</span><span v-if="!auth.hasRole('student') && item.student_name">Siswa: {{ item.student_name }}</span><span v-if="item.class_name">Kelas: {{ item.class_name }}</span><span>{{ configLabels[item.configuration_status] }}</span></div>
+              <div class="record-card__heading"><h3>{{ item.subject_name || subjectLabel(item.subject_id) }}</h3><span class="grade-status" :class="stateClass(item.state)">{{ stateLabels[item.state] }}</span></div>
+              <div class="record-meta"><span>{{ academicSemesterLabel(item.semester_id) }}</span><span v-if="item.academic_year_id">{{ academicYearLabel(item.academic_year_id) }}</span><span v-if="!auth.hasRole('student') && item.student_name">Siswa: {{ item.student_name }}</span><span v-if="item.class_name">Kelas: {{ item.class_name }}</span><span>{{ configLabels[item.configuration_status] }}</span></div>
               <p class="record-note">{{ item.score_is_complete ? "Komponen nilai lengkap" : "Komponen nilai belum lengkap" }}</p>
             </div>
             <div class="record-score"><span>Nilai akhir</span><strong>{{ formatScore(item.final_score) }}</strong><RouterLink :to="{ name: detailRouteName, params: { id: item.id } }">Lihat rincian <span aria-hidden="true">→</span></RouterLink></div>

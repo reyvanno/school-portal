@@ -9,6 +9,7 @@ import BasePagination from "@/components/common/BasePagination.vue";
 import BaseSelect from "@/components/common/BaseSelect.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import {
   getMyAttendance,
   getMyAttendanceRecap,
@@ -34,6 +35,7 @@ const recap = ref(null);
 const recapLoading = ref(false);
 const recapError = ref("");
 let recapRequestId = 0;
+const { academicYearLabel } = useAcademicLabels({ include: ["academicYears"] });
 
 const statusLabels = {
   present: "Hadir",
@@ -63,10 +65,12 @@ const recapMetrics = computed(() => {
 
 function semesterLabel(semester) {
   const name = semester.name === "odd" ? "Ganjil" : "Genap";
+  const year = academicYearLabel(semester.academic_year_id);
+  const yearText = year.startsWith("Informasi ") ? "" : `${year} · `;
   if (semester.date_start && semester.date_end) {
-    return `${name} · ${formatDate(semester.date_start)} – ${formatDate(semester.date_end)}`;
+    return `${yearText}${name} · ${formatDate(semester.date_start)} – ${formatDate(semester.date_end)}`;
   }
-  return `Semester ${name}`;
+  return `${yearText}Semester ${name}`;
 }
 
 function formatDate(value) {
@@ -339,7 +343,7 @@ onBeforeUnmount(() => {
               <span class="attendance-record__status" :class="`attendance-record__status--${record.status}`">
                 {{ statusLabels[record.status] }}
               </span>
-              <p class="attendance-record__session">Sesi #{{ record.session_id }}</p>
+              <p class="attendance-record__session">Catatan kehadiran</p>
             </div>
             <p v-if="record.reason" class="attendance-record__reason">{{ record.reason }}</p>
           </article>

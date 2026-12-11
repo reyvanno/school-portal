@@ -4,6 +4,35 @@ Statuses distinguish UI, API code, runtime evidence, browser verification, and e
 
 **Current UAT run:** `NOT_TESTED` for all browser workflows. No browser automation/control tool or authenticated browser session is available in this environment, and private staging credentials are not present in the workspace. Do not promote any row to `UI_VERIFIED` or `UAT_VERIFIED` based on the 30-Nov HTTP evidence.
 
+## Shared UI shell update — 2026-12-11
+
+| Component | Source status | Runtime/browser | Notes |
+|---|---|---|---|
+| Global toast | IMPLEMENTED | NOT_TESTED | Existing Pinia API retained; upper-right global viewport, four types, icons, close, auto-dismiss, live region, responsive and reduced-motion support. |
+| Navbar | IMPLEMENTED | NOT_TESTED | Product mark, page name, authenticated user name/role, and existing logout event. |
+| Sidebar | IMPLEMENTED | NOT_TESTED | Collapsible Academy/Finance groups, active route auto-open, role-filtered entries, mobile close and Escape. Wali Kelas menu unchanged. Library omitted because its routes are not registered in the module router. |
+| Login page | IMPLEMENTED | NOT_TESTED | Responsive AuthLayout, password visibility, validation/error/loading, and existing toast. No auth request/session contract changed. |
+
+No `UI_VERIFIED` or `UAT_VERIFIED` status is claimed for this update; production build only verifies compilation.
+
+## Quick audit — student and subject teacher (2026-12-11)
+
+| Area | Student | Subject teacher | API/runtime note |
+|---|---|---|---|
+| Authentication/profile | IMPLEMENTED | IMPLEMENTED | Session profile uses `GET /api/v1/auth/me`; historical HTTP evidence exists, current browser flow NOT_VERIFIED. |
+| Dashboard | PARTIAL | PARTIAL | Schedule `GET /api/v2/academy/my-schedule?scope=today`; tasks `GET /api/v2/academy/learning-assignments`; student bills `GET /api/v1/academy/fees/bills`; teacher session count from `GET /api/v1/academy/attendance/sessions?date=...` metadata. New dashboard calls runtime NOT_VERIFIED for this view. No submission/grade aggregate or public event/announcement endpoint found. |
+| Schedule | IMPLEMENTED | IMPLEMENTED | V2 personal schedule and role-scoped page; selected historical week requests have HTTP evidence, dashboard today query is NOT_VERIFIED. |
+| Assignments | IMPLEMENTED | PARTIAL | V2 scoped learning-assignment list/detail; teacher create/update/publish paths exist. OpenAPI 2.4.0 marks Phase 2 operations clone-only/not staged; historical list evidence conflicts with that deployment note. |
+| Submission/revision | IMPLEMENTED | PARTIAL | Student own submission and V2 revision; teacher submission/review/grading pages/services exist. Current runtime and end-to-end flow NOT_VERIFIED. |
+| Grades/report cards | IMPLEMENTED | PARTIAL | Student own gradebook/report reads; teacher scoped gradebook/manual-component update and read-only report summary. V2 clone-only status conflicts with selected historical HTTP evidence; current deployment NOT_VERIFIED. |
+| Attendance | IMPLEMENTED | PARTIAL | Student V1 own history/recap; teacher V1 session list/detail and contract-backed writes. Evidence is operation/role-specific; current dashboard/browser NOT_VERIFIED. |
+| Finance | IMPLEMENTED | NOT_IMPLEMENTED | Student bill/payment/receipt read service and pages exist; teacher finance is out of scope. Selected bill HTTP evidence only; payment/receipt runtime not established. |
+| Announcements/events | NOT_IMPLEMENTED | NOT_IMPLEMENTED | No public announcement/event operation found in canonical OpenAPI or frontend services; no fabricated feed added. |
+
+The lobby and dashboard source changes in this task do not imply current staging deployment or browser verification. Existing historical evidence remains limited to its documented endpoint and test identity.
+
+Audit reconciliation: older attendance notes below that state no active teacher roster or session-submit route are superseded by canonical OpenAPI 2.4.0 and the current attendance service (`GET .../{session_id}/students`, `POST .../{session_id}/submit`). Runtime/UAT for those operations remains NOT_TESTED.
+
 | Feature | Role | UI | API | CRUD | Runtime | UI verification | UAT | Notes |
 |---|---|---|---|---|---|---|---|---|
 | Authentication/profile | student, subject_teacher | IMPLEMENTED | API_CONNECTED | Read profile/login/logout | PARTIAL | NOT_TESTED | NOT_TESTED | Profile uses self-scoped `/api/v1/auth/me`; displays session-provided student/teacher relation ID where present; custom frontend login flow not proven end-to-end |
@@ -156,3 +185,25 @@ The 13 `/api/v1/attendance/*` operations retain `historical_not_active`/`documen
 | Report/grade evidence | student, homeroom_teacher | Existing dated HTTP evidence only | — | Historical selected GETs 200 | NOT_TESTED | NOT_TESTED | 30-Nov evidence records report list: homeroom 2 rows, student_report 1 row, student_a 0 rows; gradebook list student_report 1 row. Empty student_a response passed as expected. These records do not verify the current live service or frontend rendering. |
 
 Current live staging/browser verification is NOT_TESTED: GET to localhost:8070 and the configured proxy target were not reachable from this environment. The 2.4.0 OpenAPI calls these Phase 2 GETs clone-only/not available on staging, which conflicts with selected 30-Nov HTTP evidence and needs backend deployment/version reconciliation.
+
+## UI redesign and navigation follow-up (2026-12-11)
+
+| Area | Source/UI status | API status | Browser/UAT | Notes |
+|---|---|---|---|---|
+| Authenticated shell, sidebar, topbar, shared cards/tables | IMPLEMENTED | No API changes | NOT_TESTED | Shared visual rules apply to registered DashboardLayout routes. Sidebar uses role-filtered registered navigation and explicit Vue Router navigation. |
+| Student/teacher dashboard layout | IMPLEMENTED | Existing API_CONNECTED calls retained | NOT_TESTED | Dashboard is arranged as responsive reference-style cards. It renders only data from existing session-scoped reads. |
+| Finance, schedule, profile, assignment, grades, report, attendance pages | Existing pages retained; shared redesign styles applied | Existing services retained | NOT_TESTED | Page content and loading/error/empty logic were not replaced. Profile shows only session profile fields. |
+| E-Library | NOT_ACTIVE | Service/OpenAPI exist; route file is not imported by active module registry | NOT_TESTED | No sidebar link or route activation was added. |
+| Announcements, cooperative orders, student class/guardian details | NOT_IMPLEMENTED in active frontend | Not found as supported current self-service dashboard data | NOT_TESTED | No fabricated cards, profile fields, notifications, or actions added. |
+## 2026-12-11 — Reference-led layout and independent sidebar accordion
+
+| Area | UI status | API status | Runtime / browser status | Notes |
+|---|---|---|---|---|
+| Student/teacher dashboard | IMPLEMENTED | API_CONNECTED (existing services) | NOT_TESTED | Content grid now prioritizes the live schedule panel, returned assignment rows, and student fee rows. No fabricated attendance recap, announcements, cooperative orders, or aggregate values were added. |
+| Student/teacher/homeroom profile | IMPLEMENTED | API_CONNECTED through authenticated profile state | NOT_TESTED | Profile presentation is split into identity and account panels; only fields already in the authenticated profile are shown. |
+| Schedule | IMPLEMENTED | API_CONNECTED (`GET /api/v2/academy/my-schedule`, existing scopes/parameters unchanged) | NOT_TESTED | Week scope renders a calendar grid from returned schedule records; today/semester list rendering remains. |
+| Finance payments | IMPLEMENTED | API_CONNECTED (existing paginated payment service) | NOT_TESTED | Payment rows are presented in a responsive, horizontally scrollable transaction table. No payment mutation was introduced. |
+| Library | NOT_IMPLEMENTED / inactive | NOT_CONNECTED | NOT_TESTED | Library routes are not imported by the active module registry; no menu or route was enabled. |
+| Sidebar accordion | IMPLEMENTED | N/A | SOURCE_VERIFIED; BROWSER NOT_TESTED | Each role-visible group has independent state; route changes open the active group while preserving other group state. |
+
+The five supplied reference images were opened and reviewed. Other active feature pages retain their page-specific templates and shared authenticated design tokens; this task did not claim browser verification or a full redesign of every page.

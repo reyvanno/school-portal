@@ -130,44 +130,20 @@ onBeforeUnmount(() => {
           description="Belum ada transaksi pembayaran yang tercatat untuk akunmu."
         />
 
-        <div v-else-if="metadata" class="payments-list">
-          <article v-for="payment in payments" :key="payment.id" class="payment-row">
-            <div class="payment-row__main">
-              <div class="payment-row__title">
-                <strong>{{ money(payment.amount) }}</strong>
-                <span
-                  class="payment-row__status"
-                  :class="`payment-row__status--${payment.state}`"
-                >
-                  {{ stateLabel[payment.state] }}
-                </span>
-              </div>
-              <p>
-                {{ date(payment.payment_date) }} · {{ methodLabel[payment.method] }}
-              </p>
-              <small>
-                Tagihan #{{ payment.bill_id }} · Referensi: {{ payment.reference || "—" }}
-              </small>
-              <small v-if="payment.reversal_reason" class="payment-row__reversal">
-                Alasan pembalikan: {{ payment.reversal_reason }}
-              </small>
-            </div>
-
-            <div class="payment-row__actions">
-              <RouterLink
-                :to="{ name: 'finance-bill-detail', params: { id: payment.bill_id } }"
-              >
-                Detail tagihan
-              </RouterLink>
-              <RouterLink
-                v-if="payment.receipt_id"
-                :to="{ name: 'finance-receipt-detail', params: { id: payment.receipt_id } }"
-              >
-                Lihat kuitansi
-              </RouterLink>
-              <span v-else class="payment-row__no-receipt">Kuitansi belum tersedia</span>
-            </div>
-          </article>
+        <div v-else-if="metadata" class="payments-table-wrap" role="region" aria-label="Riwayat transaksi pembayaran" tabindex="0">
+          <table class="payments-table">
+            <thead><tr><th scope="col">Tanggal</th><th scope="col">Nominal</th><th scope="col">Transaksi</th><th scope="col">Metode</th><th scope="col">Status</th><th scope="col">Rincian</th></tr></thead>
+            <tbody>
+              <tr v-for="payment in payments" :key="payment.id">
+                <td>{{ date(payment.payment_date) }}</td>
+                <td><strong>{{ money(payment.amount) }}</strong></td>
+                <td><span>Tagihan terkait</span><small>Referensi: {{ payment.reference || "—" }}</small><small v-if="payment.reversal_reason" class="payment-row__reversal">Alasan pembalikan: {{ payment.reversal_reason }}</small></td>
+                <td>{{ methodLabel[payment.method] || payment.method }}</td>
+                <td><span class="payment-row__status" :class="`payment-row__status--${payment.state}`">{{ stateLabel[payment.state] || payment.state }}</span></td>
+                <td><div class="payment-row__actions"><RouterLink :to="{ name: 'finance-bill-detail', params: { id: payment.bill_id } }">Detail tagihan</RouterLink><RouterLink v-if="payment.receipt_id" :to="{ name: 'finance-receipt-detail', params: { id: payment.receipt_id } }">Lihat kuitansi</RouterLink><span v-else class="payment-row__no-receipt">Kuitansi belum tersedia</span></div></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         <BasePagination
@@ -191,22 +167,25 @@ onBeforeUnmount(() => {
 .payments-page__header>a { color: #3157d5; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .payments-page__card-title { margin: 0 0 5px; color: #243653; font-size: 15px; font-weight: 700; }
 .payments-page__error { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.payments-page__skeleton, .payments-list { display: grid; gap: 12px; }
-.payment-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px; border: 1px solid #e9edf4; border-radius: 11px; }
-.payment-row__main { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.payment-row__title { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
-.payment-row__title strong { color: #1b2c50; font-size: 17px; }
-.payment-row__main p, .payment-row__main small { margin: 0; color: #718096; font-size: 11px; overflow-wrap: anywhere; }
+.payments-page__skeleton { display: grid; gap: 12px; }
+.payments-table-wrap{width:100%;overflow-x:auto;border:1px solid #e5eaf0;border-radius:11px;overscroll-behavior-x:contain}
+.payments-table{width:100%;min-width:760px;border-collapse:collapse;text-align:left}
+.payments-table th,.payments-table td{padding:13px 14px;border-bottom:1px solid #edf0f3;color:#526374;font-size:11px;vertical-align:top}
+.payments-table th{background:#f4f7f9;color:#536678;font-size:10px;font-weight:750;white-space:nowrap}
+.payments-table tbody tr:last-child td{border-bottom:0}
+.payments-table tbody tr:hover td{background:#fafcfd}
+.payments-table td strong{color:#24384c;font-size:12px;white-space:nowrap}
+.payments-table td>span,.payments-table td>small{display:block}
+.payments-table td small{margin-top:5px;color:#82909e;font-size:9px;overflow-wrap:anywhere}
 .payment-row__status { padding: 4px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; }
 .payment-row__status--posted { color: #027a48; background: #ecfdf3; }
 .payment-row__status--reversed { color: #b42318; background: #fef3f2; }
 .payment-row__reversal { color: #b42318 !important; }
-.payment-row__actions { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 7px; }
+.payment-row__actions { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
 .payment-row__actions a { color: #3157d5; font-size: 11px; font-weight: 700; text-decoration: none; }
 .payment-row__no-receipt { color: #98a2b3; font-size: 10px; }
 @media (max-width: 650px) {
-  .payments-page__header, .payment-row { align-items: flex-start; flex-direction: column; }
-  .payment-row__actions { align-items: flex-start; }
+  .payments-page__header { align-items: flex-start; flex-direction: column; }
   .payments-page__error { align-items: flex-start; flex-direction: column; }
 }
 </style>

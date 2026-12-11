@@ -95,7 +95,7 @@ export async function getHomeroomStudents({ page = 1, perPage = 20, search = "",
 
 export async function getHomeroomStudent(studentId) {
   const id = Number(studentId);
-  if (!positiveInteger(id)) throw new Error("ID siswa tidak valid.");
+  if (!positiveInteger(id)) throw new Error("Biodata siswa tidak dapat dibuka.");
   const response = await api.get(`${STUDENTS}/${id}`);
   if (response.data?.success !== true || !response.data.data || Number(response.data.data.id) !== id) {
     throw new Error("Format detail siswa dari server tidak sesuai kontrak.");

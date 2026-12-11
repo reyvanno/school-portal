@@ -9,6 +9,7 @@ import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { useToastStore } from "@/stores/toast.store";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import {
   getAssignmentSubmissions,
   getLearningAssignment,
@@ -29,6 +30,7 @@ import {
 const route = useRoute();
 const auth = useAuthStore();
 const toast = useToastStore();
+const { classLabel, subjectLabel, semesterLabel } = useAcademicLabels({ include: ["semesters", "subjects", "classes"] });
 const isTeacher = computed(() => auth.hasRole("subject_teacher"));
 const assignment = ref(null);
 const submission = ref(null);
@@ -309,10 +311,9 @@ onBeforeUnmount(() => { requestId += 1; });
         <BaseCard>
           <template #header><div class="assignment-detail-page__title"><h2>{{ assignment.title }}</h2><span class="assignment-detail-page__state" :class="`assignment-detail-page__state--${assignment.state}`">{{ stateLabels[assignment.state] }}</span></div></template>
           <dl class="assignment-detail-page__metadata">
-            <div><dt>ID penugasan mengajar</dt><dd>{{ assignment.teaching_assignment_id }}</dd></div>
-            <div><dt>ID kelas</dt><dd>{{ assignment.class_id }}</dd></div>
-            <div><dt>ID mata pelajaran</dt><dd>{{ assignment.subject_id }}</dd></div>
-            <div><dt>ID semester</dt><dd>{{ assignment.semester_id === false ? "Sepanjang tahun" : assignment.semester_id }}</dd></div>
+            <div><dt>Kelas</dt><dd>{{ assignment.class_name || classLabel(assignment.class_id) }}</dd></div>
+            <div><dt>Mata pelajaran</dt><dd>{{ assignment.subject_name || subjectLabel(assignment.subject_id) }}</dd></div>
+            <div><dt>Semester</dt><dd>{{ assignment.semester_id === false ? "Sepanjang tahun" : semesterLabel(assignment.semester_id) }}</dd></div>
             <div><dt>Dipublikasikan</dt><dd>{{ formatDateTime(assignment.published_at) }}</dd></div>
             <div><dt>Tenggat</dt><dd>{{ formatDateTime(assignment.due_at) }}</dd></div>
             <div><dt>Jenis</dt><dd>{{ assignment.assignment_type || "—" }}</dd></div>
@@ -356,7 +357,7 @@ onBeforeUnmount(() => { requestId += 1; });
           <div v-else-if="filteredSubmissions.length" class="assignment-detail-page__submission-list">
             <article v-for="item in filteredSubmissions" :key="item.id" class="assignment-detail-page__submission">
               <div class="assignment-detail-page__submission-summary">
-                <strong>{{ item.student_name || `Siswa #${item.student_id}` }} · {{ item.class_name || `Kelas #${item.class_id}` }}</strong>
+                <strong>{{ item.student_name || "Identitas siswa belum tersedia" }} · {{ item.class_name || "Informasi kelas belum tersedia" }}</strong>
                 <span>{{ submissionStateLabels[item.state] || "Status tidak tersedia" }} · {{ formatDateTime(item.submitted_at) }}</span>
                 <span v-if="item.score_is_set">Nilai: {{ item.score }} / {{ assignment.max_score ?? "—" }}</span>
               </div>

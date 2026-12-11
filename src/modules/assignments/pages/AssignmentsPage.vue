@@ -11,10 +11,12 @@ import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { useToastStore } from "@/stores/toast.store";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { createLearningAssignment, getAssessmentComponents, getLearningAssignments, getMyTeachingAssignments, publishLearningAssignment } from "../services/assignments.service";
 
 const auth = useAuthStore();
 const toast = useToastStore();
+const { semesters, classLabel, academicYearLabel, subjectLabel } = useAcademicLabels({ include: ["classes", "academicYears", "semesters", "subjects"] });
 const assignments = ref([]);
 const metadata = ref(null);
 const loading = ref(false);
@@ -38,6 +40,7 @@ const pageDescription = computed(() =>
     : "Lihat daftar tugas yang diberikan untuk kegiatan belajarmu.",
 );
 const selectedTeachingAssignment = computed(() => teachingAssignments.value.find((item) => String(item.id) === String(createForm.value.teaching_assignment_id)) || null);
+const semesterChoices = computed(() => semesters.value.filter((item) => !selectedTeachingAssignment.value?.academic_year_id || Number(item.academic_year_id) === Number(selectedTeachingAssignment.value.academic_year_id)));
 
 watch(() => selectedTeachingAssignment.value?.subject_id, async (subjectId) => {
   assessmentComponents.value = []; componentsError.value = "";
@@ -68,7 +71,7 @@ async function createAssignment() {
     return;
   }
   if (selectedTeachingAssignment.value && !selectedTeachingAssignment.value.semester_id && !createForm.value.semester_id) {
-    mutationError.value = "ID semester wajib untuk penugasan yang berlaku sepanjang tahun.";
+    mutationError.value = "Pilih semester penilaian untuk penugasan sepanjang tahun.";
     return;
   }
   createLoading.value = true;
@@ -209,12 +212,12 @@ onBeforeUnmount(() => {
           <label>Penugasan mengajar
             <select v-model="createForm.teaching_assignment_id" required>
               <option value="" disabled>Pilih penugasan</option>
-              <option v-for="item in teachingAssignments" :key="item.id" :value="String(item.id)">Kelas #{{ item.class_id }} · Mapel #{{ item.subject_id }} · Penugasan #{{ item.id }}</option>
+              <option v-for="item in teachingAssignments" :key="item.id" :value="String(item.id)">{{ classLabel(item.class_id) }} · {{ subjectLabel(item.subject_id) }} · {{ academicYearLabel(item.academic_year_id) }}</option>
             </select>
           </label>
-          <p v-if="selectedTeachingAssignment && !selectedTeachingAssignment.semester_id" class="assignment-create-form__hint">Penugasan berlaku sepanjang tahun. ID semester wajib diisi sesuai semester penilaian.</p>
-          <label v-if="selectedTeachingAssignment && !selectedTeachingAssignment.semester_id">ID semester
-            <input v-model="createForm.semester_id" inputmode="numeric" pattern="[0-9]+" required />
+          <p v-if="selectedTeachingAssignment && !selectedTeachingAssignment.semester_id" class="assignment-create-form__hint">Penugasan berlaku sepanjang tahun. Pilih semester penilaian untuk tugas ini.</p>
+          <label v-if="selectedTeachingAssignment && !selectedTeachingAssignment.semester_id">Semester penilaian
+            <select v-model="createForm.semester_id" required><option value="" disabled>Pilih semester</option><option v-for="item in semesterChoices" :key="item.id" :value="String(item.id)">{{ academicYearLabel(item.academic_year_id) }} · {{ item.name === "odd" ? "Ganjil" : "Genap" }}</option></select>
           </label>
           <label>Judul tugas<input v-model="createForm.title" required /></label>
           <label>Instruksi<textarea v-model="createForm.description" rows="4" /></label>
@@ -262,6 +265,8 @@ onBeforeUnmount(() => {
                 </span>
               </div>
               <div class="assignment-item__meta">
+                <span>{{ assignment.class_name || classLabel(assignment.class_id) }}</span>
+                <span>{{ assignment.subject_name || subjectLabel(assignment.subject_id) }}</span>
                 <span v-if="assignment.published_at">
                   Dipublikasikan {{ formatDateTime(assignment.published_at) }}
                 </span>

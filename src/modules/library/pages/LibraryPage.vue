@@ -53,7 +53,6 @@ const bookColumns = [
   { key: "actions", label: "Aksi" },
 ];
 const borrowerLoanColumns = [
-  { key: "id", label: "ID Pinjaman" },
   { key: "requested_at", label: "Diajukan" },
   { key: "status", label: "Status" },
   { key: "items", label: "Jumlah buku" },
@@ -186,7 +185,7 @@ async function submitLoan(book) {
   errorMessage.value = "";
   try {
     const loan = await requestLibraryLoan(book.id);
-    statusMessage.value = `Pengajuan pinjaman #${loan.id} berhasil diterima API.`;
+    statusMessage.value = "Permohonan pinjaman berhasil dikirim.";
     await loadData();
   } catch (error) {
     errorMessage.value =
@@ -300,7 +299,7 @@ onBeforeUnmount(() => {
         </div>
 
         <BaseTable :columns="staffLoanColumns" :rows="loans" :loading="loading" row-key="id" empty-text="Belum ada transaksi peminjaman." min-width="980px">
-          <template #cell-name="{ row }">{{ row.name || `#${row.id}` }}</template>
+          <template #cell-name="{ row }">{{ row.name || "Judul buku belum tersedia" }}</template>
           <template #cell-borrower_name="{ value }">{{ value || "Peminjam tidak tersedia" }}</template>
           <template #cell-requested_at="{ value }">{{ formatDateTime(value) }}</template>
           <template #cell-status="{ value }">{{ statusLabels[value] || value }}</template>

@@ -61,7 +61,7 @@ onBeforeUnmount(() => { requestId++; });
         <BaseEmptyState v-else-if="metadata && metadata.total === 0" title="Belum ada tagihan" description="Belum ada tagihan sekolah yang diterbitkan untuk akunmu." />
         <div v-else-if="metadata" class="finance-list">
           <article v-for="bill in bills" :key="bill.id" class="finance-bill">
-            <div class="finance-bill__main"><div class="finance-bill__title"><h3>{{ period(bill) }}</h3><span class="finance-chip" :class="`finance-chip--${bill.payment_status}`">{{ statusLabel[bill.payment_status] }}</span></div><p>Tagihan #{{ bill.id }} · {{ billStateLabel[bill.state] }}</p><div class="finance-bill__meta"><span>Total {{ money(bill.total_amount) }}</span><span>Terbayar {{ money(bill.paid_amount) }}</span></div></div>
+            <div class="finance-bill__main"><div class="finance-bill__title"><h3>{{ period(bill) }}</h3><span class="finance-chip" :class="`finance-chip--${bill.payment_status}`">{{ statusLabel[bill.payment_status] }}</span></div><p>Tagihan sekolah · {{ billStateLabel[bill.state] || "Status belum tersedia" }}</p><div class="finance-bill__meta"><span>Total {{ money(bill.total_amount) }}</span><span>Terbayar {{ money(bill.paid_amount) }}</span></div></div>
             <div class="finance-bill__balance"><span>Sisa kewajiban</span><strong>{{ money(bill.required_balance) }}</strong><small v-if="bill.arrears_amount > 0">Tunggakan {{ money(bill.arrears_amount) }}</small><small v-else>Tidak ada tunggakan wajib</small><RouterLink :to="{ name: 'finance-bill-detail', params: { id: bill.id } }">Detail tagihan →</RouterLink></div>
           </article>
         </div>

@@ -6,9 +6,11 @@ import BaseButton from "@/components/common/BaseButton.vue";
 import BaseCard from "@/components/common/BaseCard.vue";
 import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { getAllHomeroomAssignments, getAllHomeroomSemesters, getAllHomeroomStudents, getHomeroomAttendanceRecap } from "../services/homeroom.service";
 
 const assignments = ref([]); const semesters = ref([]); const names = ref(new Map()); const rows = ref([]); const period = ref(null);
+const { classLabel, academicYearLabel, semesterLabel } = useAcademicLabels({ include: ["classes", "academicYears", "semesters"] });
 const namesError = ref("");
 const selectedAssignment = ref(""); const selectedSemester = ref(""); const loadingOptions = ref(true); const loading = ref(false); const error = ref("");
 let requestId = 0; let optionsRequestId = 0;
@@ -54,7 +56,7 @@ loadOptions(); onBeforeUnmount(() => { requestId++; optionsRequestId++; });
 </script>
 
 <template><DashboardLayout><main class="homeroom-page"><header class="page-heading"><div><span class="eyebrow">WALI KELAS</span><h1>Absensi Kelas</h1><p>Rekap baca-saja yang dihitung backend dalam masa penugasan wali kelas.</p></div><BaseButton size="sm" variant="outline" :loading="loadingOptions || loading" @click="loadOptions">Muat ulang</BaseButton></header>
-  <BaseCard><div class="filters"><label>Kelas<select v-model="selectedAssignment" :disabled="loadingOptions"><option value="">Pilih penugasan kelas</option><option v-for="item in assignments" :key="item.id" :value="String(item.id)">Kelas #{{ item.class_id }} · Tahun #{{ item.academic_year_id }}</option></select></label><label>Semester<select v-model="selectedSemester" :disabled="loadingOptions || !semesterOptions.length"><option value="">Pilih semester</option><option v-for="item in semesterOptions" :key="item.id" :value="String(item.id)">{{ item.name === "odd" ? "Ganjil" : item.name === "even" ? "Genap" : item.name }} · Tahun #{{ item.academic_year_id }}</option></select></label></div>
+  <BaseCard><div class="filters"><label>Kelas<select v-model="selectedAssignment" :disabled="loadingOptions"><option value="">Pilih penugasan kelas</option><option v-for="item in assignments" :key="item.id" :value="String(item.id)">{{ classLabel(item.class_id) }} · {{ academicYearLabel(item.academic_year_id) }}</option></select></label><label>Semester<select v-model="selectedSemester" :disabled="loadingOptions || !semesterOptions.length"><option value="">Pilih semester</option><option v-for="item in semesterOptions" :key="item.id" :value="String(item.id)">{{ semesterLabel(item.id) }}</option></select></label></div>
     <BaseAlert v-if="error" variant="danger" title="Rekap absensi belum tersedia"><div class="alert-row"><span>{{ error }}</span><BaseButton size="sm" variant="outline" @click="loadRecap">Coba lagi</BaseButton></div></BaseAlert>
     <div v-else-if="loadingOptions || loading" class="skeletons"><BaseSkeleton variant="rounded" height="64px" :count="3" /></div>
     <BaseEmptyState v-else-if="assignments.length === 0" title="Belum ada kelas binaan" description="Tidak ada penugasan wali kelas pada akun ini." />

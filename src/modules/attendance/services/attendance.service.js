@@ -141,7 +141,7 @@ export async function getTeachingAttendanceSessions({ date, page = 1, perPage = 
 
 /** Detail sesi serta records-nya pada cakupan penugasan guru di session Odoo aktif. */
 export async function getTeachingAttendanceSession(sessionId) {
-  if (!isInteger(Number(sessionId), 1)) throw new Error("ID sesi kehadiran tidak valid.");
+  if (!isInteger(Number(sessionId), 1)) throw new Error("Detail sesi kehadiran tidak dapat dibuka.");
   const id = Number(sessionId);
   const response = await api.get(`${TEACHING_ATTENDANCE_SESSIONS_ENDPOINT}/${id}`);
   const payload = response.data;
@@ -249,7 +249,7 @@ export async function updateTeachingAttendanceRecords(sessionId, records) {
 
 export async function submitTeachingAttendanceSession(sessionId) {
   const id = Number(sessionId);
-  if (!isInteger(id, 1)) throw new Error("ID sesi kehadiran tidak valid.");
+  if (!isInteger(id, 1)) throw new Error("Detail sesi kehadiran tidak dapat dibuka.");
   const token = await getCsrfToken();
   const response = await api.post(`${TEACHING_ATTENDANCE_SESSIONS_ENDPOINT}/${id}/submit`, {}, {
     params: { csrf_token: token },

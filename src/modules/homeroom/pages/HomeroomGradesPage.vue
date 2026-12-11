@@ -7,10 +7,12 @@ import BaseCard from "@/components/common/BaseCard.vue";
 import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BasePagination from "@/components/common/BasePagination.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { getGradebookMonitoring } from "@/modules/grades/services/grades.service";
 import { getAllHomeroomAssignments, getAllHomeroomSemesters } from "../services/homeroom.service";
 
 const assignments = ref([]); const semesters = ref([]); const selectedAssignmentId = ref(""); const selectedSemesterId = ref("");
+const { classLabel, academicYearLabel, semesterLabel } = useAcademicLabels({ include: ["classes", "academicYears", "semesters"] });
 const rows = ref([]); const meta = ref(null); const page = ref(1); const loadingOptions = ref(true); const loading = ref(false); const error = ref("");
 let requestId = 0; let optionsId = 0;
 const assignment = computed(() => assignments.value.find((item) => String(item.id) === selectedAssignmentId.value));
@@ -51,7 +53,7 @@ onBeforeUnmount(() => { requestId++; optionsId++; });
   <DashboardLayout><main class="homeroom-grades">
     <header class="page-heading"><div><span class="eyebrow">WALI KELAS</span><h1>Monitoring Nilai</h1><p>Ringkasan kelengkapan gradebook untuk kelas binaan. Rincian komponen dan perubahan nilai tidak tersedia untuk wali kelas.</p></div><BaseButton size="sm" variant="outline" :loading="loadingOptions || loading" @click="loadOptions">Muat ulang</BaseButton></header>
     <BaseCard>
-      <div class="filters"><label>Kelas<select v-model="selectedAssignmentId" :disabled="loadingOptions"><option value="">Pilih kelas</option><option v-for="item in assignments" :key="item.id" :value="String(item.id)">Kelas #{{ item.class_id }} · Tahun #{{ item.academic_year_id }}</option></select></label><label>Semester<select v-model="selectedSemesterId" :disabled="loadingOptions || !semesterChoices.length"><option value="">Pilih semester</option><option v-for="item in semesterChoices" :key="item.id" :value="String(item.id)">{{ item.name === "odd" ? "Ganjil" : "Genap" }} · Semester #{{ item.id }}</option></select></label></div>
+      <div class="filters"><label>Kelas<select v-model="selectedAssignmentId" :disabled="loadingOptions"><option value="">Pilih kelas</option><option v-for="item in assignments" :key="item.id" :value="String(item.id)">{{ classLabel(item.class_id) }} · {{ academicYearLabel(item.academic_year_id) }}</option></select></label><label>Semester<select v-model="selectedSemesterId" :disabled="loadingOptions || !semesterChoices.length"><option value="">Pilih semester</option><option v-for="item in semesterChoices" :key="item.id" :value="String(item.id)">{{ semesterLabel(item.id) }}</option></select></label></div>
       <BaseAlert v-if="error" variant="danger" title="Monitoring nilai belum tersedia"><div class="alert-row"><span>{{ error }}</span><BaseButton size="sm" variant="outline" @click="load">Coba lagi</BaseButton></div></BaseAlert>
       <div v-else-if="loadingOptions || loading" class="skeletons"><BaseSkeleton variant="rounded" height="60px" :count="3" /></div>
       <BaseEmptyState v-else-if="!assignments.length" title="Belum ada kelas binaan" description="Tidak ada penugasan wali kelas pada akun ini." />

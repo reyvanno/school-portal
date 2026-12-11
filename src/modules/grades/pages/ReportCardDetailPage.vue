@@ -8,10 +8,12 @@ import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useAuthStore } from "@/stores/auth.store";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { getReportCard, getTeacherReportCard } from "../services/grades.service";
 
 const route = useRoute();
 const auth = useAuthStore();
+const { semesterLabel } = useAcademicLabels({ include: ["academicYears", "semesters"] });
 const isTeacher = computed(() => auth.hasRole("subject_teacher"));
 const isHomeroom = computed(() => auth.hasRole("homeroom_teacher"));
 const listRouteName = computed(() => isHomeroom.value ? "homeroom-reports" : "report-cards");
@@ -21,7 +23,7 @@ const errorMessage = ref("");
 let requestId = 0;
 const states = { draft: "Draft", generated: "Dibuat", verified: "Terverifikasi", published: "Diterbitkan", locked: "Dikunci" };
 const formatScore = (value) => value === null ? "—" : new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(value);
-const studentLabel = computed(() => report.value?.student_name || (report.value?.student_id ? `#${report.value.student_id}` : auth.hasRole("student") ? "Akun saya" : "Siswa"));
+const studentLabel = computed(() => report.value?.student_name || (auth.hasRole("student") ? "Profil siswa aktif" : "Identitas siswa belum tersedia"));
 function formatDate(value) {
   if (!value) return "Belum diterbitkan";
   const date = new Date(value);
@@ -56,21 +58,21 @@ onBeforeUnmount(() => { requestId += 1; });
       <template v-else-if="report">
         <template v-if="isTeacher">
           <div class="summary-grid">
-            <BaseCard><span class="summary-label">Identitas siswa</span><strong>{{ studentLabel }}</strong><small>{{ report.academic_year_name || `Semester #${report.semester_id}` }}</small></BaseCard>
+            <BaseCard><span class="summary-label">Identitas siswa</span><strong>{{ studentLabel }}</strong><small>{{ report.academic_year_name || semesterLabel(report.semester_id) }}</small></BaseCard>
             <BaseCard><span class="summary-label">Status rapor</span><strong class="status-text">{{ report.status === "published" ? "Diterbitkan" : "Belum diterbitkan" }}</strong><small>{{ formatDate(report.published_at) }}</small></BaseCard>
           </div>
           <BaseAlert variant="info" title="Rincian nilai tidak tersedia">Ringkasan rapor untuk guru mata pelajaran belum memuat baris nilai per mata pelajaran.</BaseAlert>
         </template>
         <template v-else>
         <div class="summary-grid">
-          <BaseCard><span class="summary-label">Semester</span><strong>#{{ report.semester_id }}</strong><small>Enrollment #{{ report.enrollment_id }}</small></BaseCard>
+          <BaseCard><span class="summary-label">Periode akademik</span><strong>{{ report.academic_year_name || semesterLabel(report.semester_id) }}</strong><small v-if="report.class_name">{{ report.class_name }}</small></BaseCard>
           <BaseCard><span class="summary-label">Status rapor</span><strong class="status-text">{{ states[report.state] }}</strong><small>{{ formatDate(report.published_at) }}</small></BaseCard>
-          <BaseCard><span class="summary-label">Snapshot</span><strong>v{{ report.snapshot_version }}</strong><small>{{ report.snapshot_hash ? `Hash: ${report.snapshot_hash.slice(0, 12)}…` : "Hash tidak tersedia" }}</small></BaseCard>
+          <BaseCard><span class="summary-label">Sumber nilai</span><strong>Rapor resmi</strong><small>Nilai ditampilkan dari snapshot backend.</small></BaseCard>
         </div>
         <BaseCard>
           <template #header><div><h2>Nilai Mata Pelajaran</h2><p class="muted">Nilai akhir, batas ketuntasan, dan predikat sesuai snapshot rapor.</p></div></template>
           <BaseEmptyState v-if="report.lines.length === 0" title="Belum ada rincian nilai" description="Snapshot rapor ini belum memiliki baris nilai mata pelajaran." />
-          <div v-else class="table-wrap"><table><thead><tr><th>Mata pelajaran</th><th>Nilai akhir</th><th>Nilai ketuntasan</th><th>Predikat</th><th>Keterangan</th></tr></thead><tbody><tr v-for="line in report.lines" :key="line.subject_id"><td>{{ line.subject_name || `Mata pelajaran #${line.subject_id}` }}</td><td><strong>{{ formatScore(line.final_score) }}</strong></td><td>{{ formatScore(line.passing_score) }}</td><td>{{ line.predicate || "—" }}</td><td><span v-if="line.final_score === null || line.passing_score === null">Belum dapat ditentukan</span><span v-else-if="line.final_score >= line.passing_score" class="pass">Memenuhi</span><span v-else class="not-pass">Belum memenuhi</span></td></tr></tbody></table></div>
+          <div v-else class="table-wrap"><table><thead><tr><th>Mata pelajaran</th><th>Nilai akhir</th><th>Nilai ketuntasan</th><th>Predikat</th><th>Keterangan</th></tr></thead><tbody><tr v-for="line in report.lines" :key="line.subject_id"><td>{{ line.subject_name || "Informasi mata pelajaran belum tersedia" }}</td><td><strong>{{ formatScore(line.final_score) }}</strong></td><td>{{ formatScore(line.passing_score) }}</td><td>{{ line.predicate || "—" }}</td><td><span v-if="line.final_score === null || line.passing_score === null">Belum dapat ditentukan</span><span v-else-if="line.final_score >= line.passing_score" class="pass">Memenuhi</span><span v-else class="not-pass">Belum memenuhi</span></td></tr></tbody></table></div>
         </BaseCard>
         </template>
       </template>

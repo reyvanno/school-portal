@@ -26,3 +26,14 @@ export async function getStudents({
   return response.data;
 }
 
+export async function getStudentDetail(studentId) {
+  const id = Number(studentId);
+  if (!Number.isSafeInteger(id) || id < 1) throw new Error("Profil siswa tidak tersedia.");
+  const response = await api.get(`${STUDENTS_ENDPOINT}/${id}`);
+  const payload = response.data;
+  if (payload?.success !== true || payload.data?.id !== id || typeof payload.data?.name !== "string") {
+    throw new Error("Format profil siswa dari server tidak sesuai kontrak API.");
+  }
+  return payload.data;
+}
+

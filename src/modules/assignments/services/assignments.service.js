@@ -102,7 +102,7 @@ export async function getLearningAssignments({ page = 1, perPage = 20 } = {}) {
 /** Detail tugas sesuai scope yang ditentukan oleh session Odoo aktif. */
 export async function getLearningAssignment(assignmentId) {
   const id = Number(assignmentId);
-  if (!isPositiveInteger(id)) throw new Error("ID tugas tidak valid.");
+  if (!isPositiveInteger(id)) throw new Error("Detail tugas tidak dapat dibuka.");
 
   const response = await api.get(`${LEARNING_ASSIGNMENTS_ENDPOINT}/${id}`);
   const payload = response.data;
@@ -178,7 +178,7 @@ export async function createLearningAssignment(input) {
       (body.max_score !== undefined && (!Number.isFinite(body.max_score) || body.max_score <= 0))) throw new Error("Komponen, jenis, atau nilai maksimum tidak valid.");
   if (input.semester_id !== undefined && input.semester_id !== "") {
     const semesterId = Number(input.semester_id);
-    if (!isPositiveInteger(semesterId)) throw new Error("ID semester harus berupa angka positif.");
+    if (!isPositiveInteger(semesterId)) throw new Error("Pilih semester penilaian yang tersedia.");
     body.semester_id = semesterId;
   }
   const response = await api.post(LEARNING_ASSIGNMENTS_ENDPOINT, body, await mutationConfig());
@@ -223,7 +223,7 @@ export async function updateLearningAssignment(assignmentId, input) {
 
 export async function publishLearningAssignment(assignmentId) {
   const id = Number(assignmentId);
-  if (!isPositiveInteger(id)) throw new Error("ID tugas tidak valid.");
+  if (!isPositiveInteger(id)) throw new Error("Detail tugas tidak dapat dibuka.");
   const response = await api.post(`${LEARNING_ASSIGNMENTS_ENDPOINT}/${id}/publish`, {}, await mutationConfig());
   if (response.data?.success !== true || !isAssignment(response.data.data)) throw new Error("Format tugas terbit tidak sesuai kontrak API.");
   return response.data.data;
@@ -231,7 +231,7 @@ export async function publishLearningAssignment(assignmentId) {
 
 export async function getMySubmission(assignmentId) {
   const id = Number(assignmentId);
-  if (!isPositiveInteger(id)) throw new Error("ID tugas tidak valid.");
+  if (!isPositiveInteger(id)) throw new Error("Detail tugas tidak dapat dibuka.");
   const response = await api.get(`${LEARNING_ASSIGNMENTS_ENDPOINT}/${id}/my-submission`);
   if (response.data?.success !== true || !isIntegratedSubmission(response.data.data)) throw new Error("Format submission siswa tidak sesuai kontrak API.");
   return response.data.data;
@@ -266,7 +266,7 @@ export async function reviseMySubmission(submissionId, { content, reason } = {})
 
 export async function getAssignmentSubmissions(assignmentId) {
   const id = Number(assignmentId);
-  if (!isPositiveInteger(id)) throw new Error("ID tugas tidak valid.");
+  if (!isPositiveInteger(id)) throw new Error("Detail tugas tidak dapat dibuka.");
   const perPage = 100;
   const firstResponse = await api.get(`${LEARNING_ASSIGNMENTS_ENDPOINT}/${id}/submissions`, { params: { page: 1, per_page: perPage } });
   const first = firstResponse.data;
@@ -321,14 +321,14 @@ function assertSubmissionFileHistory(payload) {
 
 export async function getMySubmissionFiles(assignmentId) {
   const id = Number(assignmentId);
-  if (!isPositiveInteger(id)) throw new Error("ID tugas tidak valid.");
+  if (!isPositiveInteger(id)) throw new Error("Detail tugas tidak dapat dibuka.");
   const response = await api.get(`/api/v2/academy/assignments/${id}/my-submission/files`);
   return assertSubmissionFileHistory(response.data);
 }
 
 export async function getSubmissionFiles(submissionId) {
   const id = Number(submissionId);
-  if (!isPositiveInteger(id)) throw new Error("ID submission tidak valid.");
+  if (!isPositiveInteger(id)) throw new Error("Pengumpulan tugas tidak dapat dibuka.");
   const response = await api.get(`${SUBMISSIONS_ENDPOINT}/${id}/files`);
   return assertSubmissionFileHistory(response.data);
 }
@@ -362,7 +362,7 @@ export async function downloadSubmissionFile(submissionId, revisionId, attachmen
 
 export async function deleteLearningAssignment(assignmentId) {
   const id = Number(assignmentId);
-  if (!isPositiveInteger(id)) throw new Error("ID tugas tidak valid.");
+  if (!isPositiveInteger(id)) throw new Error("Detail tugas tidak dapat dibuka.");
   const response = await api.delete(`${LEARNING_ASSIGNMENTS_ENDPOINT}/${id}`, await mutationConfig());
   if (response.data?.success !== true || typeof response.data.data?.deleted !== "boolean") throw new Error("Respons penghapusan draft tidak sesuai kontrak API.");
   return response.data.data;

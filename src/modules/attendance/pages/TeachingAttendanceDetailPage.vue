@@ -7,11 +7,13 @@ import BaseCard from "@/components/common/BaseCard.vue";
 import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { useToastStore } from "@/stores/toast.store";
 import { getTeachingAttendanceSession, submitTeachingAttendanceSession, updateTeachingAttendanceRecords } from "../services/attendance.service";
 
 const route = useRoute();
 const toast = useToastStore();
+const { classLabel, subjectLabel, semesterLabel, teacherLabel } = useAcademicLabels({ include: ["classes", "subjects", "semesters", "teachers"] });
 const session = ref(null);
 const editableRecords = ref([]);
 const loading = ref(true);
@@ -98,13 +100,13 @@ onBeforeUnmount(() => { requestId += 1; });
       <BaseEmptyState v-else-if="!session && !errorMessage" title="Sesi tidak tersedia" description="Server tidak mengembalikan detail sesi ini." />
       <template v-else-if="session">
         <BaseCard>
-          <template #header><div><h2>{{ formatDate(session.date) }}</h2><p class="muted">Sesi #{{ session.id }} · Slot #{{ session.slot_id }}</p></div><span class="state">{{ sessionStateLabels[session.state] }}</span></template>
-          <dl class="metadata"><div><dt>Kelas ID</dt><dd>{{ session.class_id }}</dd></div><div><dt>Mata pelajaran ID</dt><dd>{{ session.subject_id }}</dd></div><div><dt>Semester ID</dt><dd>{{ session.semester_id }}</dd></div><div><dt>Guru pengampu ID</dt><dd>{{ session.teacher_id }}</dd></div><div><dt>Guru sesuai jadwal ID</dt><dd>{{ session.original_teacher_id }}</dd></div><div><dt>Guru pengganti</dt><dd>{{ session.is_substitute ? "Ya" : "Tidak" }}</dd></div></dl>
+          <template #header><div><h2>{{ formatDate(session.date) }}</h2><p class="muted">{{ classLabel(session.class_id) }} · {{ subjectLabel(session.subject_id) }}</p></div><span class="state">{{ sessionStateLabels[session.state] }}</span></template>
+          <dl class="metadata"><div><dt>Kelas</dt><dd>{{ classLabel(session.class_id) }}</dd></div><div><dt>Mata pelajaran</dt><dd>{{ subjectLabel(session.subject_id) }}</dd></div><div><dt>Semester</dt><dd>{{ semesterLabel(session.semester_id) }}</dd></div><div><dt>Guru pengampu</dt><dd>{{ teacherLabel(session.teacher_id) }}</dd></div><div><dt>Guru sesuai jadwal</dt><dd>{{ teacherLabel(session.original_teacher_id) }}</dd></div><div><dt>Guru pengganti</dt><dd>{{ session.is_substitute ? "Ya" : "Tidak" }}</dd></div></dl>
         </BaseCard>
         <BaseCard>
           <template #header><div><h2>Daftar Kehadiran</h2><p class="muted">{{ editableRecords.length }} siswa · {{ editableRecords.filter((record) => !record.status).length }} belum ditandai</p></div></template>
           <BaseEmptyState v-if="editableRecords.length === 0" title="Daftar siswa belum tersedia" description="Backend belum mengembalikan roster untuk sesi ini." size="sm" />
-          <div v-else class="table-wrap"><table><thead><tr><th>Siswa ID</th><th>Status</th><th>Catatan</th></tr></thead><tbody>
+          <div v-else class="table-wrap"><table><thead><tr><th>Siswa</th><th>Status</th><th>Catatan</th></tr></thead><tbody>
             <tr v-for="record in editableRecords" :key="record.student_id"><td>{{ record.student_name }}</td>
               <td><select v-if="session.state === 'open'" v-model="record.status"><option :value="null">Belum ditandai</option><option v-for="(label, value) in statusLabels" :key="value" :value="value">{{ label }}</option></select><span v-else>{{ statusLabels[record.status] || "Belum ditandai" }}</span></td>
               <td><input v-if="session.state === 'open'" v-model="record.reason" aria-label="Catatan kehadiran" /><span v-else>{{ record.reason || "—" }}</span></td>

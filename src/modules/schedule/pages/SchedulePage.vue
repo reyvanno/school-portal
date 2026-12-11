@@ -135,6 +135,67 @@ const scheduleGroups = computed(() => {
   return groups;
 });
 
+const weekCalendar = computed(() => {
+  const items = [...scheduleItems.value].sort(compareScheduleItems);
+  const days = new Map();
+  const slots = new Map();
+  const cells = new Map();
+  const weekdayOrder = { monday: 1, mon: 1, senin: 1, tuesday: 2, tue: 2, selasa: 2, wednesday: 3, wed: 3, rabu: 3, thursday: 4, thu: 4, kamis: 4, friday: 5, fri: 5, jumat: 5, saturday: 6, sat: 6, sabtu: 6, sunday: 7, sun: 7, minggu: 7 };
+
+  items.forEach((item, index) => {
+    const parsedDate = parseScheduleDate(item.date);
+    const weekday = typeof item.weekday === "string" ? item.weekday.trim() : "";
+    const dayKey = parsedDate ? `date:${item.date}` : weekday ? `weekday:${weekday.toLocaleLowerCase("id-ID")}` : `undated:${item.id ?? index}`;
+    if (!days.has(dayKey)) {
+      days.set(dayKey, {
+        key: dayKey,
+        label: parsedDate
+          ? new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(parsedDate.date)
+          : weekday || "Tanggal tidak tersedia",
+        timestamp: parsedDate?.timestamp ?? null,
+        weekdayOrder: weekdayOrder[weekday.toLocaleLowerCase("id-ID")] ?? 99,
+        order: index,
+      });
+    }
+
+    const slotKey = item.start_time || item.end_time || item.slot_number != null
+      ? `time:${item.start_time ?? ""}|${item.end_time ?? ""}|${item.slot_number ?? ""}`
+      : `entry:${item.id ?? index}`;
+    if (!slots.has(slotKey)) {
+      slots.set(slotKey, {
+        key: slotKey,
+        label: item.start_time && item.end_time
+          ? `${item.start_time}–${item.end_time}`
+          : item.start_time || item.end_time || (item.slot_number != null ? `Sesi ${item.slot_number}` : "Waktu belum tersedia"),
+        orderItem: item,
+      });
+    }
+
+    const cellKey = `${dayKey}::${slotKey}`;
+    if (!cells.has(cellKey)) cells.set(cellKey, []);
+    cells.get(cellKey).push(item);
+  });
+
+  const orderedDays = [...days.values()].sort((left, right) => {
+    if (left.timestamp != null && right.timestamp != null) return left.timestamp - right.timestamp;
+    if (left.timestamp != null) return -1;
+    if (right.timestamp != null) return 1;
+    return left.weekdayOrder - right.weekdayOrder || left.order - right.order;
+  });
+  const orderedSlots = [...slots.values()].sort((left, right) => compareScheduleItems(
+    { ...left.orderItem, date: undefined },
+    { ...right.orderItem, date: undefined },
+  ));
+
+  return {
+    days: orderedDays,
+    rows: orderedSlots.map((slot) => ({
+      ...slot,
+      cells: orderedDays.map((day) => ({ key: day.key, items: cells.get(`${day.key}::${slot.key}`) ?? [] })),
+    })),
+  };
+});
+
 const emptyDescription = computed(() => {
   const descriptions = {
     today: "Tidak ada jadwal pelajaran untuk hari ini.",
@@ -261,6 +322,33 @@ onBeforeUnmount(() => {
           title="Belum ada jadwal"
           :description="emptyDescription"
         />
+
+        <div v-else-if="activeScope === 'week'" class="schedule-week-scroll" role="region" aria-label="Jadwal mingguan" tabindex="0">
+          <table class="schedule-week-grid">
+            <thead>
+              <tr>
+                <th scope="col">Jam pelajaran</th>
+                <th v-for="day in weekCalendar.days" :key="day.key" scope="col">{{ day.label }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="row in weekCalendar.rows" :key="row.key">
+                <th scope="row">{{ row.label }}</th>
+                <td v-for="cell in row.cells" :key="cell.key">
+                  <article v-for="(item, index) in cell.items" :key="item.id ?? `${row.key}-${cell.key}-${index}`" class="schedule-week-item">
+                    <strong>{{ item.subject_name || "Mata pelajaran" }}</strong>
+                    <span>{{ item.teacher_name || "Guru belum tersedia" }}</span>
+                    <small>{{ item.class_name || "Kelas belum tersedia" }} · {{ item.room_name ?? "Ruangan belum ditetapkan" }}</small>
+                    <small v-if="item.slot_number != null">Sesi {{ item.slot_number }}</small>
+                    <small v-if="item.weekday">Hari: {{ item.weekday }}</small>
+                    <small v-if="item.date && !parseScheduleDate(item.date)">Tanggal: {{ item.date }}</small>
+                  </article>
+                  <span v-if="cell.items.length === 0" class="schedule-week-empty" aria-label="Tidak ada jadwal">—</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <div v-else class="schedule-list">
           <section
@@ -399,6 +487,19 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 12px;
 }
+
+.schedule-week-scroll{width:100%;overflow-x:auto;border:1px solid #e2e8ef;border-radius:12px;overscroll-behavior-x:contain}
+.schedule-week-grid{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;background:#fff}
+.schedule-week-grid th,.schedule-week-grid td{padding:12px;border-right:1px solid #e7edf2;border-bottom:1px solid #e7edf2;text-align:left;vertical-align:top}
+.schedule-week-grid thead th{position:sticky;top:0;background:#f3f7fa;color:#475b6c;font-size:11px;font-weight:750}
+.schedule-week-grid tbody th{width:112px;background:#f8fafb;color:#566a7c;font-size:11px;font-weight:700;white-space:nowrap}
+.schedule-week-grid tr:last-child th,.schedule-week-grid tr:last-child td{border-bottom:0}
+.schedule-week-grid th:last-child,.schedule-week-grid td:last-child{border-right:0}
+.schedule-week-item{display:grid;gap:5px;min-width:112px;padding:10px;border-left:3px solid #4688b5;border-radius:7px;background:#edf5fa;color:#385064}
+.schedule-week-item+.schedule-week-item{margin-top:7px}
+.schedule-week-item strong{font-size:11px;line-height:1.4}
+.schedule-week-item span,.schedule-week-item small{color:#687f91;font-size:9px;line-height:1.4}
+.schedule-week-empty{color:#b1bdc8;font-size:12px}
 
 .schedule-day {
   display: grid;

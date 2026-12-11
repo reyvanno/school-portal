@@ -5,20 +5,34 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --color-page: #f5f7fb;
+  --color-page: #f3f6f8;
   --color-surface: #fff;
   --color-surface-subtle: #f8faff;
   --color-text: #18243b;
   --color-text-strong: #172747;
   --color-muted: #718096;
-  --color-primary: #315fe8;
-  --color-primary-hover: #244fd1;
-  --color-primary-soft: #eff4ff;
-  --color-primary-ring: rgb(49 95 232 / 22%);
-  --color-border: #e7ebf3;
+  --color-primary: #3b83bd;
+  --color-primary-hover: #2f6d9e;
+  --color-primary-soft: #eaf3fa;
+  --color-primary-ring: rgb(59 131 189 / 22%);
+  --color-secondary: #1a2b3d;
+  --color-accent: #e1a845;
+  --color-border: #dfe6ec;
   --color-danger: #c43232;
   --color-success: #087a4b;
   --color-warning: #9a5b00;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --font-size-caption: 12px;
+  --font-size-body: 14px;
+  --font-size-title: 24px;
+  --radius-control: 10px;
+  --radius-card: 13px;
+  --shadow-card: 0 5px 20px rgb(25 44 65 / 5%);
   --ink: var(--color-text);
   --muted: var(--color-muted);
   --blue: var(--color-primary);
@@ -26,7 +40,7 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { min-width: 320px; min-height: 100%; scroll-behavior: smooth; }
-body { min-width: 320px; min-height: 100vh; margin: 0; }
+body { min-width: 320px; min-height: 100vh; margin: 0; font-size: var(--font-size-body); }
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }

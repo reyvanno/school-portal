@@ -4,6 +4,7 @@ import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth.store'
 import { useToastStore } from '../stores/toast.store'
+import { navigation } from '../config/navigation'
 
 import AppSidebar from '../components/layout/AppSidebar.vue'
 import AppTopbar from '../components/layout/AppTopbar.vue'
@@ -37,6 +38,28 @@ const initials = computed(() => {
 
 const pageTitle = computed(() => {
   return route.meta.title || 'Dashboard'
+})
+
+const breadcrumbs = computed(() => {
+  const entries = navigation.flatMap((group) =>
+    Array.isArray(group.children)
+      ? group.children.map((item) => ({ ...item, groupLabel: group.label }))
+      : [{ ...group, groupLabel: null }],
+  )
+  const currentEntry = entries
+    .filter((item) => item.path && (route.path === item.path || route.path.startsWith(`${item.path}/`)))
+    .sort((left, right) => right.path.length - left.path.length)[0]
+  const crumbs = [{ label: 'Beranda', to: '/dashboard' }]
+
+  if (currentEntry?.groupLabel) crumbs.push({ label: currentEntry.groupLabel })
+  if (currentEntry?.path && route.path !== currentEntry.path) {
+    crumbs.push({ label: currentEntry.label, to: currentEntry.path })
+  }
+  const currentLabel = route.name === 'dashboard'
+    ? 'Dashboard Utama'
+    : pageTitle.value || currentEntry?.label || 'Halaman'
+  if (crumbs.at(-1)?.label !== currentLabel) crumbs.push({ label: currentLabel })
+  return crumbs
 })
 
 function openSidebar() {
@@ -73,6 +96,7 @@ async function handleLogout() {
         :title="pageTitle"
         :user-name="userName"
         :initials="initials"
+        :breadcrumbs="breadcrumbs"
         @open-sidebar="openSidebar"
         @logout="handleLogout"
       />

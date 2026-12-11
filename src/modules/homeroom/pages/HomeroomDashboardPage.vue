@@ -7,10 +7,12 @@ import BaseButton from "@/components/common/BaseButton.vue";
 import BaseCard from "@/components/common/BaseCard.vue";
 import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { useAuthStore } from "@/stores/auth.store";
 import { getAllHomeroomAssignments, getHomeroomSchedule, getHomeroomStudents } from "../services/homeroom.service";
 
 const auth = useAuthStore();
+const { classLabel, academicYearLabel, subjectLabel } = useAcademicLabels({ include: ["classes", "academicYears", "subjects"] });
 const assignments = ref([]);
 const loading = ref(false);
 const error = ref("");
@@ -72,15 +74,15 @@ onBeforeUnmount(() => { assignmentRequest++; scheduleRequest++; });
         <template #header><div><h2>Kelas dalam penugasan</h2><p class="muted">Penetapan dan masa tugas dikelola oleh sekolah.</p></div><BaseButton variant="outline" size="sm" :loading="loading" @click="loadAssignments">Muat ulang</BaseButton></template>
         <div v-if="loading" class="skeletons"><BaseSkeleton variant="rounded" height="70px" :count="2" /></div>
         <BaseEmptyState v-else-if="!error && assignments.length === 0" title="Belum ada kelas terdaftar" description="Belum ada penugasan wali kelas yang dapat ditampilkan untuk akun ini." />
-        <div v-else-if="assignments.length" class="class-grid"><article v-for="item in assignments" :key="item.id" class="class-card"><span>Kelas #{{ item.class_id }}</span><small>Tahun ajaran #{{ item.academic_year_id }}</small><strong>{{ item.active ? "Penugasan tercatat" : "Penugasan diarsipkan" }}</strong></article></div>
+        <div v-else-if="assignments.length" class="class-grid"><article v-for="item in assignments" :key="item.id" class="class-card"><span>{{ classLabel(item.class_id) }}</span><small>{{ academicYearLabel(item.academic_year_id) }}</small><strong>{{ item.active ? "Penugasan tercatat" : "Penugasan diarsipkan" }}</strong></article></div>
       </BaseCard>
       <section class="summary-grid" aria-label="Ringkasan kelas"><article class="summary-card"><span>Penugasan tercantum</span><strong>{{ error ? "—" : assignments.length }}</strong><small>Jumlah dari seluruh halaman penugasan server</small></article><article class="summary-card"><span>Siswa dalam cakupan</span><strong>{{ error ? "—" : studentTotal ?? "—" }}</strong><small>Total dari metadata daftar siswa server</small></article></section>
       <BaseCard v-if="classes.length">
-        <template #header><div><h2>Jadwal kelas hari ini</h2><p class="muted">Jadwal mengikuti penugasan dan tanggal efektif dari server.</p></div><label class="class-select">Kelas<select v-model="selectedClass"><option v-for="id in classes" :key="id" :value="String(id)">Kelas #{{ id }}</option></select></label></template>
+        <template #header><div><h2>Jadwal kelas hari ini</h2><p class="muted">Jadwal mengikuti penugasan dan tanggal efektif dari server.</p></div><label class="class-select">Kelas<select v-model="selectedClass"><option v-for="id in classes" :key="id" :value="String(id)">{{ classLabel(id) }}</option></select></label></template>
         <BaseAlert v-if="scheduleError" variant="warning" title="Jadwal belum tersedia"><div class="alert-row"><span>{{ scheduleError }}</span><BaseButton size="sm" variant="outline" @click="loadSchedule">Coba lagi</BaseButton></div></BaseAlert>
         <div v-else-if="scheduleLoading" class="skeletons"><BaseSkeleton variant="rounded" height="62px" :count="2" /></div>
         <BaseEmptyState v-else-if="!schedule.length" title="Tidak ada jadwal hari ini" description="Tidak ada jadwal yang dikembalikan untuk kelas dan tanggal ini." />
-        <ul v-else class="schedule-list"><li v-for="(item, index) in schedule" :key="item.id || `${item.start_time}-${index}`"><strong>{{ item.start_time || "—" }}–{{ item.end_time || "—" }}</strong><span>{{ item.subject_name || `Mata pelajaran #${item.subject_id || ""}` }}</span><small>{{ item.room_name || "Ruang belum ditentukan" }}</small></li></ul>
+        <ul v-else class="schedule-list"><li v-for="(item, index) in schedule" :key="item.id || `${item.start_time}-${index}`"><strong>{{ item.start_time || "—" }}–{{ item.end_time || "—" }}</strong><span>{{ item.subject_name || "Informasi mata pelajaran belum tersedia" }}</span><small>{{ item.room_name || "Ruang belum ditentukan" }}</small></li></ul>
       </BaseCard>
       <nav class="quick-links" aria-label="Menu wali kelas"><RouterLink to="/homeroom/students">Data Siswa</RouterLink><RouterLink to="/homeroom/attendance">Absensi Kelas</RouterLink><RouterLink to="/homeroom/grades">Monitoring Nilai</RouterLink><RouterLink to="/homeroom/reports">Rapor Kelas</RouterLink></nav>
     </main>

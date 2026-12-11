@@ -188,3 +188,44 @@ Final validation is complete: build PASS, 162 modules; no test script. git diff 
 - Added semester selectors to gradebook and report-card lists. They call the documented `GET /api/v1/academy/semesters` reference operation through `src/services/academic-reference.service.js`, then pass the selected `semester_id` to the documented grade/report list filters. Pagination returns to page 1 when the filter changes.
 - Homeroom semester reads and student attendance semester reads reuse the shared service. No identity IDs are sent.
 - Build PASS after these edits (178 modules); no test script. Staging/browser UAT remain NOT_TESTED. Current branch and unstaged local work are preserved.
+
+## Handoff � lobby and student/subject-teacher dashboard (2026-12-11)
+
+- Current branch: `feature/student-teacher`.
+- Reworked public Lobby using `src/pages/Lobby.vue` and `Lobby.css`; CTA uses `/login`; responsive nav supports expanded state, Escape, focus visibility, and reduced motion. Copy avoids fabricated announcements, news, metrics, and activity.
+- Student/teacher `RoleDashboard.vue` reads today schedule and a first page of session-scoped learning assignments. Student only also reads the first page of own fee bills; subject_teacher reads the attendance session list for the Jakarta-local date and shows the backend pagination total. Panels have separate loading/error/retry/empty states and show only API rows; no totals are inferred.
+- Public announcement/event operation was not found in canonical OpenAPI 2.4.0 or service code, so no feed is included.
+- Current runtime/browser/UAT for added calls and visual layout is NOT_TESTED. No staging HTTP calls or mutations were made. OpenAPI marks V2 learning-assignment list clone-only/not staged despite historical selected list evidence; deployment remains unverified.
+- Validation: npm.cmd run build PASS (178 modules); git diff --check PASS with LF/CRLF notices only. No test script is configured. Branch feature/student-teacher; changes unstaged/uncommitted. Runtime/browser/UAT remain NOT_TESTED. No branch or Git history operations were performed.
+
+## Handoff � UI overhaul (2026-12-11)
+
+- Working branch is `feature/ui-overhaul`, created locally from prior HEAD after confirming no local/remote branch existed. Prior unstaged changes were preserved and remain in the working tree.
+- Toast remains the single global Pinia system and all call sites keep the same `success/error/warning/info` interface. Its fixed viewport is upper-right; route metadata keeps it below the authenticated topbar where appropriate.
+- AppTopbar and AppSidebar share the School Portal mark. Navbar role text is derived from authenticated profile roles; logout still emits to DashboardLayout.
+- Sidebar is role-filtered and collapsible. Academy/Finance use registered routes. Homeroom menu is preserved without module changes. Library not registered in module router, so no Library link was added.
+- Login uses redesigned AuthLayout and password visibility toggle. Login uses existing Pinia/auth service and unchanged identifier validation, session, role mapping, and request mechanism.
+- Build PASS (179 modules), diff check PASS with CRLF notices. Browser/responsive interaction and API/login runtime remain NOT_TESTED. No screenshot or test suite is available/configured.
+- No commits or remote updates.
+
+### UI overhaul validation addendum — 2026-12-11
+
+Final build passed (179 modules), and `git diff --check` passed with line-ending notices. Final source review fixed the imported sidebar icon component usage, active-group collapse handling, and mojibake in visible UI text. Browser/login/API testing was not performed. Branch remains `feature/ui-overhaul`; no files were staged, committed, or pushed.
+### Reference-based UI and navigation addendum - 2026-12-11
+
+- Latest work remains on `feature/ui-overhaul`. Five supplied reference assets were inspected; actual filenames use `.webp.jpeg` and untracked assets were preserved.
+- Registered authenticated views share updated navy-sidebar, white breadcrumb-topbar, pale background, card, table, and responsive tokens. Existing page/API state logic remains in place.
+- Sidebar group controls are buttons. Child links use Vue Router custom navigation; route changes expand the matching group and close the mobile drawer. Role checks and route definitions are unchanged.
+- Library remains inactive: `library.routes.js` and service source exist but are not imported by `src/modules/index.js`. Announcements/co-op dashboard data and extended student biodata are not available from current view contracts; no fake display was added.
+- No API calls or auth changes. Build PASS (181 modules); browser/role/UI runtime remains NOT_TESTED. Run `git diff --check` and final status inspection before handoff.
+Final validation for this follow-up: build PASS (181 modules), diff check PASS with line-ending notices, all 15 sidebar paths matched active routes, and no test script/browser automation was available. No login/API/browser interaction occurred; runtime and UAT remain NOT_TESTED. Branch `feature/ui-overhaul`, unstaged changes only, prior work and all five reference images preserved.
+## 2026-12-11 — Reference layouts and sidebar state
+
+- Active branch: `feature/ui-overhaul`. Preserve the pre-existing modified and untracked work; no staging, commit, push, merge, reset, clean, or checkout was performed.
+- The five reference images were inspected. This task made page-specific layout changes to dashboard, profile, weekly schedule, and finance payment history. Other active pages retain their feature templates plus the shared authenticated design system; this is not a claim that every page has passed visual QA.
+- Sidebar uses a `ref({})` map keyed by group ID. Parent rows are buttons and do not navigate. Groups open/close independently. A route change opens the group containing the active child without clearing other groups. Child routes/role filters remain sourced from active navigation definitions.
+- No API/auth/route-guard changes or new API calls. Schedule week grid only organizes received records. Finance payment table uses the existing paginated response. No fake library, cooperative, announcements, payment action, or unavailable profile data was added.
+- Build PASS (Vite 8.3.1, 181 modules). Static route-role validation PASS (16 children, 7 active module route files). Browser/runtime/UAT NOT_TESTED; no browser executable or Playwright/Puppeteer package is available. Run final `git diff --check` and preserve all current work.
+### Final validation — 2026-12-11
+
+`npm.cmd run build` PASS (181 modules); static role/route check PASS for all 16 submenu targets; `git diff --check` PASS with line-ending notices only. Browser interaction, responsive UI review, runtime API, and UAT remain NOT_TESTED. Branch remains `feature/ui-overhaul`, with no staged changes.

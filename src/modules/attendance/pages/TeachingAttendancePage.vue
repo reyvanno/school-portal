@@ -8,6 +8,7 @@ import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BasePagination from "@/components/common/BasePagination.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { createTeachingAttendanceSession, getMyTeachingScheduleOccurrences, getTeachingAttendanceSessions } from "../services/attendance.service";
 
 const sessions = ref([]);
@@ -30,6 +31,7 @@ const createSuccess = ref("");
 const createdSessionId = ref(null);
 
 const stateLabels = { open: "Belum diserahkan", submitted: "Diserahkan" };
+const { classLabel, subjectLabel } = useAcademicLabels({ include: ["classes", "subjects"] });
 
 function getJakartaDate() {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -194,7 +196,7 @@ onBeforeUnmount(() => { requestId += 1; occurrenceRequestId += 1; });
           <article v-for="session in sessions" :key="session.id" class="teaching-attendance-session">
             <div>
               <h3>{{ formatDate(session.date) }}</h3>
-              <p>Sesi #{{ session.id }} <span aria-hidden="true">·</span> Slot jadwal #{{ session.slot_id }}</p>
+              <p>{{ classLabel(session.class_id) }} · {{ subjectLabel(session.subject_id) }}</p>
             </div>
             <span class="teaching-attendance-session__state" :class="`teaching-attendance-session__state--${session.state}`">
               {{ stateLabels[session.state] }}

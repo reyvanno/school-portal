@@ -10,6 +10,7 @@ import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { useSemesterOptions } from "../composables/useSemesterOptions";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { getReportCards, getTeacherReportCards } from "../services/grades.service";
 
 const auth = useAuthStore();
@@ -25,6 +26,7 @@ const selectedSemesterId = ref("");
 const perPage = 20;
 let requestId = 0;
 const { semesters, loadingSemesters, semesterError, loadSemesters, semesterLabel } = useSemesterOptions();
+const { semesterLabel: academicSemesterLabel } = useAcademicLabels({ include: ["academicYears", "semesters"] });
 const states = {
   draft: { label: "Draft", className: "report-status--draft" },
   generated: { label: "Dibuat", className: "report-status--generated" },
@@ -84,7 +86,7 @@ onBeforeUnmount(() => { requestId++; });
         <BaseEmptyState v-else-if="metadata && metadata.total === 0" title="Belum ada rapor" description="Rapor belum tersedia untuk akunmu. Jika kamu menggunakan akun siswa demo, pastikan akun tersebut memang memiliki rapor terbit." />
         <div v-else-if="metadata" class="report-list">
           <article v-for="report in reportCards" :key="report.id" class="report-item">
-            <div class="report-item__main"><div class="report-item__heading"><h3>{{ isTeacher ? (report.student_name || `Rapor siswa #${report.student_id}`) : isHomeroom ? (report.student_name || `Rapor #${report.id}`) : (report.academic_year_name ? `Rapor ${report.academic_year_name}` : `Rapor Semester #${report.semester_id}`) }}</h3><span class="report-status" :class="(isTeacher ? teacherStates : states)[reportState(report)]?.className">{{ (isTeacher ? teacherStates : states)[reportState(report)]?.label || "Status tidak tersedia" }}</span></div><div class="report-meta"><span>Semester #{{ report.semester_id }}</span><span v-if="report.class_name">{{ report.class_name }}</span><span v-if="!isTeacher">{{ report.lines.length }} mata pelajaran</span></div><p class="report-date">{{ report.published_at ? `Diterbitkan: ${formatDate(report.published_at)}` : "Belum diterbitkan" }}</p></div>
+            <div class="report-item__main"><div class="report-item__heading"><h3>{{ isTeacher ? (report.student_name || "Identitas siswa belum tersedia") : isHomeroom ? (report.student_name || "Rapor siswa") : (report.academic_year_name ? `Rapor ${report.academic_year_name}` : `Rapor ${academicSemesterLabel(report.semester_id)}`) }}</h3><span class="report-status" :class="(isTeacher ? teacherStates : states)[reportState(report)]?.className">{{ (isTeacher ? teacherStates : states)[reportState(report)]?.label || "Status tidak tersedia" }}</span></div><div class="report-meta"><span>{{ academicSemesterLabel(report.semester_id) }}</span><span v-if="report.class_name">{{ report.class_name }}</span><span v-if="!isTeacher">{{ report.lines.length }} mata pelajaran</span></div><p class="report-date">{{ report.published_at ? `Diterbitkan: ${formatDate(report.published_at)}` : "Belum diterbitkan" }}</p></div>
             <RouterLink :to="{ name: detailRouteName, params: { id: report.id } }">{{ isTeacher ? "Lihat status" : "Lihat rapor" }} <span aria-hidden="true">→</span></RouterLink>
           </article>
         </div>

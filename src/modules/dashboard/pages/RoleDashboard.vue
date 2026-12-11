@@ -8,6 +8,9 @@ import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { getDashboardSchedule } from "../services/dashboard.service";
+import { getLearningAssignments } from "@/modules/assignments/services/assignments.service";
+import { getMyFeeBills } from "@/modules/finance/services/finance.service";
+import { getTeachingAttendanceSessions } from "@/modules/attendance/services/attendance.service";
 
 const props = defineProps({
   audience: {
@@ -28,61 +31,157 @@ const today = new Intl.DateTimeFormat("id-ID", {
   year: "numeric",
   timeZone: "Asia/Jakarta",
 }).format(new Date());
+const todayISO = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Jakarta",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+}).format(new Date());
 
 const schedule = ref([]);
 const scheduleLoading = ref(true);
 const scheduleError = ref("");
-let activeRequest = 0;
+const assignments = ref([]);
+const assignmentsLoading = ref(true);
+const assignmentsError = ref("");
+const bills = ref([]);
+const billsLoading = ref(true);
+const billsError = ref("");
+const attendanceSessionCount = ref(null);
+const attendanceSessionsLoading = ref(true);
+const attendanceSessionsError = ref("");
+const activeRequests = { schedule: 0, assignments: 0, bills: 0, attendanceSessions: 0 };
 
 const greeting = computed(() => isStudent.value ? "Selamat datang kembali" : "Selamat beraktivitas");
 const dashboardTitle = computed(() => isStudent.value ? "Dashboard Siswa" : "Dashboard Guru");
 const roleLabel = computed(() => isStudent.value ? "Siswa" : "Guru Mata Pelajaran");
+const hasBillsPanel = computed(() => isStudent.value);
 const accountStatus = computed(() => {
   if (user.value.active === true) return "Aktif";
   if (user.value.active === false) return "Nonaktif";
   return "Status tidak tersedia";
 });
 
+function dashboardRequestError(error, fallback) {
+  if (error.response?.status === 403) return "Akun ini tidak memiliki akses ke informasi tersebut.";
+  if (error.response?.status === 401) return "Sesi Anda berakhir. Silakan masuk kembali.";
+  return fallback;
+}
+
 const shortcuts = computed(() => isStudent.value
   ? [
-      { title: "Jadwal Pelajaran", description: "Lihat jadwal hari ini dan minggu ini", to: "/schedule", icon: "◷" },
-      { title: "Kehadiran Saya", description: "Periksa riwayat kehadiran pribadi", to: "/attendance", icon: "✓" },
-      { title: "Tugas Pembelajaran", description: "Lihat tugas dan tenggat pengumpulan", to: "/assignments", icon: "▤" },
-      { title: "Nilai Akademik", description: "Periksa hasil penilaian", to: "/grades", icon: "▧" },
-      { title: "E-Rapor", description: "Lihat laporan hasil belajar", to: "/report-cards", icon: "▥" },
+      { title: "Jadwal Pelajaran", description: "Lihat jadwal hari ini dan minggu ini", to: "/schedule", icon: "J" },
+      { title: "Kehadiran Saya", description: "Periksa riwayat kehadiran pribadi", to: "/attendance", icon: "K" },
+      { title: "Tugas Pembelajaran", description: "Lihat tugas dan tenggat pengumpulan", to: "/assignments", icon: "T" },
+      { title: "Nilai Akademik", description: "Periksa hasil penilaian", to: "/grades", icon: "N" },
+      { title: "E-Rapor", description: "Lihat laporan hasil belajar", to: "/report-cards", icon: "R" },
       { title: "Tagihan Sekolah", description: "Periksa tagihan pendidikan", to: "/finance/bills", icon: "Rp" },
-      { title: "Akun Saya", description: "Lihat informasi akun", to: "/profile", icon: "◎" },
+      { title: "Akun Saya", description: "Lihat informasi akun", to: "/profile", icon: "A" },
     ]
   : [
-      { title: "Jadwal Mengajar", description: "Lihat jadwal mengajar pribadi", to: "/schedule", icon: "◷" },
-      { title: "Tugas Pembelajaran", description: "Kelola tugas pembelajaran", to: "/assignments", icon: "✓" },
-      { title: "Nilai Akademik", description: "Lihat data penilaian yang tersedia", to: "/grades", icon: "▤" },
-      { title: "Akun Saya", description: "Lihat informasi akun", to: "/profile", icon: "◎" },
+      { title: "Jadwal Mengajar", description: "Lihat jadwal mengajar pribadi", to: "/schedule", icon: "J" },
+      { title: "Tugas Pembelajaran", description: "Kelola tugas pembelajaran", to: "/assignments", icon: "T" },
+      { title: "Kehadiran Mengajar", description: "Lihat sesi kehadiran sesuai penugasan", to: "/teaching-attendance", icon: "K" },
+      { title: "Nilai Akademik", description: "Lihat data penilaian yang tersedia", to: "/grades", icon: "N" },
+      { title: "Akun Saya", description: "Lihat informasi akun", to: "/profile", icon: "A" },
     ]);
-
 async function loadSchedule() {
-  const request = ++activeRequest;
+  const request = ++activeRequests.schedule;
   scheduleLoading.value = true;
   scheduleError.value = "";
 
   try {
     const result = await getDashboardSchedule();
-    if (request === activeRequest) schedule.value = result;
+    if (request === activeRequests.schedule) schedule.value = result;
   } catch (error) {
-    if (request !== activeRequest) return;
+    if (request !== activeRequests.schedule) return;
     scheduleError.value = error.response?.data?.error?.message || error.message || "Jadwal belum dapat dimuat.";
   } finally {
-    if (request === activeRequest) scheduleLoading.value = false;
+    if (request === activeRequests.schedule) scheduleLoading.value = false;
   }
 }
 
-onMounted(loadSchedule);
-onBeforeUnmount(() => { activeRequest += 1; });
+async function loadAssignments() {
+  const request = ++activeRequests.assignments;
+  assignmentsLoading.value = true;
+  assignmentsError.value = "";
+  try {
+    const result = await getLearningAssignments({ page: 1, perPage: 5 });
+    if (request === activeRequests.assignments) assignments.value = result.data;
+  } catch (error) {
+    if (request !== activeRequests.assignments) return;
+    assignmentsError.value = dashboardRequestError(error, "Daftar tugas belum dapat dimuat. Coba lagi beberapa saat lagi.");
+  } finally {
+    if (request === activeRequests.assignments) assignmentsLoading.value = false;
+  }
+}
+
+async function loadBills() {
+  const request = ++activeRequests.bills;
+  billsLoading.value = true;
+  billsError.value = "";
+  try {
+    const result = await getMyFeeBills({ page: 1, perPage: 3 });
+    if (request === activeRequests.bills) bills.value = result.data;
+  } catch (error) {
+    if (request !== activeRequests.bills) return;
+    billsError.value = dashboardRequestError(error, "Informasi tagihan belum dapat dimuat. Coba lagi beberapa saat lagi.");
+  } finally {
+    if (request === activeRequests.bills) billsLoading.value = false;
+  }
+}
+
+async function loadAttendanceSessions() {
+  const request = ++activeRequests.attendanceSessions;
+  attendanceSessionsLoading.value = true;
+  attendanceSessionsError.value = "";
+  try {
+    const result = await getTeachingAttendanceSessions({ date: todayISO, page: 1, perPage: 5 });
+    if (request === activeRequests.attendanceSessions) attendanceSessionCount.value = result.meta.total;
+  } catch (error) {
+    if (request !== activeRequests.attendanceSessions) return;
+    attendanceSessionsError.value = dashboardRequestError(error, "Ringkasan sesi belum dapat dimuat. Coba lagi beberapa saat lagi.");
+  } finally {
+    if (request === activeRequests.attendanceSessions) attendanceSessionsLoading.value = false;
+  }
+}
+
+function formatDateTime(value) {
+  if (!value || Number.isNaN(Date.parse(value))) return "Tenggat belum tersedia";
+  return new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(new Date(value));
+}
+
+function formatBillPeriod(bill) {
+  return new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" })
+    .format(new Date(Date.UTC(bill.period_year, bill.period_month - 1, 1)));
+}
+
+function formatCurrency(value) {
+  return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
+}
+
+function billStatusLabel(status) {
+  return { unpaid: "Belum dibayar", partial: "Dibayar sebagian", paid: "Lunas", cancelled: "Dibatalkan" }[status] || "Status tersedia";
+}
+
+function assignmentStateLabel(state) {
+  return { draft: "Draft", published: "Dipublikasikan", closed: "Ditutup" }[state] || "Tugas";
+}
+
+onMounted(() => {
+  loadSchedule();
+  loadAssignments();
+  if (isStudent.value) loadBills();
+  else loadAttendanceSessions();
+});
+onBeforeUnmount(() => {
+  Object.keys(activeRequests).forEach((key) => { activeRequests[key] += 1; });
+});
 </script>
 
 <template>
   <DashboardLayout>
-    <div class="role-dashboard">
+    <div class="role-dashboard" :class="isStudent ? 'role-dashboard--student' : 'role-dashboard--teacher'">
       <section class="role-dashboard__hero">
         <div class="role-dashboard__hero-copy">
           <span class="welcome-kicker">SCHOOL PORTAL · {{ dashboardTitle.toUpperCase() }}</span>
@@ -96,7 +195,45 @@ onBeforeUnmount(() => { activeRequest += 1; });
         <div class="role-dashboard__hero-mark" aria-hidden="true"><strong>SP</strong><span>✦</span></div>
       </section>
 
-      <section class="role-dashboard__section">
+      <section class="role-dashboard__section role-dashboard__section--assignments">
+        <div class="role-dashboard__section-heading">
+          <div><h2>{{ isStudent ? "Tugas untukmu" : "Tugas pembelajaran" }}</h2><p>{{ isStudent ? "Tugas yang tersedia untuk akunmu." : "Tugas dalam ruang lingkup penugasanmu." }}</p></div>
+          <RouterLink class="role-dashboard__text-link" to="/assignments">Lihat semua <span aria-hidden="true">↗</span></RouterLink>
+        </div>
+        <BaseAlert v-if="assignmentsError" variant="warning" title="Daftar tugas belum dapat dimuat">
+          <div class="role-dashboard__error"><span>{{ assignmentsError }}</span><BaseButton size="sm" variant="outline" @click="loadAssignments">Coba lagi</BaseButton></div>
+        </BaseAlert>
+        <div v-else-if="assignmentsLoading" class="role-dashboard__schedule-loading" aria-label="Memuat daftar tugas"><BaseSkeleton variant="rounded" height="68px" :count="2" /></div>
+        <BaseEmptyState v-else-if="assignments.length === 0" title="Belum ada tugas" description="Tidak ada tugas pada daftar yang tersedia untuk sesi akun ini." size="sm" />
+        <div v-else class="role-dashboard__activity-list">
+          <RouterLink v-for="assignment in assignments.slice(0, 4)" :key="assignment.id" class="role-dashboard__activity-item" :to="{ name: 'assignment-detail', params: { id: assignment.id } }">
+            <span class="role-dashboard__activity-mark" aria-hidden="true">{{ isStudent ? "T" : "↗" }}</span>
+            <span class="role-dashboard__activity-copy"><strong>{{ assignment.title }}</strong><small>{{ assignment.due_at ? `Tenggat ${formatDateTime(assignment.due_at)}` : "Tenggat belum tersedia" }}</small></span>
+            <span class="role-dashboard__activity-state" :class="`is-${assignment.state}`">{{ isStudent ? "Tersedia" : assignmentStateLabel(assignment.state) }}</span>
+          </RouterLink>
+        </div>
+      </section>
+
+      <section v-if="hasBillsPanel" class="role-dashboard__section role-dashboard__section--bills">
+        <div class="role-dashboard__section-heading">
+          <div><h2>Informasi tagihan</h2><p>Tagihan terbaru yang dikembalikan untuk akun siswa ini.</p></div>
+          <RouterLink class="role-dashboard__text-link" :to="{ name: 'finance-bills' }">Lihat tagihan <span aria-hidden="true">↗</span></RouterLink>
+        </div>
+        <BaseAlert v-if="billsError" variant="warning" title="Informasi tagihan belum dapat dimuat">
+          <div class="role-dashboard__error"><span>{{ billsError }}</span><BaseButton size="sm" variant="outline" @click="loadBills">Coba lagi</BaseButton></div>
+        </BaseAlert>
+        <div v-else-if="billsLoading" class="role-dashboard__schedule-loading" aria-label="Memuat tagihan"><BaseSkeleton variant="rounded" height="68px" :count="2" /></div>
+        <BaseEmptyState v-else-if="bills.length === 0" title="Belum ada tagihan" description="Belum ada tagihan pada daftar untuk akun siswa ini." size="sm" />
+        <div v-else class="role-dashboard__activity-list">
+          <RouterLink v-for="bill in bills" :key="bill.id" class="role-dashboard__activity-item" :to="{ name: 'finance-bill-detail', params: { id: bill.id } }">
+            <span class="role-dashboard__activity-mark role-dashboard__activity-mark--gold" aria-hidden="true">Rp</span>
+            <span class="role-dashboard__activity-copy"><strong>{{ formatBillPeriod(bill) }}</strong><small>Sisa tagihan {{ formatCurrency(bill.balance_amount) }}</small></span>
+            <span class="role-dashboard__activity-state" :class="`is-${bill.payment_status}`">{{ billStatusLabel(bill.payment_status) }}</span>
+          </RouterLink>
+        </div>
+      </section>
+
+      <section class="role-dashboard__section role-dashboard__section--schedule">
         <div class="role-dashboard__section-heading">
           <div>
             <h2>{{ isStudent ? "Aktivitas akademik" : "Ringkasan mengajar" }}</h2>
@@ -125,7 +262,20 @@ onBeforeUnmount(() => { activeRequest += 1; });
               <small v-else>Status akun tidak tersedia pada profil</small>
             </div>
           </article>
+          <article v-if="!isStudent" class="role-dashboard__stat-card">
+            <div class="role-dashboard__stat-icon">K</div>
+            <div>
+              <span>Sesi kehadiran hari ini</span>
+              <strong v-if="!attendanceSessionsLoading && !attendanceSessionsError">{{ attendanceSessionCount }}</strong>
+              <strong v-else class="role-dashboard__loading-value">{{ attendanceSessionsLoading ? "···" : "—" }}</strong>
+              <small>Dari daftar sesi pada tanggal ini</small>
+            </div>
+          </article>
         </div>
+
+        <BaseAlert v-if="!isStudent && attendanceSessionsError" variant="warning" title="Ringkasan sesi belum dapat dimuat">
+          <div class="role-dashboard__error"><span>{{ attendanceSessionsError }}</span><BaseButton size="sm" variant="outline" @click="loadAttendanceSessions">Coba lagi</BaseButton></div>
+        </BaseAlert>
 
         <BaseAlert v-if="scheduleError" variant="warning" title="Jadwal belum dapat dimuat">
           <div class="role-dashboard__error">
@@ -157,7 +307,7 @@ onBeforeUnmount(() => { activeRequest += 1; });
         </div>
       </section>
 
-      <section class="role-dashboard__section">
+      <section class="role-dashboard__section role-dashboard__section--shortcuts">
         <div class="role-dashboard__section-heading">
           <div><h2>Akses cepat</h2><p>Buka layanan yang tersedia untuk peranmu.</p></div>
         </div>
@@ -179,4 +329,10 @@ onBeforeUnmount(() => { activeRequest += 1; });
 @media(max-width:900px){.role-dashboard__shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.role-dashboard{gap:22px}.role-dashboard__hero{min-height:150px;padding:22px}.role-dashboard__hero-mark{width:76px;height:76px;flex-basis:76px;border-radius:23px}.role-dashboard__hero-mark strong{font-size:22px}.role-dashboard__stat-grid,.role-dashboard__shortcut-grid{grid-template-columns:1fr}.role-dashboard__section-heading{align-items:flex-start}.role-dashboard__schedule-item{gap:10px;padding:12px}.role-dashboard__room{max-width:100px}}
 @media(max-width:420px){.role-dashboard__hero-mark{display:none}.role-dashboard__section-heading{flex-direction:column}.role-dashboard__text-link{white-space:normal}}
+.role-dashboard__activity-list{display:grid;gap:9px}.role-dashboard__activity-item{display:flex;align-items:center;gap:12px;min-width:0;padding:13px 15px;border:1px solid #e9edf4;border-radius:12px;background:#fff;text-decoration:none;transition:border-color .16s,transform .16s}.role-dashboard__activity-item:hover{transform:translateY(-1px);border-color:#cbd8f2}.role-dashboard__activity-mark{display:grid;width:35px;height:35px;flex:0 0 35px;place-items:center;border-radius:10px;background:#eaf0ff;color:#315fe8;font-size:12px;font-weight:800}.role-dashboard__activity-mark--gold{background:#fff3d8;color:#9f6d0c}.role-dashboard__activity-copy{display:grid;gap:5px;min-width:0;flex:1}.role-dashboard__activity-copy strong{overflow:hidden;color:#263654;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.role-dashboard__activity-copy small{color:#8995a8;font-size:9px;line-height:1.5}.role-dashboard__activity-state{padding:5px 8px;border-radius:20px;background:#edf1f6;color:#63718a;font-size:8px;font-weight:750;text-transform:capitalize;white-space:nowrap}.role-dashboard__activity-state.is-published,.role-dashboard__activity-state.is-paid{background:#e4f6ec;color:#148157}.role-dashboard__activity-state.is-draft,.role-dashboard__activity-state.is-unpaid{background:#fff2d8;color:#9c6e10}.role-dashboard__activity-state.is-closed,.role-dashboard__activity-state.is-cancelled{background:#f1f2f4;color:#727d8c}.role-dashboard__activity-state.is-partial{background:#eaf0ff;color:#315fe8}
+@media(max-width:600px){.role-dashboard__activity-item{align-items:flex-start;padding:12px}.role-dashboard__activity-state{margin-left:auto}.role-dashboard__activity-copy strong{white-space:normal}}
+.role-dashboard.role-dashboard--student{grid-template-areas:"hero hero" "schedule assignments" "schedule bills" "shortcuts shortcuts";grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr)}
+.role-dashboard.role-dashboard--teacher{grid-template-areas:"hero hero" "schedule assignments" "shortcuts shortcuts";grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr)}
+.role-dashboard__hero{grid-area:hero}.role-dashboard__section--schedule{grid-area:schedule}.role-dashboard__section--assignments{grid-area:assignments}.role-dashboard__section--bills{grid-area:bills}.role-dashboard__section--shortcuts{grid-area:shortcuts}
+@media(max-width:760px){.role-dashboard.role-dashboard--student,.role-dashboard.role-dashboard--teacher{grid-template-areas:"hero" "schedule" "assignments" "bills" "shortcuts";grid-template-columns:minmax(0,1fr)}}
 </style>

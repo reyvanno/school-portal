@@ -7,6 +7,7 @@ import BaseCard from "@/components/common/BaseCard.vue";
 import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { useAuthStore } from "@/stores/auth.store";
 import { useToastStore } from "@/stores/toast.store";
 import { getGradebook, updateGradebookComponent } from "../services/grades.service";
@@ -15,6 +16,7 @@ const route = useRoute();
 const gradebook = ref(null);
 const auth = useAuthStore();
 const toast = useToastStore();
+const { subjectLabel, academicYearLabel, semesterLabel } = useAcademicLabels({ include: ["academicYears", "semesters", "subjects"] });
 const isTeacher = computed(() => auth.hasRole("subject_teacher"));
 const isHomeroom = computed(() => auth.hasRole("homeroom_teacher"));
 const listRouteName = computed(() => isHomeroom.value ? "homeroom-grades" : "grades");
@@ -109,14 +111,14 @@ onBeforeUnmount(() => { requestId += 1; });
       <template v-else-if="gradebook">
         <BaseAlert v-if="mutationError" variant="danger" title="Pembaruan nilai gagal">{{ mutationError }}</BaseAlert>
         <div class="summary-grid">
-          <BaseCard><span class="summary-label">Mata pelajaran</span><strong>{{ gradebook.subject_name || `#${gradebook.subject_id}` }}</strong><small>Semester #{{ gradebook.semester_id }}<template v-if="gradebook.academic_year_id"> · Tahun ajaran #{{ gradebook.academic_year_id }}</template></small><small v-if="gradebook.student_name">{{ gradebook.student_name }}<template v-if="gradebook.class_name"> · {{ gradebook.class_name }}</template></small></BaseCard>
+          <BaseCard><span class="summary-label">Mata pelajaran</span><strong>{{ gradebook.subject_name || subjectLabel(gradebook.subject_id) }}</strong><small>{{ semesterLabel(gradebook.semester_id) }}<template v-if="gradebook.academic_year_id"> · {{ academicYearLabel(gradebook.academic_year_id) }}</template></small><small v-if="gradebook.student_name">{{ gradebook.student_name }}<template v-if="gradebook.class_name"> · {{ gradebook.class_name }}</template></small></BaseCard>
           <BaseCard><span class="summary-label">Nilai akhir</span><strong>{{ formatScore(gradebook.final_score) }}</strong><small>{{ gradebook.score_is_complete ? "Nilai lengkap" : "Nilai belum lengkap" }}</small></BaseCard>
           <BaseCard><span class="summary-label">Status gradebook</span><strong class="summary-state">{{ gradebook.state }}</strong><small>Konfigurasi: {{ gradebook.configuration_status }}</small></BaseCard>
         </div>
         <BaseCard>
           <template #header><div><h2>Komponen Penilaian</h2><p class="muted">Bobot dan nilai untuk mata pelajaran ini.</p></div></template>
           <BaseEmptyState v-if="gradebook.components.length === 0" title="Belum ada komponen nilai" description="Belum ada komponen penilaian pada gradebook ini." />
-          <div v-else class="table-wrap"><table><thead><tr><th>Komponen</th><th>Sumber</th><th>Nilai</th><th>Bobot</th><th>Nilai berbobot</th><th v-if="isTeacher && gradebook.state === 'draft'">Pembaruan manual</th></tr></thead><tbody><tr v-for="component in gradebook.components" :key="component.component_id"><td><strong>{{ component.component_name || `Komponen #${component.component_id}` }}</strong><small v-if="component.component_code" class="component-code">{{ component.component_code }}</small></td><td>{{ sourceLabels[component.source_type] }}</td><td>{{ formatComponentScore(component) }}</td><td>{{ formatScore(component.weight) }}%</td><td><strong>{{ formatComponentScore({ score: component.weighted_score, score_is_set: component.score_is_set }) }}</strong></td><td v-if="isTeacher && gradebook.state === 'draft'"><form v-if="component.source_type === 'manual'" class="component-edit-form" @submit.prevent="saveComponent(component)"><label>Nilai<input v-model="componentForms[component.component_id].score" type="number" min="0" step="any" required /><small>Nilai maksimum mengikuti kebijakan penilaian aktif dan akan diverifikasi backend.</small></label><label>Alasan<input v-model="componentForms[component.component_id].reason" required /></label><BaseButton type="submit" size="sm" :disabled="savingComponentId !== null || isUnchanged(component)" :loading="savingComponentId === component.component_id">Simpan</BaseButton></form><span v-else>Nilai submission dikelola dari penilaian tugas.</span></td></tr></tbody></table></div>
+          <div v-else class="table-wrap"><table><thead><tr><th>Komponen</th><th>Sumber</th><th>Nilai</th><th>Bobot</th><th>Nilai berbobot</th><th v-if="isTeacher && gradebook.state === 'draft'">Pembaruan manual</th></tr></thead><tbody><tr v-for="component in gradebook.components" :key="component.component_id"><td><strong>{{ component.component_name || component.component_code || "Komponen penilaian" }}</strong><small v-if="component.component_code" class="component-code">{{ component.component_code }}</small></td><td>{{ sourceLabels[component.source_type] }}</td><td>{{ formatComponentScore(component) }}</td><td>{{ formatScore(component.weight) }}%</td><td><strong>{{ formatComponentScore({ score: component.weighted_score, score_is_set: component.score_is_set }) }}</strong></td><td v-if="isTeacher && gradebook.state === 'draft'"><form v-if="component.source_type === 'manual'" class="component-edit-form" @submit.prevent="saveComponent(component)"><label>Nilai<input v-model="componentForms[component.component_id].score" type="number" min="0" step="any" required /><small>Nilai maksimum mengikuti kebijakan penilaian aktif dan akan diverifikasi backend.</small></label><label>Alasan<input v-model="componentForms[component.component_id].reason" required /></label><BaseButton type="submit" size="sm" :disabled="savingComponentId !== null || isUnchanged(component)" :loading="savingComponentId === component.component_id">Simpan</BaseButton></form><span v-else>Nilai submission dikelola dari penilaian tugas.</span></td></tr></tbody></table></div>
         </BaseCard>
       </template>
     </section>

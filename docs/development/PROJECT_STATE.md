@@ -1,5 +1,23 @@
 # Project State
 
+## Latest task update — toast, navigation and login overhaul (2026-12-11)
+
+- Created local branch `feature/ui-overhaul` from the previous branch HEAD because the requested branch did not exist locally or remotely. Existing eight unstaged changes were carried forward unchanged; all work remains unstaged.
+- Repositioned the existing global Pinia toast viewport to the upper right, added type-specific SVG icons, persistent live region, close controls, responsive/safe-area sizing, and reduced-motion transitions. The store API, durations, and existing call sites are unchanged.
+- Navbar now uses the same School Portal mark as the sidebar and shows profile name plus role from authenticated profile data. Logout still emits to the existing layout handler.
+- Sidebar navigation is grouped into Akademik and Keuangan with collapsible accessible groups, route-aware auto-open, active state, and role filtering. Wali Kelas navigation remains untouched. Library is not registered in `src/modules/index.js`, so no Library menu was added.
+- Login uses the responsive two-panel AuthLayout, password visibility control, validation and generic inline auth error, loading indicator, and global toast. Auth service, identifier format, session flow, request payload, and role mapping were not changed.
+- Build: PASS (179 modules); `git diff --check`: PASS with Git line-ending notices. No test script. Browser and API runtime remain NOT_TESTED.
+
+## Latest task update — lobby and student/teacher dashboard (2026-12-11)
+
+- Redesigned the public lobby with a role-aware, responsive academic portal presentation, accessible mobile navigation, direct `/login` CTAs, keyboard Escape handling, focus styles, and reduced-motion support. Feature copy is static and does not claim live events, announcements, or aggregate statistics.
+- Student/subject-teacher dashboard now keeps independent schedule and assignment states; student dashboard also reads the existing session-scoped bills list, and teacher dashboard displays today's attendance-session total from API pagination metadata. It renders returned rows only, with local retry/empty/loading feedback. It does not compute totals from paginated rows.
+- API calls added in dashboard: `GET /api/v2/academy/learning-assignments?page=1&per_page=5` for both allowed roles; student-only `GET /api/v1/academy/fees/bills?page=1&per_page=3`; teacher-only `GET /api/v1/academy/attendance/sessions?date=...&page=1&per_page=5`. No identity ID is sent.
+- Deployment/runtime status: NOT_TESTED for the new dashboard requests. OpenAPI 2.4.0 identifies V2 learning assignments as clone-only/not staged; historical selected list evidence does not resolve current deployment. No staging requests, browser checks, or UAT were performed.
+- Public announcement/event API: not found in canonical OpenAPI or frontend services; lobby/dashboard do not display a feed.
+- Validation: `npm.cmd run build` PASS (178 modules); `git diff --check` PASS with only Git's LF/CRLF conversion notices. No test script is defined. Branch is `feature/student-teacher`; no staging or commit was performed. Runtime, browser, and UAT remain NOT_TESTED.
+
 ## Latest task update — 2026-12-04 gradebook/report audit and API docs cleanup
 
 - Audited gradebook/report menus, routes, exact auth role strings, services, response validators, list queries, and field mapping. Student and subject-teacher menu/route registrations match backend roles. Student uses session-scoped V2 report reads; subject teacher uses V1 read-only summary because V2 report GET excludes that role.
@@ -150,3 +168,31 @@ Homeroom module source and documentation are present. Build PASS (Vite 8.3.1, 17
 - Shared design refinements: global color/state tokens, input focus consistency, reduced-motion behavior, authenticated dashboard surface/table refinements, login readability/mobile sizing, and lobby color token alignment. Route/auth/API contracts are unchanged.
 - Staging variables were absent in the Codex process. No ngrok reachability/authentication check or HTTP request was attempted; staging identity, runtime, browser, responsive device testing, and UAT are NOT_TESTED. Any staging PATCH still requires explicit approval.
 - Source-level implementation is complete for this slice. `npm.cmd run build` PASS (Vite 8.3.1, 178 modules); `git diff --check` PASS with the existing AppSidebar LF/CRLF warning. No test script is configured. No staging or browser verification occurred.
+
+## UI overhaul validation closeout — 2026-12-11
+
+- Branch: `feature/ui-overhaul`.
+- Toast, navbar, sidebar, and login source changes are implemented. Sidebar icon rendering reference and active-group collapse behavior were corrected during final review.
+- `npm.cmd run build`: PASS (179 modules); `git diff --check`: PASS with LF-to-CRLF notices only. No test script is configured.
+- Browser/responsive rendering, login runtime, and API runtime: NOT_TESTED. No credentials or backend requests were used.
+- Changes remain unstaged/uncommitted; all prior local modifications are preserved.
+## Reference-based UI and sidebar follow-up - 2026-12-11
+
+- Five visual files were inspected. They are present locally as `.webp.jpeg` files; all remain untouched.
+- Shared School Portal tokens and authenticated-shell styling now align registered pages to the reference navy sidebar, white breadcrumb topbar, pale content background, and restrained card/table treatment.
+- Sidebar child navigation now uses RouterLink custom navigation with explicit Vue Router navigate, route-aware group expansion, mobile drawer closure after navigation, and accessible disclosure controls. Role guards are unchanged.
+- No new API operations. Profile fields, schedule/task/fee/dashboard data continue to come from existing sources. Announcements, cooperative orders, and extended student biodata are not fabricated.
+- E-Library service and route source exist, but the library route is absent from `src/modules/index.js`; the module was not activated and no menu item was added.
+- `npm.cmd run build`: PASS (181 modules). Final `git diff --check` and status audit pending. Browser visual checks and role login UAT remain NOT_TESTED.
+- Final validation: build PASS (181 modules); `git diff --check` PASS with line-ending notices only. Static navigation audit: 15/15 menu paths match active registered routes; no active Library route. No test script or browser automation is available. Browser/API/runtime/UAT remain NOT_TESTED.
+- Final Git check: `feature/ui-overhaul`, no staged changes. Existing local modifications and reference assets remain intact; no Git history/branch mutation.
+## Latest task update — reference layouts and independent sidebar groups (2026-12-11)
+
+- Branch remains `feature/ui-overhaul`; all existing local modifications and untracked design assets were preserved.
+- Reviewed all five `design-references/*.webp.jpeg` images. Refined student/teacher dashboard layout, profile two-panel composition, weekly schedule grid based on received API records, and payment history table.
+- Sidebar accordion now uses per-group open state. Opening or closing a group does not reset the others; route changes open the active group and preserve previously opened groups. Menu visibility continues to use existing role data and active routes.
+- No API endpoint, payload, auth store/service, route guard, or backend behavior changed. No fake announcements, finance actions, profile fields, cooperative data, or library page were added. Library remains inactive in `src/modules/index.js`.
+- Build PASS (Vite 8.3.1, 181 modules). All 16 sidebar submenu paths matched active routes and route roles. `git diff --check` pending final closeout. Browser interaction, runtime API, and UAT remain NOT_TESTED because no browser automation/runtime session is available.
+### Validation closeout — 2026-12-11
+
+Final `git diff --check` passed (line-ending notices only). Branch remains `feature/ui-overhaul`; no staged changes. Browser/UI runtime and UAT remain NOT_TESTED due to unavailable browser tooling. Build passed with 181 transformed modules.

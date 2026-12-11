@@ -135,7 +135,7 @@ export async function getGradebooks(params = {}) {
 }
 
 export async function getGradebook(gradebookId) {
-  if (!isPositiveInteger(Number(gradebookId))) throw new Error("ID gradebook tidak valid.");
+  if (!isPositiveInteger(Number(gradebookId))) throw new Error("Rincian nilai tidak dapat dibuka.");
   const response = await api.get(`${GRADEBOOKS_ENDPOINT}/${Number(gradebookId)}`);
   if (response.data?.success !== true || !isGradebook(response.data.data)) {
     throw new Error("Format detail gradebook dari server tidak sesuai kontrak API.");
@@ -199,7 +199,7 @@ export async function getReportCards(params = {}) {
 }
 
 export async function getReportCard(reportId) {
-  if (!isPositiveInteger(Number(reportId))) throw new Error("ID rapor tidak valid.");
+  if (!isPositiveInteger(Number(reportId))) throw new Error("Rapor tidak dapat dibuka.");
   const response = await api.get(`${REPORT_CARDS_ENDPOINT}/${Number(reportId)}`);
   if (response.data?.success !== true || !isReportCard(response.data.data)) {
     throw new Error("Format detail rapor dari server tidak sesuai kontrak API.");
@@ -234,7 +234,7 @@ export async function reviewHomeroomReport(reportId, { reason } = {}) {
 
 export async function getReportRevisions(reportId, params = {}) {
   const id = Number(reportId);
-  if (!isPositiveInteger(id)) throw new Error("ID rapor tidak valid.");
+  if (!isPositiveInteger(id)) throw new Error("Rapor tidak dapat dibuka.");
   const response = await api.get(`${REPORT_CARDS_ENDPOINT}/${id}/revisions`, { params: validatePagination(params) });
   return assertPage(response.data, "snapshot rapor", (item) => isPositiveInteger(item.id) &&
     isPositiveInteger(item.version) && typeof item.sha256 === "string" && typeof item.reason === "string" &&
@@ -243,7 +243,7 @@ export async function getReportRevisions(reportId, params = {}) {
 
 export async function getReportRevisionLogs(reportId, params = {}) {
   const id = Number(reportId);
-  if (!isPositiveInteger(id)) throw new Error("ID rapor tidak valid.");
+  if (!isPositiveInteger(id)) throw new Error("Rapor tidak dapat dibuka.");
   const response = await api.get(`${REPORT_CARDS_ENDPOINT}/${id}/revision-logs`, { params: validatePagination(params) });
   return assertPage(response.data, "riwayat koreksi rapor", (item) => isPositiveInteger(item.id) &&
     Number.isSafeInteger(item.revision_number) && isPositiveInteger(item.actor_user_id) && typeof item.at === "string" &&
@@ -262,7 +262,7 @@ export async function getTeacherReportCards(params = {}) {
 /** V1 summary response only; it does not include subject score lines. */
 export async function getTeacherReportCard(reportId) {
   const id = Number(reportId);
-  if (!isPositiveInteger(id)) throw new Error("ID rapor tidak valid.");
+  if (!isPositiveInteger(id)) throw new Error("Rapor tidak dapat dibuka.");
   const response = await api.get(`${LEGACY_REPORT_CARDS_ENDPOINT}/${id}`);
   if (response.data?.success !== true || !isTeacherReportCard(response.data.data)) {
     throw new Error("Format ringkasan rapor dari server tidak sesuai kontrak API.");
