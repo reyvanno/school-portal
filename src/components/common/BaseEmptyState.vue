@@ -99,7 +99,7 @@ const safeSize = computed(() =>
 
 .base-empty-state__title {
   margin: 0;
-  color: #18243b;
+  color: var(--color-text, #18243b);
   font-size: 16px;
   font-weight: 600;
   line-height: 1.5;
@@ -107,7 +107,7 @@ const safeSize = computed(() =>
 
 .base-empty-state__description {
   margin: 6px 0 0;
-  color: #718096;
+  color: var(--color-muted, #718096);
   font-size: 14px;
   line-height: 1.6;
 }

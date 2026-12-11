@@ -1,119 +1,111 @@
-
 <script setup>
-import { ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref } from "vue";
+import { RouterLink, useRoute, useRouter } from "vue-router";
+import { useAuthStore } from "@/stores/auth.store";
+import { useToastStore } from "@/stores/toast.store";
+import AuthLayout from "@/layouts/AuthLayout.vue";
 
-import { useAuthStore } from '../stores/auth.store'
-import AuthLayout from '../layouts/AuthLayout.vue'
+const accountType = ref("student");
+const identifier = ref("");
+const password = ref("");
+const showPassword = ref(false);
+const errorMessage = ref("");
+const identifierError = ref("");
+const passwordError = ref("");
 
-const accountType = ref('student')
-const identifier = ref('')
-const password = ref('')
-const showPassword = ref(false)
-const errorMessage = ref('')
-
-const auth = useAuthStore()
-const router = useRouter()
-const route = useRoute()
+const auth = useAuthStore();
+const toast = useToastStore();
+const router = useRouter();
+const route = useRoute();
 
 async function handleLogin() {
-  errorMessage.value = ''
-
-  const normalizedIdentifier = identifier.value.trim()
+  errorMessage.value = "";
+  identifierError.value = "";
+  passwordError.value = "";
+  const normalizedIdentifier = identifier.value.trim();
 
   if (!normalizedIdentifier || !password.value) {
-    errorMessage.value = 'Masukkan identitas akun dan password terlebih dahulu.'
-    return
+    errorMessage.value = "Masukkan identitas akun dan password terlebih dahulu.";
+    if (!normalizedIdentifier) identifierError.value = errorMessage.value;
+    if (!password.value) passwordError.value = "Masukkan password akun.";
+    return;
   }
-
-  if (accountType.value === 'student' && !/^\d{10}$/.test(normalizedIdentifier)) {
-    errorMessage.value = 'NISN siswa harus terdiri dari 10 digit.'
-    return
+  if (accountType.value === "student" && !/^\d{10}$/.test(normalizedIdentifier)) {
+    errorMessage.value = "NISN siswa harus terdiri dari 10 digit.";
+    identifierError.value = errorMessage.value;
+    return;
   }
-
-  if (accountType.value === 'teacher' && !/^\d{18}$/.test(normalizedIdentifier)) {
-    errorMessage.value = 'NIP guru harus terdiri dari 18 digit.'
-    return
+  if (accountType.value === "teacher" && !/^\d{18}$/.test(normalizedIdentifier)) {
+    errorMessage.value = "NIP guru harus terdiri dari 18 digit.";
+    identifierError.value = errorMessage.value;
+    return;
   }
 
   try {
-    await auth.login(normalizedIdentifier, password.value)
+    const authenticatedUser = await auth.login(normalizedIdentifier, password.value);
+    const isPortalRole = authenticatedUser.roles.some((role) =>
+      ["student", "subject_teacher", "homeroom_teacher"].includes(role),
+    );
+    if (!isPortalRole) {
+      await auth.logout();
+      throw new Error("Akun ini tidak memiliki akses ke School Portal.");
+    }
+    toast.success("Login berhasil.");
 
-    const requestedRedirect = route.query.redirect
-
-    // Pastikan redirect tetap berada di dalam aplikasi.
-    const redirect =
-      typeof requestedRedirect === 'string' &&
-      requestedRedirect.startsWith('/') &&
-      !requestedRedirect.startsWith('//')
-        ? requestedRedirect
-        : '/dashboard'
-
-    await router.replace(redirect)
+    const requestedRedirect = route.query.redirect;
+    const redirect = typeof requestedRedirect === "string" && requestedRedirect.startsWith("/") && !requestedRedirect.startsWith("//")
+      ? requestedRedirect
+      : "/dashboard";
+    await router.replace(redirect);
   } catch (error) {
-    errorMessage.value =
+    errorMessage.value = "Login tidak berhasil. Periksa identitas dan password, lalu coba lagi.";
+    toast.error(
       error.response?.data?.error?.message ||
       error.response?.data?.message ||
       error.message ||
-      'Login gagal. Periksa identitas dan password.'
+      "Login gagal. Periksa identitas dan password.",
+    );
   }
 }
 </script>
 
 <template>
   <AuthLayout>
+    <div class="auth-heading">
+      <span class="welcome-kicker">SELAMAT DATANG KEMBALI</span>
+      <h1>Masuk ke akunmu</h1>
+      <p>Gunakan identitas yang terdaftar di sekolah untuk melanjutkan.</p>
+    </div>
 
-      <RouterLink to="/" class="auth-brand">
-        <span class="brand-mark">S</span>
-
-        <span>
-          <strong>School Portal</strong>
-          <small>Portal Sekolah Digital</small>
-        </span>
-      </RouterLink>
-
-      <div class="auth-heading">
-        <span class="welcome-kicker">
-          SELAMAT DATANG KEMBALI
-        </span>
-
-        <h1>Masuk ke akunmu</h1>
-
-        <p>Masuk menggunakan identitas yang terdaftar pada akun sekolah.</p>
+    <form class="auth-form" @submit.prevent="handleLogin">
+      <div class="auth-field">
+        <label for="account-type">Jenis akun</label>
+        <select id="account-type" v-model="accountType" :disabled="auth.loading" @change="identifierError = ''; errorMessage = ''">
+          <option value="student">Siswa</option>
+          <option value="teacher">Guru mata pelajaran</option>
+        </select>
       </div>
 
-      <form class="auth-form" @submit.prevent="handleLogin">
-
-        <label for="account-type">
-          Jenis akun
-        </label>
-
-        <select id="account-type" v-model="accountType" :disabled="auth.loading">
-          <option value="student">Siswa</option>
-          <option value="teacher">Guru</option>
-          <option value="admin">Admin</option>
-        </select>
-
-        <label for="identifier">
-          {{ accountType === 'student' ? 'NISN' : accountType === 'teacher' ? 'NIP' : 'Username admin' }}
-        </label>
-
+      <div class="auth-field">
+        <label for="identifier">{{ accountType === "student" ? "NISN" : "NIP" }}</label>
         <input
           id="identifier"
           v-model.trim="identifier"
           type="text"
-          :inputmode="accountType === 'admin' ? 'text' : 'numeric'"
+          inputmode="numeric"
           autocomplete="username"
-          :maxlength="accountType === 'student' ? 10 : accountType === 'teacher' ? 18 : undefined"
-          :placeholder="accountType === 'student' ? 'Masukkan NISN 10 digit' : accountType === 'teacher' ? 'Masukkan NIP 18 digit' : 'Masukkan username admin'"
+          :maxlength="accountType === 'student' ? 10 : 18"
+          :placeholder="accountType === 'student' ? 'Masukkan NISN 10 digit' : 'Masukkan NIP 18 digit'"
+          :aria-invalid="Boolean(identifierError)"
+          :aria-describedby="identifierError ? 'login-error' : undefined"
+          @input="identifierError = ''; errorMessage = ''"
           required
           :disabled="auth.loading"
         />
+      </div>
 
-        <label for="password">
-          Password
-        </label>
-
+      <div class="auth-field">
+        <label for="password">Password</label>
         <div class="password-field">
           <input
             id="password"
@@ -121,50 +113,35 @@ async function handleLogin() {
             :type="showPassword ? 'text' : 'password'"
             autocomplete="current-password"
             placeholder="Masukkan password"
+            :aria-invalid="Boolean(passwordError)"
+            :aria-describedby="passwordError ? 'password-error' : undefined"
             required
             :disabled="auth.loading"
+            @input="passwordError = ''; errorMessage = ''"
           />
-
           <button
             type="button"
+            :aria-pressed="showPassword"
+            :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
+            :disabled="auth.loading"
             @click="showPassword = !showPassword"
           >
-            {{ showPassword ? 'Sembunyikan' : 'Lihat' }}
+            {{ showPassword ? "Sembunyikan" : "Tampilkan" }}
           </button>
         </div>
+      </div>
+      <p v-if="passwordError" id="password-error" class="auth-field-error">{{ passwordError }}</p>
 
-        <p
-          v-if="errorMessage"
-          class="auth-error"
-          role="alert"
-        >
-          {{ errorMessage }}
-        </p>
+      <p v-if="errorMessage" id="login-error" class="auth-error" role="alert">{{ errorMessage }}</p>
 
-        <button
-          class="auth-submit"
-          type="submit"
-          :disabled="auth.loading"
-        >
-          {{
-            auth.loading
-              ? 'Memeriksa akun...'
-              : 'Masuk ke Portal'
-          }}
+      <button class="auth-submit" type="submit" :disabled="auth.loading">
+        <span>{{ auth.loading ? "Memeriksa akun…" : "Masuk ke Portal" }}</span>
+        <svg v-if="!auth.loading" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg>
+        <span v-else class="auth-spinner" aria-hidden="true"></span>
+      </button>
+    </form>
 
-          <span>→</span>
-        </button>
-
-      </form>
-
-      <p class="auth-footnote">
-        Mengalami kendala saat masuk?
-        Hubungi administrator sekolah.
-      </p>
-
-      <RouterLink class="back-home" to="/">
-        ← Kembali ke halaman utama
-      </RouterLink>
-
+    <p class="auth-footnote">Mengalami kendala saat masuk? Hubungi administrator sekolah.</p>
+    <RouterLink class="back-home" to="/">Kembali ke halaman utama</RouterLink>
   </AuthLayout>
 </template>

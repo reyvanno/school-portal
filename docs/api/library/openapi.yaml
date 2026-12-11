@@ -1,0 +1,1502 @@
+openapi: 3.0.3
+info:
+  title: School Library SMK API Contract — Odoo 19 & Vue.js
+  version: 1.0.0-p1-ready
+  description: >-
+    Kontrak HTTP JSON untuk modul `school_library` (`19.0.0.4.0`, Odoo 19 Community) yang
+    siap diintegrasikan oleh frontend Vue.js.
+
+
+    AUTENTIKASI & CSRF:
+    Menggunakan sesi Odoo melalui cookie `session_id` (`credentials: 'include'`).
+    Setiap respons `/api/v1/library/...` mengirimkan header `X-CSRF-Token`, `Cache-Control: no-store`,
+    dan `Referrer-Policy: no-referrer`. Seluruh operasi mutasi (`POST`, `PATCH`) wajib menyertakan
+    token CSRF melalui header `X-CSRF-Token` (atau query parameter `csrf_token`).
+
+
+    OTORISASI (P0):
+    - `library_staff` (`school_library.group_school_library_officer`,
+      `school_library.group_school_library_administrator`, `school_academy.group_school_admin`,
+      atau `base.group_system`): mengelola katalog, kategori, eksemplar fisik, persetujuan/penolakan
+      pinjaman, penyerahan fisik (checkout), pengembalian, pelunasan denda, pemenuhan reservasi FIFO,
+      dan ringkasan laporan.
+    - `borrower` (`base.group_user` — siswa/guru): membaca katalog & kategori aktif, mengajukan
+      peminjaman buku (`/api/v1/library/loans`), melihat/membatalkan pinjaman milik sendiri
+      (`/api/v1/library/my-loans`), serta membuat/melihat/membatalkan reservasi buku milik sendiri
+      (`/api/v1/library/reservations`, `/api/v1/library/my-reservations`).
+servers:
+  - url: http://localhost:8069
+    description: Server Odoo 19 Lokal
+  - url: /
+    description: Same-origin melalui reverse proxy Vite / Nginx (direkomendasikan)
+security:
+  - odooSession: []
+tags:
+  - name: Perpustakaan - Katalog & Kategori
+    description: Katalog buku, kategori buku, dan eksemplar fisik
+  - name: Perpustakaan - Sirkulasi & Denda
+    description: Pengajuan peminjaman, persetujuan, checkout, pengembalian, dan pelunasan denda keterlambatan
+  - name: Perpustakaan - Reservasi FIFO
+    description: Antrean reservasi buku (FIFO), pengecekan stok, dan konversi ke pinjaman
+  - name: Perpustakaan - Laporan
+    description: Ringkasan statistik transaksi dan penerimaan denda perpustakaan
+paths:
+  /api/v1/library/books:
+    get:
+      tags:
+        - Perpustakaan - Katalog & Kategori
+      summary: Daftar Katalog Buku Perpustakaan
+      operationId: get_api_v1_library_books
+      x-roles:
+        - student
+        - teacher
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: search
+          in: query
+          required: false
+          description: Cari berdasarkan judul, penulis, atau ISBN
+          schema:
+            type: string
+        - name: category_id
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: available_only
+          in: query
+          required: false
+          description: Jika true/1, hanya menampilkan buku dengan available_copies > 0
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LibraryBook'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags:
+        - Perpustakaan - Katalog & Kategori
+      summary: Buat Judul Buku Baru
+      operationId: post_api_v1_library_books
+      x-roles:
+        - library_staff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LibraryBookCreateInput'
+      responses:
+        '201':
+          description: Buku berhasil dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryBook'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/library/books/{id}:
+    get:
+      tags:
+        - Perpustakaan - Katalog & Kategori
+      summary: Detail Katalog Buku
+      operationId: get_api_v1_library_books_id
+      x-roles:
+        - student
+        - teacher
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryBook'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags:
+        - Perpustakaan - Katalog & Kategori
+      summary: Perbarui Katalog Buku
+      operationId: patch_api_v1_library_books_id
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LibraryBookUpdateInput'
+      responses:
+        '200':
+          description: Berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryBook'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/library/categories:
+    get:
+      tags:
+        - Perpustakaan - Katalog & Kategori
+      summary: Daftar Kategori Buku
+      operationId: get_api_v1_library_categories
+      x-roles:
+        - student
+        - teacher
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LibraryCategory'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+    post:
+      tags:
+        - Perpustakaan - Katalog & Kategori
+      summary: Buat Kategori Buku
+      operationId: post_api_v1_library_categories
+      x-roles:
+        - library_staff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  example: Teknologi
+                code:
+                  type: string
+                  example: TEK
+                description:
+                  type: string
+                active:
+                  type: boolean
+                  default: true
+      responses:
+        '201':
+          description: Kategori berhasil dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryCategory'
+
+  /api/v1/library/categories/{id}:
+    patch:
+      tags:
+        - Perpustakaan - Katalog & Kategori
+      summary: Perbarui Kategori Buku
+      operationId: patch_api_v1_library_categories_id
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                code:
+                  type: string
+                description:
+                  type: string
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: Kategori berhasil diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryCategory'
+
+  /api/v1/library/books/{id}/copies:
+    get:
+      tags:
+        - Perpustakaan - Katalog & Kategori
+      summary: Daftar Eksemplar Fisik per Buku
+      operationId: get_api_v1_library_books_id_copies
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [available, borrowed, repair, lost]
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LibraryCopy'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+    post:
+      tags:
+        - Perpustakaan - Katalog & Kategori
+      summary: Tambah Eksemplar Fisik Buku
+      operationId: post_api_v1_library_books_id_copies
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inventory_code]
+              properties:
+                inventory_code:
+                  type: string
+                  example: LIB-00001
+                condition:
+                  type: string
+                  enum: [good, minor_damage, damaged]
+                  default: good
+                state:
+                  type: string
+                  enum: [available, repair, lost]
+                  default: available
+                note:
+                  type: string
+      responses:
+        '201':
+          description: Eksemplar berhasil ditambahkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryCopy'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/library/copies/{id}:
+    patch:
+      tags:
+        - Perpustakaan - Katalog & Kategori
+      summary: Perbarui Kondisi / Status Ketersediaan Eksemplar Fisik
+      operationId: patch_api_v1_library_copies_id
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                state:
+                  type: string
+                  enum: [available, repair, lost]
+                condition:
+                  type: string
+                  enum: [good, minor_damage, damaged]
+                note:
+                  type: string
+                active:
+                  type: boolean
+      responses:
+        '200':
+          description: Eksemplar berhasil diperbarui melalui workflow resmi
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryCopy'
+
+  /api/v1/library/loans:
+    get:
+      tags:
+        - Perpustakaan - Sirkulasi & Denda
+      summary: Daftar Semua Transaksi Peminjaman (Petugas)
+      operationId: get_api_v1_library_loans
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [requested, approved, borrowed, returned, rejected, cancelled]
+        - name: fine_status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [none, unpaid, paid]
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LibraryLoan'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+    post:
+      tags:
+        - Perpustakaan - Sirkulasi & Denda
+      summary: Ajukan Peminjaman Buku
+      operationId: post_api_v1_library_loans
+      x-roles:
+        - student
+        - teacher
+        - library_staff
+      description: >-
+        Identitas peminjam diambil dari sesi login. Peminjam biasa tidak dapat mengirim
+        `borrower_user_id` atau `partner_id` milik orang lain (`403 FORBIDDEN`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [book_id]
+                    properties:
+                      book_id:
+                        type: integer
+                        example: 1
+                due_date:
+                  type: string
+                  format: date
+                  example: '2026-11-29'
+                note:
+                  type: string
+                borrower_user_id:
+                  type: integer
+                  description: Hanya boleh diisi oleh library_staff saat mencatat atas nama pengguna lain
+      responses:
+        '201':
+          description: Pengajuan peminjaman berhasil dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryLoan'
+
+  /api/v1/library/my-loans:
+    get:
+      tags:
+        - Perpustakaan - Sirkulasi & Denda
+      summary: Riwayat Peminjaman Akun Sendiri
+      operationId: get_api_v1_library_my_loans
+      x-roles:
+        - student
+        - teacher
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [requested, approved, borrowed, returned, rejected, cancelled]
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LibraryLoan'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+
+  /api/v1/library/loans/{id}:
+    get:
+      tags:
+        - Perpustakaan - Sirkulasi & Denda
+      summary: Detail Transaksi Peminjaman
+      operationId: get_api_v1_library_loans_id
+      x-roles:
+        - student
+        - teacher
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryLoan'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/v1/library/loans/{id}/approve:
+    post:
+      tags:
+        - Perpustakaan - Sirkulasi & Denda
+      summary: Setujui Pengajuan Peminjaman (requested -> approved)
+      operationId: post_api_v1_library_loans_id_approve
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Berhasil disetujui
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryLoan'
+
+  /api/v1/library/loans/{id}/reject:
+    post:
+      tags:
+        - Perpustakaan - Sirkulasi & Denda
+      summary: Tolak Pengajuan Peminjaman (requested -> rejected)
+      operationId: post_api_v1_library_loans_id_reject
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  example: Stok buku sedang dipakai ujian praktik
+      responses:
+        '200':
+          description: Berhasil ditolak
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryLoan'
+
+  /api/v1/library/loans/{id}/checkout:
+    post:
+      tags:
+        - Perpustakaan - Sirkulasi & Denda
+      summary: Serahkan Eksemplar Fisik (approved -> borrowed)
+      operationId: post_api_v1_library_loans_id_checkout
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [book_id, copy_id]
+                    properties:
+                      book_id:
+                        type: integer
+                      copy_id:
+                        type: integer
+      responses:
+        '200':
+          description: Eksemplar fisik berhasil diserahkan dan dikunci sebagai borrowed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryLoan'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/v1/library/loans/{id}/returns:
+    post:
+      tags:
+        - Perpustakaan - Sirkulasi & Denda
+      summary: Kembalikan Satu atau Beberapa Eksemplar & Hitung Denda Otomatis
+      operationId: post_api_v1_library_loans_id_returns
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [copy_ids]
+              properties:
+                copy_ids:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: integer
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Eksemplar berhasil dikembalikan dan denda keterlambatan (bila ada) dihitung otomatis
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryLoan'
+
+  /api/v1/library/loans/{id}/cancel:
+    post:
+      tags:
+        - Perpustakaan - Sirkulasi & Denda
+      summary: Batalkan Pengajuan Peminjaman Sebelum Checkout
+      operationId: post_api_v1_library_loans_id_cancel
+      x-roles:
+        - student
+        - teacher
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Pengajuan berhasil dibatalkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryLoan'
+
+  /api/v1/library/loans/{id}/pay-fine:
+    post:
+      tags:
+        - Perpustakaan - Sirkulasi & Denda
+      summary: Tandai Denda Keterlambatan Lunas (P1)
+      operationId: post_api_v1_library_loans_id_pay_fine
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Denda keterlambatan berhasil ditandai lunas (fine_status = paid)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryLoan'
+
+  /api/v1/library/reservations:
+    get:
+      tags:
+        - Perpustakaan - Reservasi FIFO
+      summary: Daftar Semua Reservasi Buku & Urutan Antrean FIFO (Petugas)
+      operationId: get_api_v1_library_reservations
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, approved, fulfilled, cancelled, expired]
+        - name: book_id
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LibraryReservation'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+    post:
+      tags:
+        - Perpustakaan - Reservasi FIFO
+      summary: Buat Reservasi Buku Baru (Anti-Duplikat & Antrean FIFO)
+      operationId: post_api_v1_library_reservations
+      x-roles:
+        - student
+        - teacher
+        - library_staff
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [book_id]
+              properties:
+                book_id:
+                  type: integer
+                  example: 1
+                note:
+                  type: string
+      responses:
+        '201':
+          description: Reservasi berhasil dibuat dengan nomor antrean FIFO (queue_position)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryReservation'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/library/my-reservations:
+    get:
+      tags:
+        - Perpustakaan - Reservasi FIFO
+      summary: Daftar Reservasi Akun Sendiri beserta Posisi Antrean FIFO
+      operationId: get_api_v1_library_my_reservations
+      x-roles:
+        - student
+        - teacher
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, approved, fulfilled, cancelled, expired]
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, meta]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LibraryReservation'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+
+  /api/v1/library/reservations/{id}/approve:
+    post:
+      tags:
+        - Perpustakaan - Reservasi FIFO
+      summary: Setujui Reservasi menjadi Siap Diambil (pending -> approved)
+      operationId: post_api_v1_library_reservations_id_approve
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Reservasi berhasil disetujui
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryReservation'
+
+  /api/v1/library/reservations/{id}/fulfill:
+    post:
+      tags:
+        - Perpustakaan - Reservasi FIFO
+      summary: Penuhi Reservasi Antrean #1 menjadi Transaksi Pinjaman (Wajib Stok > 0 & Urutan FIFO)
+      operationId: post_api_v1_library_reservations_id_fulfill
+      x-roles:
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Reservasi berhasil dikonversi ke transaksi pinjaman (fulfilled_loan_id)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryReservation'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+
+  /api/v1/library/reservations/{id}/cancel:
+    post:
+      tags:
+        - Perpustakaan - Reservasi FIFO
+      summary: Batalkan Reservasi Aktif
+      operationId: post_api_v1_library_reservations_id_cancel
+      x-roles:
+        - student
+        - teacher
+        - library_staff
+      parameters:
+        - $ref: '#/components/parameters/IdPathParam'
+      responses:
+        '200':
+          description: Reservasi berhasil dibatalkan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibraryReservation'
+
+  /api/v1/library/reports/summary:
+    get:
+      tags:
+        - Perpustakaan - Laporan
+      summary: Ringkasan Transaksi & Penerimaan Denda Perpustakaan
+      operationId: get_api_v1_library_reports_summary
+      x-roles:
+        - library_staff
+      parameters:
+        - name: date_from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  data:
+                    $ref: '#/components/schemas/LibrarySummaryReport'
+
+components:
+  securitySchemes:
+    odooSession:
+      type: apiKey
+      in: cookie
+      name: session_id
+  parameters:
+    IdPathParam:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    PageParam:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 1
+        minimum: 1
+    PerPageParam:
+      name: per_page
+      in: query
+      required: false
+      schema:
+        type: integer
+        default: 20
+        minimum: 1
+        maximum: 100
+  responses:
+    BadRequest:
+      description: Validasi request gagal atau token CSRF tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Belum login atau sesi berakhir
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Tidak memiliki izin akses
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Data tidak ditemukan
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Konflik data atau eksemplar sedang tidak tersedia
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ValidationError:
+      description: Aturan bisnis tidak terpenuhi
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    PageMeta:
+      type: object
+      required: [page, per_page, total, total_pages]
+      properties:
+        page:
+          type: integer
+          example: 1
+        per_page:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 12
+        total_pages:
+          type: integer
+          example: 1
+    ErrorResponse:
+      type: object
+      required: [success, error]
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - BAD_REQUEST
+                - UNAUTHORIZED
+                - FORBIDDEN
+                - NOT_FOUND
+                - CONFLICT
+                - VALIDATION_ERROR
+                - INTERNAL_ERROR
+            message:
+              type: string
+    LibraryCategory:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Teknologi
+        code:
+          type: string
+          nullable: true
+          example: TEK
+        description:
+          type: string
+          nullable: true
+        active:
+          type: boolean
+          example: true
+        book_count:
+          type: integer
+          example: 5
+    LibraryBook:
+      type: object
+      required: [id, title, total_copies, available_copies]
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Dasar Pemrograman
+        isbn:
+          type: string
+          nullable: true
+          example: 978-602-2026-01-1
+        author:
+          type: string
+          nullable: true
+          example: Budi Santoso
+        publisher:
+          type: string
+          nullable: true
+          example: SMK Press
+        publication_year:
+          type: integer
+          nullable: true
+          example: 2025
+        category_id:
+          type: integer
+          nullable: true
+          example: 1
+        category_name:
+          type: string
+          nullable: true
+          example: Teknologi
+        description:
+          type: string
+          nullable: true
+        total_copies:
+          type: integer
+          example: 10
+        available_copies:
+          type: integer
+          example: 7
+        borrowed_copies:
+          type: integer
+          example: 3
+        active:
+          type: boolean
+          example: true
+    LibraryBookCreateInput:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+        isbn:
+          type: string
+          nullable: true
+        author:
+          type: string
+          nullable: true
+        publisher:
+          type: string
+          nullable: true
+        publication_year:
+          type: integer
+          nullable: true
+        category_id:
+          type: integer
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        active:
+          type: boolean
+          default: true
+    LibraryBookUpdateInput:
+      type: object
+      properties:
+        title:
+          type: string
+        isbn:
+          type: string
+          nullable: true
+        author:
+          type: string
+          nullable: true
+        publisher:
+          type: string
+          nullable: true
+        publication_year:
+          type: integer
+          nullable: true
+        category_id:
+          type: integer
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        active:
+          type: boolean
+    LibraryCopy:
+      type: object
+      required: [id, book_id, inventory_code, state]
+      properties:
+        id:
+          type: integer
+          example: 1
+        book_id:
+          type: integer
+          example: 1
+        book_title:
+          type: string
+          example: Dasar Pemrograman
+        inventory_code:
+          type: string
+          example: LIB-00001
+        condition:
+          type: string
+          enum: [good, minor_damage, damaged]
+        state:
+          type: string
+          enum: [available, borrowed, repair, lost]
+        note:
+          type: string
+          nullable: true
+        active:
+          type: boolean
+          example: true
+    LibraryLoanItem:
+      type: object
+      required: [id, book_id, status]
+      properties:
+        id:
+          type: integer
+          example: 1
+        book_id:
+          type: integer
+          example: 1
+        book_title:
+          type: string
+          example: Dasar Pemrograman
+        copy_id:
+          type: integer
+          nullable: true
+          example: 10
+        inventory_code:
+          type: string
+          nullable: true
+          example: LIB-00001
+        due_date:
+          type: string
+          format: date
+          nullable: true
+          example: '2026-11-29'
+        returned_at:
+          type: string
+          format: date-time
+          nullable: true
+        status:
+          type: string
+          enum: [requested, borrowed, returned, lost]
+        fine_per_day:
+          type: number
+          example: 1000
+        overdue_days:
+          type: integer
+          example: 0
+        fine_amount:
+          type: number
+          example: 0
+        note:
+          type: string
+          nullable: true
+    LibraryLoan:
+      type: object
+      required: [id, borrower_user_id, status, items]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: PINJAM/2026/0001
+        borrower_user_id:
+          type: integer
+          nullable: true
+          example: 15
+        partner_id:
+          type: integer
+          nullable: true
+          example: 24
+        borrower_name:
+          type: string
+          nullable: true
+          example: Ahmad Siswa
+        status:
+          type: string
+          enum: [requested, approved, borrowed, returned, rejected, cancelled]
+        requested_at:
+          type: string
+          format: date-time
+        due_date:
+          type: string
+          format: date
+          nullable: true
+        approved_at:
+          type: string
+          format: date-time
+          nullable: true
+        checked_out_at:
+          type: string
+          format: date-time
+          nullable: true
+        returned_at:
+          type: string
+          format: date-time
+          nullable: true
+        rejection_reason:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+        daily_fine_rate:
+          type: number
+          example: 1000
+        is_overdue:
+          type: boolean
+          example: false
+        total_overdue_days:
+          type: integer
+          example: 0
+        total_fine_amount:
+          type: number
+          example: 0
+        fine_paid:
+          type: boolean
+          example: false
+        fine_paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        fine_status:
+          type: string
+          enum: [none, unpaid, paid]
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LibraryLoanItem'
+    LibraryReservation:
+      type: object
+      required: [id, name, book_id, queue_position, state]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: RSV/2026/0001
+        borrower_user_id:
+          type: integer
+          nullable: true
+        partner_id:
+          type: integer
+          nullable: true
+        borrower_name:
+          type: string
+          nullable: true
+        book_id:
+          type: integer
+          example: 1
+        book_title:
+          type: string
+          example: Dasar Pemrograman
+        available_copies:
+          type: integer
+          example: 0
+        queue_position:
+          type: integer
+          description: Nomor urut antrean FIFO aktif (1 = prioritas pertama; 0 = sudah selesai/batal)
+          example: 1
+        reserved_at:
+          type: string
+          format: date-time
+        expiry_date:
+          type: string
+          format: date
+          nullable: true
+        fulfilled_loan_id:
+          type: integer
+          nullable: true
+        state:
+          type: string
+          enum: [pending, approved, fulfilled, cancelled, expired]
+        note:
+          type: string
+          nullable: true
+    LibrarySummaryReport:
+      type: object
+      required: [period_start, period_end, transaction_count, revenue, details]
+      properties:
+        period_start:
+          type: string
+          format: date
+        period_end:
+          type: string
+          format: date
+        transaction_count:
+          type: integer
+        revenue:
+          type: number
+        details:
+          type: object
+          properties:
+            requested_count:
+              type: integer
+            approved_count:
+              type: integer
+            borrowed_count:
+              type: integer
+            returned_count:
+              type: integer
+            overdue_count:
+              type: integer
+            paid_fines:
+              type: number
+            unpaid_fines:
+              type: number

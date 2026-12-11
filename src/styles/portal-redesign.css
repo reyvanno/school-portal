@@ -1,0 +1,566 @@
+/* Shared authenticated portal system, aligned to the supplied dashboard references. */
+.dashboard-shell {
+  background: var(--color-page);
+}
+
+.dashboard-shell .sidebar {
+  position: relative;
+  z-index: 20;
+  isolation: isolate;
+  width: 250px;
+  flex-basis: 250px;
+  padding: 18px 13px 16px;
+  background: var(--color-secondary);
+  color: #e5edf5;
+  scrollbar-color: #526477 transparent;
+}
+
+.dashboard-shell .side-nav,
+.dashboard-shell .side-nav-group,
+.dashboard-shell .side-nav-group__header,
+.dashboard-shell .side-link {
+  position: relative;
+  pointer-events: auto;
+}
+
+.dashboard-shell .sidebar-brand {
+  top: -18px;
+  margin: -18px 0 8px;
+  padding: 18px 9px 19px;
+  background: var(--color-secondary);
+}
+
+.dashboard-shell .brand-mark {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 11px;
+  background: var(--color-primary);
+  box-shadow: none;
+  font-size: 17px;
+}
+
+.dashboard-shell .sidebar-brand strong {
+  font-size: 13px;
+}
+
+.dashboard-shell .sidebar-brand small {
+  color: #a9b9c9;
+  font-size: 9px;
+}
+
+.dashboard-shell .side-link {
+  min-height: 42px;
+  gap: 11px;
+  border-radius: 8px;
+  color: #d0dbe6;
+  font-size: 12px;
+  transition: background-color .16s ease, color .16s ease;
+}
+
+.dashboard-shell .side-link:hover:not(.side-link--active) {
+  background: #ffffff12;
+  color: #fff;
+}
+
+.dashboard-shell .side-link--active {
+  background: #438ec4;
+  box-shadow: none;
+  color: #fff;
+}
+
+.dashboard-shell .side-icon {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  place-items: center;
+}
+
+.dashboard-shell .side-icon svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dashboard-shell .nav-caption {
+  padding: 12px 12px 8px;
+  color: #91a5b8;
+  letter-spacing: .1em;
+}
+
+.dashboard-shell .side-nav-group__items {
+  gap: 3px;
+  padding: 4px 0 7px;
+}
+
+.dashboard-shell .side-nav-child {
+  min-height: 38px;
+  margin-left: 11px;
+  border-left: 1px solid #ffffff2b;
+  border-radius: 0 7px 7px 0;
+  padding-left: 12px;
+  font-size: 11px;
+}
+
+.dashboard-shell .side-nav-child.side-link--active {
+  border-left-color: #a8d5f2;
+}
+
+.dashboard-shell .sidebar-bottom {
+  padding-top: 12px;
+}
+
+.dashboard-shell .logout-link {
+  color: #f4d5d2;
+}
+
+.dashboard-shell .dashboard-main {
+  min-width: 0;
+}
+
+.dashboard-shell .topbar {
+  position: relative;
+  z-index: 10;
+  height: 68px;
+  flex-basis: 68px;
+  gap: 18px;
+  padding: 0 28px;
+  border-bottom-color: #e5eaf0;
+  box-shadow: none;
+}
+
+.dashboard-shell .topbar-left {
+  min-width: 0;
+  gap: 12px;
+}
+
+.dashboard-shell .topbar-brand-mark {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.dashboard-shell .topbar-product-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dashboard-shell .topbar-product-copy > strong {
+  color: #24384c;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.dashboard-shell .topbar-product-copy .base-breadcrumb {
+  min-width: 0;
+  max-width: min(42vw, 420px);
+  overflow: hidden;
+}
+
+.dashboard-shell .topbar-product-copy .base-breadcrumb :is(a, span) {
+  max-width: none;
+  overflow: visible;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.dashboard-shell .base-breadcrumb__list {
+  gap: 7px;
+}
+
+.dashboard-shell .base-breadcrumb__item {
+  gap: 7px;
+  font-size: 11px;
+}
+
+.dashboard-shell .base-breadcrumb__current {
+  color: #293b50;
+  font-weight: 700;
+}
+
+.dashboard-shell .topbar-user {
+  gap: 10px;
+}
+
+.dashboard-shell .user-avatar {
+  width: 35px;
+  height: 35px;
+  flex-basis: 35px;
+  background: #eaf3fa;
+  color: #2f6d9e;
+}
+
+.dashboard-shell .user-copy strong {
+  max-width: 190px;
+  color: #293b50;
+  font-size: 11px;
+}
+
+.dashboard-shell .user-copy span {
+  max-width: 190px;
+  color: #788797;
+  font-size: 10px;
+}
+
+.dashboard-shell .top-logout {
+  min-height: 35px;
+  border-color: #e2e8ee;
+  border-radius: 8px;
+  color: #4d6071;
+  font-size: 10px;
+}
+
+.dashboard-shell .dashboard-content {
+  max-width: 1500px;
+  padding: 28px 32px 38px;
+}
+
+.dashboard-shell .dashboard-footer {
+  border-top-color: #e5eaf0;
+  color: #82909e;
+  font-size: 10px;
+}
+
+.dashboard-shell .dashboard-content .base-card {
+  border-color: var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 2px 10px rgb(25 44 65 / 3%);
+}
+
+.dashboard-shell .dashboard-content .base-card .base-card__header {
+  padding-bottom: 14px;
+  border-bottom: 1px solid #edf0f3;
+}
+
+.dashboard-shell .base-table {
+  border-color: var(--color-border);
+  border-radius: 10px;
+}
+
+.dashboard-shell .base-table th {
+  background: #f4f7f9;
+  color: #526374;
+}
+
+.dashboard-shell .base-table td {
+  color: #34485b;
+}
+
+.dashboard-shell .dashboard-content :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-height: 40px;
+  border-color: #d7e0e7;
+  border-radius: var(--radius-control);
+  background-color: #fff;
+}
+
+.dashboard-shell .dashboard-content textarea {
+  min-height: 90px;
+}
+
+.dashboard-shell .dashboard-content :is(.finance-bill, .assignment-item, .record-card, .report-item, .attendance-record, .schedule-item, .role-dashboard__activity-item, .role-dashboard__schedule-item, .role-dashboard__shortcut) {
+  border-color: #e1e7ed;
+  border-radius: 11px;
+}
+
+.dashboard-shell .dashboard-content :is(.finance-bill, .assignment-item, .record-card, .report-item, .attendance-record, .schedule-item):hover {
+  border-color: #cbd9e4;
+  box-shadow: 0 5px 16px rgb(25 44 65 / 5%);
+}
+
+.dashboard-shell .dashboard-content :is(.schedule-page__header h2, .attendance-page__header h1, .assignments-page__header h1, .academic-page__header h1, .report-page__header h1, .finance-page__header h1, .profile-page__heading h1, .page-heading h1) {
+  color: #1d2d3e;
+  letter-spacing: -.025em;
+}
+
+.dashboard-shell .role-dashboard {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 18px;
+}
+
+.dashboard-shell .role-dashboard__hero {
+  grid-column: 1 / -1;
+  min-height: 150px;
+  border-color: #e0e8ef;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(25 44 65 / 3%);
+}
+
+.dashboard-shell .role-dashboard__hero h2 {
+  color: #1d2d3e;
+}
+
+.dashboard-shell .role-dashboard__hero-mark {
+  width: 86px;
+  height: 86px;
+  flex-basis: 86px;
+  border-color: #dbe7ef;
+  border-radius: 20px;
+  background: #f3f8fb;
+  transform: none;
+}
+
+.dashboard-shell .role-dashboard__section {
+  min-width: 0;
+  align-content: start;
+  padding: 19px;
+  border: 1px solid #e1e7ed;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(25 44 65 / 3%);
+}
+
+.dashboard-shell .role-dashboard__section-heading h2 {
+  color: #25384b;
+  font-size: 15px;
+}
+
+.dashboard-shell .role-dashboard__section-heading p {
+  color: #788797;
+  font-size: 11px;
+}
+
+.dashboard-shell .role-dashboard__stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+}
+
+.dashboard-shell .role-dashboard__stat-card {
+  border-color: #e5ebf0;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.dashboard-shell .role-dashboard__shortcut-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dashboard-shell .sidebar-overlay {
+  z-index: 40;
+  pointer-events: auto;
+}
+
+/* Feature pages: retain each module's information architecture while sharing
+   the same restrained surfaces, controls, and readable data density. */
+.dashboard-shell .dashboard-content :is(.assignments-page, .assignment-detail-page, .academic-page, .report-page, .attendance-page, .teaching-attendance-page, .attendance-detail, .finance-page, .payments-page, .receipt-page) {
+  color: #34485b;
+}
+
+.dashboard-shell .dashboard-content :is(.assignments-page__header, .assignment-detail-page > header, .academic-page__header, .report-page__header, .attendance-page__header, .teaching-attendance-page > header, .attendance-detail > header, .finance-page__header, .payments-page__header, .receipt-header) {
+  padding-bottom: 17px;
+  border-bottom: 1px solid #e5ebf0;
+}
+
+.dashboard-shell .dashboard-content :is(.assignments-page__eyebrow, .assignment-detail-page__eyebrow, .academic-page__eyebrow, .report-page__eyebrow, .attendance-page .welcome-kicker, .teaching-attendance-page .welcome-kicker, .attendance-detail .welcome-kicker, .finance-eyebrow, .payments-page__eyebrow, .receipt-eyebrow) {
+  color: #56748c;
+  letter-spacing: .11em;
+}
+
+.dashboard-shell .dashboard-content :is(.assignment-item, .record-card, .report-item, .attendance-record, .finance-bill, .finance-payment) {
+  background: #fff;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.dashboard-shell .dashboard-content :is(.assignment-item, .record-card, .report-item, .attendance-record, .finance-bill, .finance-payment):hover {
+  transform: translateY(-1px);
+}
+
+.dashboard-shell .dashboard-content :is(.assignment-create-form, .filters, .teaching-attendance-page__filter, .toolbar) {
+  border-radius: 11px;
+}
+
+.dashboard-shell .dashboard-content :is(.assignment-create-form, .filters) {
+  padding: 15px;
+  border: 1px solid #e4eaf0;
+  background: #f8fafb;
+}
+
+.dashboard-shell .dashboard-content :is(.filters, .assignment-create-form) label {
+  color: #526374;
+}
+
+.dashboard-shell .dashboard-content :is(.payments-table, .finance-table, .table-wrap table, .table-wrap .base-table) {
+  min-width: 640px;
+}
+
+.dashboard-shell .dashboard-content :is(.payments-table-wrap, .finance-table-wrap, .table-wrap) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-color: #c5d1db transparent;
+  scrollbar-width: thin;
+}
+
+.dashboard-shell .dashboard-content :is(.payments-table, .finance-table, .table-wrap table) th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.dashboard-shell .dashboard-content :is(.detail-page, .assignment-detail-page, .receipt-page) {
+  min-width: 0;
+}
+
+.dashboard-shell .dashboard-content .receipt-card {
+  max-width: 760px;
+  margin-inline: auto;
+  padding: clamp(18px, 3vw, 32px);
+  border-top: 3px solid var(--color-primary);
+}
+
+.dashboard-shell .dashboard-content .receipt-card dl > div {
+  border-bottom-color: #e8edf1;
+}
+
+@media (max-width: 680px) {
+  .dashboard-shell .dashboard-content :is(.assignments-page__header, .academic-page__header, .report-page__header, .attendance-page__header, .finance-page__header, .payments-page__header, .receipt-header) {
+    padding-bottom: 14px;
+  }
+
+  .dashboard-shell .dashboard-content :is(.payments-table-wrap, .finance-table-wrap, .table-wrap) {
+    margin-inline: -3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-shell .dashboard-content :is(.assignment-item, .record-card, .report-item, .attendance-record, .finance-bill, .finance-payment) {
+    transition: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .dashboard-shell .dashboard-content {
+    padding: 23px 22px 32px;
+  }
+}
+
+@media (max-width: 760px) {
+  .dashboard-shell .sidebar {
+    position: fixed;
+    z-index: 50;
+    isolation: isolate;
+    width: min(290px, 86vw);
+    flex-basis: min(290px, 86vw);
+    padding-top: 17px;
+  }
+
+  .dashboard-shell .sidebar-brand {
+    top: -17px;
+    margin-top: -17px;
+    padding-top: 17px;
+  }
+
+  .dashboard-shell .topbar {
+    height: 64px;
+    flex-basis: 64px;
+    padding: 0 14px;
+  }
+
+  .dashboard-shell .user-copy {
+    display: grid;
+    max-width: 120px;
+  }
+
+  .dashboard-shell .user-copy strong,
+  .dashboard-shell .user-copy span {
+    max-width: 120px;
+    font-size: 9px;
+  }
+
+  .dashboard-shell .topbar-product-copy .base-breadcrumb__item {
+    font-size: 10px;
+  }
+
+  .dashboard-shell .topbar-product-copy .base-breadcrumb {
+    max-width: 34vw;
+  }
+
+  .dashboard-shell .topbar-product-copy .base-breadcrumb :is(a, span) {
+    font-size: 10px;
+  }
+
+  .dashboard-shell .dashboard-content {
+    padding: 19px 16px 28px;
+  }
+}
+
+@media (max-width: 620px) {
+  .dashboard-shell .role-dashboard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-shell .role-dashboard__hero {
+    grid-column: auto;
+  }
+
+  .dashboard-shell .role-dashboard__section {
+    padding: 16px;
+  }
+
+  .dashboard-shell .role-dashboard__shortcut-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 420px) {
+  .dashboard-shell .topbar {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+
+  .dashboard-shell .topbar-left {
+    gap: 7px;
+  }
+
+  .dashboard-shell .topbar-brand-mark {
+    width: 29px;
+    height: 29px;
+    flex-basis: 29px;
+  }
+
+  .dashboard-shell .topbar-product-copy > strong {
+    display: none;
+  }
+
+  .dashboard-shell .user-copy {
+    max-width: 78px;
+  }
+
+  .dashboard-shell .user-copy strong,
+  .dashboard-shell .user-copy span {
+    max-width: 78px;
+    font-size: 8px;
+  }
+
+  .dashboard-shell .top-logout {
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+  }
+
+  .dashboard-shell .top-logout span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-shell .side-link,
+  .dashboard-shell .side-chevron,
+  .dashboard-shell .top-logout,
+  .dashboard-shell .icon-button {
+    transition: none;
+  }
+}

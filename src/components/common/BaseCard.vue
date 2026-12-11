@@ -84,7 +84,8 @@ const safeRadius = computed(() =>
 .base-card {
   width: 100%;
   min-width: 0;
-  background: #fff;
+  background: var(--color-surface, #fff);
+  border-radius: var(--radius-card, 13px);
   transition:
     box-shadow 0.2s ease,
     border-color 0.2s ease,
@@ -110,19 +111,19 @@ const safeRadius = computed(() =>
 
 /* Radius */
 .base-card--radius-sm {
-  border-radius: 6px;
+  border-radius: 8px;
 }
 
 .base-card--radius-md {
-  border-radius: 9px;
+  border-radius: 10px;
 }
 
 .base-card--radius-lg {
-  border-radius: 12px;
+  border-radius: var(--radius-card, 13px);
 }
 
 .base-card--radius-xl {
-  border-radius: 16px;
+  border-radius: 17px;
 }
 
 /* Border */
@@ -132,7 +133,7 @@ const safeRadius = computed(() =>
 
 /* Shadow */
 .base-card--shadow {
-  box-shadow: 0 4px 16px rgb(24 36 59 / 5%);
+  box-shadow: var(--shadow-card, 0 5px 20px rgb(25 44 65 / 5%));
 }
 
 /* Hover */

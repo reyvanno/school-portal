@@ -1,0 +1,132 @@
+<script setup>
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { RouterLink, useRoute } from "vue-router";
+import BaseAlert from "@/components/common/BaseAlert.vue";
+import BaseButton from "@/components/common/BaseButton.vue";
+import BaseCard from "@/components/common/BaseCard.vue";
+import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
+import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
+import DashboardLayout from "@/layouts/DashboardLayout.vue";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
+import { useAuthStore } from "@/stores/auth.store";
+import { useToastStore } from "@/stores/toast.store";
+import { getGradebook, updateGradebookComponent } from "../services/grades.service";
+
+const route = useRoute();
+const gradebook = ref(null);
+const auth = useAuthStore();
+const toast = useToastStore();
+const { subjectLabel, academicYearLabel, semesterLabel } = useAcademicLabels({ include: ["academicYears", "semesters", "subjects"] });
+const isTeacher = computed(() => auth.hasRole("subject_teacher"));
+const isHomeroom = computed(() => auth.hasRole("homeroom_teacher"));
+const listRouteName = computed(() => isHomeroom.value ? "homeroom-grades" : "grades");
+const componentForms = ref({});
+const mutationError = ref("");
+const savingComponentId = ref(null);
+const loading = ref(false);
+const errorMessage = ref("");
+let requestId = 0;
+const formatScore = (value) => value === null ? "—" : new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(value);
+const sourceLabels = { submission: "Berasal dari pengumpulan tugas", manual: "Input penilaian manual" };
+function componentScoreIsSet(component) {
+  return typeof component.score_is_set === "boolean" ? component.score_is_set : component.score !== null;
+}
+const formatComponentScore = (component) => !componentScoreIsSet(component) ? "Belum diisi" : formatScore(component.score);
+function isUnchanged(component) {
+  const value = componentForms.value[component.component_id]?.score;
+  return componentScoreIsSet(component) && value !== "" && value !== undefined && Number(value) === component.score;
+}
+
+async function fetchDetail() {
+  const current = ++requestId;
+  loading.value = true;
+  errorMessage.value = "";
+  gradebook.value = null;
+  try {
+    const result = await getGradebook(route.params.id);
+    if (current === requestId) {
+      gradebook.value = result;
+      componentForms.value = Object.fromEntries(result.components.map((component) => [component.component_id, {
+        score: componentScoreIsSet(component) ? component.score : "",
+        reason: "",
+      }]));
+    }
+  } catch (error) {
+    if (current !== requestId) return;
+    console.error("Gagal memuat detail gradebook:", error);
+    errorMessage.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Detail gradebook gagal dimuat.";
+  } finally { if (current === requestId) loading.value = false; }
+}
+
+async function saveComponent(component) {
+  if (savingComponentId.value !== null) return;
+  mutationError.value = ""; savingComponentId.value = component.component_id;
+  if (!isTeacher.value || gradebook.value?.state !== "draft" || component.source_type !== "manual") {
+    savingComponentId.value = null;
+    return;
+  }
+  const form = componentForms.value[component.component_id];
+  const score = Number(form.score);
+  if (!Number.isFinite(score) || score < 0) {
+    mutationError.value = "Nilai harus berupa angka nol atau lebih.";
+    savingComponentId.value = null;
+    return;
+  }
+  if (isUnchanged(component)) {
+    savingComponentId.value = null;
+    return;
+  }
+  if (!form.reason.trim()) {
+    mutationError.value = "Alasan perubahan wajib diisi untuk audit penilaian.";
+    savingComponentId.value = null;
+    return;
+  }
+  try {
+    gradebook.value = await updateGradebookComponent(gradebook.value.id, {
+      component_id: component.component_id,
+      raw_score: score,
+      reason: form.reason,
+    });
+    componentForms.value = Object.fromEntries(gradebook.value.components.map((item) => [item.component_id, {
+      score: componentScoreIsSet(item) ? item.score : "",
+      reason: "",
+    }]));
+    toast.success("Komponen penilaian berhasil diperbarui.");
+  } catch (error) {
+    mutationError.value = "";
+    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Komponen nilai gagal diperbarui.");
+  } finally { savingComponentId.value = null; }
+}
+watch(() => route.params.id, fetchDetail, { immediate: true });
+onBeforeUnmount(() => { requestId += 1; });
+</script>
+
+<template>
+  <DashboardLayout>
+    <section class="detail-page">
+      <div class="detail-page__back"><RouterLink :to="{ name: listRouteName }">← Kembali ke nilai akademik</RouterLink></div>
+      <header class="detail-page__header"><div><span class="eyebrow">AKADEMIK / NILAI</span><h1>Rincian Komponen Nilai</h1><p>Rincian nilai untuk mata pelajaran dan semester ini.</p></div></header>
+      <BaseAlert v-if="errorMessage" variant="danger" title="Detail nilai gagal dimuat"><div class="error-row"><span>{{ errorMessage }}</span><BaseButton size="sm" variant="outline" @click="fetchDetail">Coba lagi</BaseButton></div></BaseAlert>
+      <div v-else-if="loading" class="detail-grid"><BaseSkeleton variant="rounded" height="150px" /><BaseSkeleton variant="rounded" height="220px" /></div>
+      <template v-else-if="gradebook">
+        <BaseAlert v-if="mutationError" variant="danger" title="Pembaruan nilai gagal">{{ mutationError }}</BaseAlert>
+        <div class="summary-grid">
+          <BaseCard><span class="summary-label">Mata pelajaran</span><strong>{{ gradebook.subject_name || subjectLabel(gradebook.subject_id) }}</strong><small>{{ semesterLabel(gradebook.semester_id) }}<template v-if="gradebook.academic_year_id"> · {{ academicYearLabel(gradebook.academic_year_id) }}</template></small><small v-if="gradebook.student_name">{{ gradebook.student_name }}<template v-if="gradebook.class_name"> · {{ gradebook.class_name }}</template></small></BaseCard>
+          <BaseCard><span class="summary-label">Nilai akhir</span><strong>{{ formatScore(gradebook.final_score) }}</strong><small>{{ gradebook.score_is_complete ? "Nilai lengkap" : "Nilai belum lengkap" }}</small></BaseCard>
+          <BaseCard><span class="summary-label">Status gradebook</span><strong class="summary-state">{{ gradebook.state }}</strong><small>Konfigurasi: {{ gradebook.configuration_status }}</small></BaseCard>
+        </div>
+        <BaseCard>
+          <template #header><div><h2>Komponen Penilaian</h2><p class="muted">Bobot dan nilai untuk mata pelajaran ini.</p></div></template>
+          <BaseEmptyState v-if="gradebook.components.length === 0" title="Belum ada komponen nilai" description="Belum ada komponen penilaian pada gradebook ini." />
+          <div v-else class="table-wrap"><table><thead><tr><th>Komponen</th><th>Sumber</th><th>Nilai</th><th>Bobot</th><th>Nilai berbobot</th><th v-if="isTeacher && gradebook.state === 'draft'">Pembaruan manual</th></tr></thead><tbody><tr v-for="component in gradebook.components" :key="component.component_id"><td><strong>{{ component.component_name || component.component_code || "Komponen penilaian" }}</strong><small v-if="component.component_code" class="component-code">{{ component.component_code }}</small></td><td>{{ sourceLabels[component.source_type] }}</td><td>{{ formatComponentScore(component) }}</td><td>{{ formatScore(component.weight) }}%</td><td><strong>{{ formatComponentScore({ score: component.weighted_score, score_is_set: component.score_is_set }) }}</strong></td><td v-if="isTeacher && gradebook.state === 'draft'"><form v-if="component.source_type === 'manual'" class="component-edit-form" @submit.prevent="saveComponent(component)"><label>Nilai<input v-model="componentForms[component.component_id].score" type="number" min="0" step="any" required /><small>Nilai maksimum mengikuti kebijakan penilaian aktif dan akan diverifikasi backend.</small></label><label>Alasan<input v-model="componentForms[component.component_id].reason" required /></label><BaseButton type="submit" size="sm" :disabled="savingComponentId !== null || isUnchanged(component)" :loading="savingComponentId === component.component_id">Simpan</BaseButton></form><span v-else>Nilai submission dikelola dari penilaian tugas.</span></td></tr></tbody></table></div>
+        </BaseCard>
+      </template>
+    </section>
+  </DashboardLayout>
+</template>
+
+<style scoped>
+.detail-page{display:flex;flex-direction:column;gap:20px;min-width:0}.detail-page__back a{color:#3157d5;font-size:12px;font-weight:700;text-decoration:none}.detail-page__back a:hover{text-decoration:underline}.eyebrow{color:#3157d5;font-size:11px;font-weight:800;letter-spacing:.12em}.detail-page__header h1{margin:8px 0 6px;color:#1b2c50;font:800 24px 'Plus Jakarta Sans',sans-serif}.detail-page__header p,.muted{margin:0;color:#697b9a;font-size:13px;line-height:1.6}.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.summary-grid :deep(.base-card__body){display:flex;flex-direction:column;gap:7px}.summary-label{color:#718096;font-size:11px}.summary-grid strong{color:#1b2c50;font-size:23px}.summary-grid small{color:#718096;font-size:11px}.summary-grid .summary-state{font-size:17px;text-transform:capitalize}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:620px}th,td{padding:13px 12px;border-bottom:1px solid #edf0f5;text-align:left;font-size:12px}th{color:#667085;font-weight:700;background:#f9fafb}td{color:#344054}td strong{color:#1b2c50}.error-row{display:flex;align-items:center;justify-content:space-between;gap:12px}@media(max-width:700px){.summary-grid{grid-template-columns:1fr}.error-row{align-items:flex-start;flex-direction:column}}
+.component-edit-form{display:grid;gap:7px;min-width:170px}.component-edit-form label{display:grid;gap:3px;color:#667085;font-size:10px}.component-edit-form input{min-height:32px;padding:5px;border:1px solid #d0d5dd;border-radius:5px;font:inherit}
+.component-code{display:block;margin-top:4px;color:#7b879b;font-size:10px}
+</style>

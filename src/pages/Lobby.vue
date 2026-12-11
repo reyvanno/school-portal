@@ -1,329 +1,137 @@
-
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, ref } from "vue";
+import { RouterLink } from "vue-router";
 
-const menuOpen = ref(false)
+const menuOpen = ref(false);
 
-const features = [
-  {
-    number: '01',
-    icon: 'graduation',
-    title: 'Akademik',
-    description: 'Informasi jadwal pelajaran, nilai, dan perkembangan akademik.',
-    tone: 'blue',
-  },
-  {
-    number: '02',
-    icon: 'wallet',
-    title: 'Tagihan SPP',
-    description: 'Informasi tagihan dan status pembayaran sekolah.',
-    tone: 'yellow',
-  },
-  {
-    number: '03',
-    icon: 'store',
-    title: 'Koperasi & E-Kantin',
-    description: 'Akses layanan koperasi dan pemesanan kantin sekolah.',
-    tone: 'green',
-  },
-  {
-    number: '04',
-    icon: 'book',
-    title: 'Perpustakaan',
-    description: 'Temukan informasi buku dan layanan perpustakaan.',
-    tone: 'purple',
-  },
-  {
-    number: '05',
-    icon: 'clipboard',
-    title: 'Kehadiran & Catatan',
-    description: 'Pantau informasi presensi dan catatan siswa.',
-    tone: 'orange',
-  },
-  {
-    number: '06',
-    icon: 'megaphone',
-    title: 'Pengumuman',
-    description: 'Ikuti informasi dan kabar terbaru dari sekolah.',
-    tone: 'pink',
-  },
-]
+function closeMenuOnEscape(event) {
+  if (event.key === "Escape") menuOpen.value = false;
+}
 
-const audiences = [
-  { initials: 'AD', name: 'Admin', description: 'Pengelolaan portal' },
-  { initials: 'PT', name: 'Petugas', description: 'Layanan operasional' },
-  { initials: 'GU', name: 'Guru', description: 'Akademik dan kelas' },
-  { initials: 'SW', name: 'Siswa', description: 'Informasi pembelajaran' },
-  { initials: 'OT', name: 'Orang Tua', description: 'Informasi anak' },
-]
+window.addEventListener("keydown", closeMenuOnEscape);
+onBeforeUnmount(() => window.removeEventListener("keydown", closeMenuOnEscape));
+
+const services = [
+  {
+    number: "01",
+    icon: "schedule",
+    title: "Aktivitas akademik",
+    description: "Akses jadwal, tugas, dan informasi pembelajaran sesuai akun sekolah.",
+  },
+  {
+    number: "02",
+    icon: "assessment",
+    title: "Nilai dan hasil belajar",
+    description: "Tinjau penilaian dan rapor yang tersedia untuk peran Anda.",
+  },
+  {
+    number: "03",
+    icon: "attendance",
+    title: "Kehadiran",
+    description: "Lihat riwayat pribadi atau kelola sesi mengajar sesuai kewenangan.",
+  },
+  {
+    number: "04",
+    icon: "finance",
+    title: "Informasi tagihan",
+    description: "Siswa dapat memeriksa tagihan dan riwayat pembayaran pada akunnya.",
+  },
+];
+
+const roles = [
+  { initials: "S", title: "Siswa", text: "Jadwal, tugas, kehadiran, nilai, rapor, dan informasi tagihan pribadi." },
+  { initials: "G", title: "Guru mata pelajaran", text: "Jadwal mengajar, tugas, penilaian, dan sesi kehadiran sesuai penugasan." },
+];
 </script>
 
 <template>
   <div class="lobby">
+    <a class="lobby-skip-link" href="#konten">Lewati ke konten utama</a>
     <header class="lobby-header">
-      <a class="lobby-brand" href="#" aria-label="School Portal beranda">
-        <span class="lobby-logo">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m2 9 10-5 10 5-10 5L2 9Z" />
-            <path d="M6 12v5c4 3 8 3 12 0v-5M22 9v6" />
-          </svg>
+      <a class="lobby-brand" href="#beranda" aria-label="School Portal, beranda">
+        <span class="lobby-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none"><path d="M4 12.2 16 6l12 6.2L16 18.5 4 12.2Z"/><path d="M9 15v6.1c4.2 3 9.8 3 14 0V15M28 12v8"/></svg>
         </span>
-        <span class="lobby-brand-copy">
-          <strong>School Portal</strong>
-          <small>Sekolah Demo</small>
-        </span>
+        <span class="lobby-brand-copy"><strong>School Portal</strong><small>Ruang belajar terhubung</small></span>
       </a>
 
-      <button
-        class="lobby-menu-toggle"
-        type="button"
-        :aria-expanded="menuOpen"
-        aria-label="Buka navigasi"
-        @click="menuOpen = !menuOpen"
-      >
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path v-if="!menuOpen" d="M4 6h16M4 12h16M4 18h16" />
-          <path v-else d="m6 6 12 12M18 6 6 18" />
-        </svg>
+      <button class="lobby-menu-toggle" type="button" :aria-expanded="menuOpen" aria-controls="lobby-navigation" :aria-label="menuOpen ? 'Tutup navigasi' : 'Buka navigasi'" @click="menuOpen = !menuOpen">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path v-if="!menuOpen" d="M4 6h16M4 12h16M4 18h16"/><path v-else d="m6 6 12 12M18 6 6 18"/></svg>
       </button>
 
-      <nav class="lobby-nav" :class="{ 'lobby-nav-open': menuOpen }">
+      <nav id="lobby-navigation" class="lobby-nav" :class="{ 'lobby-nav-open': menuOpen }" aria-label="Navigasi utama">
         <a href="#beranda" @click="menuOpen = false">Beranda</a>
-        <a href="#fitur" @click="menuOpen = false">Fitur</a>
-        <a href="#pengguna" @click="menuOpen = false">Pengguna</a>
-        <RouterLink class="lobby-login" to="/dashboard" @click="menuOpen = false">
-          Login
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 12h14M13 5l7 7-7 7" />
-          </svg>
-        </RouterLink>
+        <a href="#layanan" @click="menuOpen = false">Layanan</a>
+        <a href="#akses" @click="menuOpen = false">Untuk pengguna</a>
+        <RouterLink class="lobby-login" to="/login" @click="menuOpen = false">Masuk <span aria-hidden="true">↗</span></RouterLink>
       </nav>
     </header>
 
-    <main>
+    <main id="konten">
       <section id="beranda" class="lobby-hero">
         <div class="hero-copy">
-          <div class="hero-eyebrow">
-            <span class="eyebrow-dot"></span>
-            SATU PORTAL, BANYAK KEMUDAHAN
-          </div>
-
-          <h1>
-            Sekolah lebih terhubung,
-            <span>belajar lebih berkembang.</span>
-          </h1>
-
-          <p class="hero-description">
-            Kenali School Portal, platform terpadu untuk membantu menghubungkan
-            layanan sekolah, informasi akademik, dan kebutuhan komunitas sekolah
-            dalam satu tempat.
-          </p>
-
+          <span class="hero-eyebrow"><span class="hero-eyebrow-dot" aria-hidden="true"></span> SATU RUANG UNTUK AKTIVITAS SEKOLAH</span>
+          <h1>Belajar, mengajar, <span>terhubung.</span></h1>
+          <p class="hero-description">School Portal membantu siswa dan guru mengakses layanan akademik dalam pengalaman digital yang lebih teratur—sesuai akun dan kewenangan masing-masing.</p>
           <div class="hero-actions">
-            <a href="#fitur" class="button-primary">
-              Jelajahi Fitur
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12h14M13 5l7 7-7 7" />
-              </svg>
-            </a>
-            <a href="#pengguna" class="button-secondary">
-              Kenali Portal
-            </a>
+            <RouterLink class="button-primary" to="/login">Masuk ke portal <span aria-hidden="true">→</span></RouterLink>
+            <a class="button-secondary" href="#layanan">Jelajahi layanan</a>
           </div>
-
-          <div class="hero-note">
-            <span class="note-check">✓</span>
-            Satu platform untuk mendukung aktivitas sekolah
-          </div>
+          <div class="hero-assurance"><span aria-hidden="true">✓</span> Informasi mengikuti akun dan data sekolah</div>
         </div>
 
-        <div class="hero-visual" aria-label="Ilustrasi abstrak School Portal">
-          <div class="shape shape-circle"></div>
-          <div class="shape shape-square"></div>
-          <div class="shape shape-orbit"></div>
-          <div class="shape shape-dot dot-one"></div>
-          <div class="shape shape-dot dot-two"></div>
-          <div class="shape shape-dot dot-three"></div>
-
-          <div class="visual-card visual-card-top">
-            <span class="visual-icon icon-blue">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m2 9 10-5 10 5-10 5L2 9Z" />
-                <path d="M6 12v5c4 3 8 3 12 0v-5" />
-              </svg>
-            </span>
-            <span>
-              <strong>Akademik</strong>
-              <small>Informasi pembelajaran</small>
-            </span>
-            <span class="mini-check">✓</span>
-          </div>
-
-          <div class="visual-main-card">
-            <div class="visual-card-header">
-              <div>
-                <span class="visual-overline">WELCOME TO</span>
-                <h2>School Portal</h2>
+        <div class="hero-visual" role="img" aria-label="Ilustrasi ruang kerja digital School Portal">
+          <div class="visual-orbit visual-orbit-one"></div><div class="visual-orbit visual-orbit-two"></div>
+          <div class="visual-window">
+            <div class="visual-window-top"><span class="window-brand"><i></i><i></i><i></i></span><span>school portal</span><span class="window-avatar">SP</span></div>
+            <div class="visual-window-body">
+              <div class="visual-rail"><i></i><i></i><i></i><i></i></div>
+              <div class="visual-content">
+                <span class="visual-caption">RUANG AKADEMIK</span>
+                <div class="visual-heading"><b></b><i></i></div>
+                <div class="visual-feature-card"><span class="visual-card-icon">✦</span><span><b></b><i></i></span><em></em></div>
+                <div class="visual-lines"><i></i><i></i><i></i></div>
+                <div class="visual-bottom"><span><i></i><b></b></span><span><i></i><b></b></span><span><i></i><b></b></span></div>
               </div>
-              <span class="visual-sparkle">✳</span>
-            </div>
-
-            <div class="visual-abstract-art">
-              <div class="art-ring"></div>
-              <div class="art-circle"></div>
-              <div class="art-square"></div>
-              <div class="art-pill"></div>
-              <div class="art-star">✳</div>
-            </div>
-
-            <div class="visual-card-bottom">
-              <span class="visual-status-dot"></span>
-              <span>Terhubung dalam satu ekosistem</span>
             </div>
           </div>
-
-          <div class="visual-card visual-card-bottom">
-            <span class="visual-icon icon-green">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 7h14l1 13H4L5 7Z" />
-                <path d="M9 9V6a3 3 0 0 1 6 0v3" />
-              </svg>
-            </span>
-            <span>
-              <strong>Layanan Sekolah</strong>
-              <small>Lebih praktis dan teratur</small>
-            </span>
-          </div>
+          <div class="visual-note visual-note-left"><span class="note-symbol">✓</span><span><b>Terstruktur</b><small>Informasi dalam satu ruang</small></span></div>
+          <div class="visual-note visual-note-right"><span class="note-symbol note-symbol-gold">↗</span><span><b>Sesuai peran</b><small>Akses yang relevan</small></span></div>
+          <span class="hero-spark hero-spark-one" aria-hidden="true">✳</span><span class="hero-spark hero-spark-two" aria-hidden="true">·</span>
         </div>
-
-        <div class="hero-decoration hero-decoration-left"></div>
-        <div class="hero-decoration hero-decoration-right"></div>
       </section>
 
-      <section class="intro-strip">
-        <div class="intro-strip-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3 3 8l9 5 9-5-9-5Z" />
-            <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
-          </svg>
-        </div>
-        <div>
-          <strong>Dirancang untuk komunitas sekolah</strong>
-          <p>
-            Menghadirkan akses informasi yang lebih terstruktur bagi seluruh
-            pengguna sekolah.
-          </p>
-        </div>
-        <a href="#fitur" class="strip-link">
-          Pelajari lebih lanjut <span>↗</span>
-        </a>
+      <section class="lobby-intro" aria-label="Tentang portal">
+        <span class="intro-symbol" aria-hidden="true">✳</span>
+        <div><strong>Teknologi yang mendukung keseharian sekolah.</strong><p>Temukan layanan akademik dari satu titik akses yang ringkas dan mudah digunakan.</p></div>
+        <a href="#akses">Lihat untuk siapa <span aria-hidden="true">↓</span></a>
       </section>
 
-      <section id="fitur" class="features-section">
-        <div class="section-heading">
-          <span class="section-eyebrow">FITUR PORTAL</span>
-          <h2>Berbagai kebutuhan sekolah, <span>satu tempat.</span></h2>
-          <p>
-            Temukan layanan utama yang dirancang untuk mendukung aktivitas
-            akademik dan operasional sekolah.
-          </p>
-        </div>
-
-        <div class="feature-grid">
-          <article
-            v-for="feature in features"
-            :key="feature.number"
-            class="feature-card"
-          >
-            <div class="feature-card-top">
-              <span class="feature-icon" :class="`feature-${feature.tone}`">
-                <svg v-if="feature.icon === 'graduation'" viewBox="0 0 24 24">
-                  <path d="m2 9 10-5 10 5-10 5L2 9Z" />
-                  <path d="M6 12v5c4 3 8 3 12 0v-5M22 9v6" />
-                </svg>
-                <svg v-else-if="feature.icon === 'wallet'" viewBox="0 0 24 24">
-                  <path d="M4 6.5h15a2 2 0 0 1 2 2V19H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h13" />
-                  <path d="M16 12h5M17 12v.01" />
-                </svg>
-                <svg v-else-if="feature.icon === 'store'" viewBox="0 0 24 24">
-                  <path d="M3 10v10h18V10M2 10l2-7h16l2 7" />
-                  <path d="M2 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 2 0M9 20v-6h6v6" />
-                </svg>
-                <svg v-else-if="feature.icon === 'book'" viewBox="0 0 24 24">
-                  <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22zM4 4.5V22M8 6h8" />
-                </svg>
-                <svg v-else-if="feature.icon === 'clipboard'" viewBox="0 0 24 24">
-                  <path d="M9 4h6M9 2h6v4H9zM6 4H4v18h16V4h-2M8 13l3 3 5-6" />
-                </svg>
-                <svg v-else viewBox="0 0 24 24">
-                  <path d="m3 11 18-6v14L3 13zM7 14l2 7h4l-3-8M3 11v2" />
-                </svg>
-              </span>
-              <span class="feature-number">{{ feature.number }}</span>
-            </div>
-
-            <h3>{{ feature.title }}</h3>
-            <p>{{ feature.description }}</p>
-
-            <div class="feature-card-line"></div>
+      <section id="layanan" class="services-section">
+        <div class="section-heading"><div><span class="section-eyebrow">LAYANAN PORTAL</span><h2>Hal penting, lebih mudah dijangkau.</h2></div><p>Fitur ditampilkan berdasarkan kontrak dan layanan yang tersedia pada akun sekolah.</p></div>
+        <div class="service-grid">
+          <article v-for="service in services" :key="service.number" class="service-card">
+            <div class="service-card-top"><span class="service-icon" :class="`service-icon-${service.icon}`" aria-hidden="true">
+              <svg v-if="service.icon === 'schedule'" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18M8 14h3M8 17h6"/></svg>
+              <svg v-else-if="service.icon === 'assessment'" viewBox="0 0 24 24" fill="none"><path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M15 3v5h5M9 13h6M9 17h6"/></svg>
+              <svg v-else-if="service.icon === 'attendance'" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/></svg>
+              <svg v-else viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-13 5h3"/></svg>
+            </span><span class="service-number">{{ service.number }}</span></div>
+            <h3>{{ service.title }}</h3><p>{{ service.description }}</p><span class="service-card-rule" aria-hidden="true"></span>
           </article>
         </div>
       </section>
 
-      <section id="pengguna" class="audience-section">
-        <div class="audience-copy">
-          <span class="section-eyebrow">UNTUK KOMUNITAS SEKOLAH</span>
-          <h2>Setiap peran, punya <span>akses yang sesuai.</span></h2>
-          <p>
-            School Portal dirancang untuk mendukung berbagai kebutuhan pengguna.
-            Informasi dan hak akses setiap pengguna akan disesuaikan dengan
-            perannya di sekolah.
-          </p>
-        </div>
-
-        <div class="audience-grid">
-          <article v-for="person in audiences" :key="person.name" class="audience-card">
-            <div class="audience-avatar">{{ person.initials }}</div>
-            <div>
-              <h3>{{ person.name }}</h3>
-              <p>{{ person.description }}</p>
-            </div>
-            <span class="audience-arrow">↗</span>
-          </article>
-        </div>
+      <section id="akses" class="roles-section">
+        <div class="roles-copy"><span class="section-eyebrow">AKSES YANG RELEVAN</span><h2>Satu portal.<br><span>Peran yang berbeda.</span></h2><p>Setiap pengguna masuk dengan akun sekolahnya. Data dan tindakan yang tersedia mengikuti profil serta penugasan yang diberikan.</p><RouterLink to="/login" class="roles-link">Masuk dengan akun sekolah <span aria-hidden="true">→</span></RouterLink></div>
+        <div class="roles-list"><article v-for="role in roles" :key="role.title" class="role-card"><span class="role-initials">{{ role.initials }}</span><span class="role-card-copy"><strong>{{ role.title }}</strong><small>{{ role.text }}</small></span><span class="role-arrow" aria-hidden="true">↗</span></article></div>
+        <div class="roles-decoration" aria-hidden="true"></div>
       </section>
 
-      <section class="closing-section">
-        <div class="closing-shape closing-shape-one"></div>
-        <div class="closing-shape closing-shape-two"></div>
-        <span class="closing-eyebrow">SCHOOL PORTAL</span>
-        <h2>Mulai jelajahi ekosistem sekolah digital.</h2>
-        <p>
-          Kenali fitur-fitur yang membantu informasi sekolah tersaji dengan
-          lebih teratur dan mudah diakses.
-        </p>
-        <a href="#fitur" class="closing-button">
-          Jelajahi Portal <span>→</span>
-        </a>
-      </section>
+      <section class="closing-section"><span class="closing-eyebrow">SCHOOL PORTAL</span><h2>Mulai dari ruang belajar Anda.</h2><p>Masuk untuk melihat layanan yang tersedia bagi akun sekolah Anda.</p><RouterLink to="/login" class="closing-button">Masuk ke portal <span aria-hidden="true">→</span></RouterLink><span class="closing-decoration" aria-hidden="true"></span></section>
     </main>
 
-    <footer class="lobby-footer">
-      <a class="lobby-brand footer-brand" href="#beranda">
-        <span class="lobby-logo">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m2 9 10-5 10 5-10 5L2 9Z" />
-            <path d="M6 12v5c4 3 8 3 12 0v-5" />
-          </svg>
-        </span>
-        <span class="lobby-brand-copy">
-          <strong>School Portal</strong>
-          <small>Sekolah Demo</small>
-        </span>
-      </a>
-      <p>© 2026 School Portal. Platform demo untuk kebutuhan sekolah.</p>
-      <a class="footer-back" href="#beranda">Kembali ke atas ↑</a>
-    </footer>
+    <footer class="lobby-footer"><a class="lobby-brand footer-brand" href="#beranda"><span class="lobby-brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M4 12.2 16 6l12 6.2L16 18.5 4 12.2Z"/><path d="M9 15v6.1c4.2 3 9.8 3 14 0V15M28 12v8"/></svg></span><span class="lobby-brand-copy"><strong>School Portal</strong><small>Ruang belajar terhubung</small></span></a><p>Informasi dan layanan mengikuti data sekolah yang tersedia.</p><a class="footer-back" href="#beranda">Kembali ke atas ↑</a></footer>
   </div>
 </template>
 

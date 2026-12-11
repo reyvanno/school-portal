@@ -121,7 +121,7 @@ function getRowKey(row, index) {
   overflow: hidden;
   border: 1px solid var(--border, #e7ebf3);
   border-radius: 12px;
-  background: #fff;
+  background: var(--color-surface, #fff);
 }
 
 .base-table__wrapper {
@@ -139,7 +139,7 @@ function getRowKey(row, index) {
 }
 
 .base-table thead {
-  background: #f8f9fc;
+  background: var(--color-surface-subtle, #f8f9fc);
 }
 
 .base-table th {
@@ -147,6 +147,7 @@ function getRowKey(row, index) {
   border-bottom: 1px solid var(--border, #e7ebf3);
   color: #667085;
   font-size: 12px;
+  letter-spacing: .01em;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -163,7 +164,7 @@ function getRowKey(row, index) {
 }
 
 .base-table tbody tr:hover {
-  background: #fafbff;
+  background: var(--color-primary-soft, #fafbff);
 }
 
 .base-table__cell--left {

@@ -1,0 +1,403 @@
+<script setup>
+import { computed, onBeforeUnmount, ref, watch } from "vue";
+import { RouterLink, useRoute } from "vue-router";
+import BaseAlert from "@/components/common/BaseAlert.vue";
+import BaseButton from "@/components/common/BaseButton.vue";
+import BaseCard from "@/components/common/BaseCard.vue";
+import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
+import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
+import DashboardLayout from "@/layouts/DashboardLayout.vue";
+import { useAuthStore } from "@/stores/auth.store";
+import { useToastStore } from "@/stores/toast.store";
+import { useAcademicLabels } from "@/composables/useAcademicLabels";
+import {
+  getAssignmentSubmissions,
+  getLearningAssignment,
+  getMySubmission,
+  getMySubmissionFiles,
+  getAssessmentComponents,
+  getSubmissionFiles,
+  downloadSubmissionFile,
+  uploadMySubmissionFiles,
+  deleteLearningAssignment,
+  gradeSubmission,
+  publishLearningAssignment,
+  reviseMySubmission,
+  submitMyWork,
+  updateLearningAssignment,
+} from "../services/assignments.service";
+
+const route = useRoute();
+const auth = useAuthStore();
+const toast = useToastStore();
+const { classLabel, subjectLabel, semesterLabel } = useAcademicLabels({ include: ["semesters", "subjects", "classes"] });
+const isTeacher = computed(() => auth.hasRole("subject_teacher"));
+const assignment = ref(null);
+const submission = ref(null);
+const submissions = ref([]);
+const submissionsTotal = ref(null);
+const submissionStatusFilter = ref("all");
+const loading = ref(true);
+const errorMessage = ref("");
+const submissionError = ref("");
+const actionError = ref("");
+const editForm = ref({ title: "", due_at: "", description: "", component_id: "", assignment_type: "", max_score: "" });
+const assessmentComponents = ref([]); const componentError = ref("");
+const answer = ref("");
+const revisionReason = ref("");
+const selectedFiles = ref([]);
+const fileInput = ref(null);
+const myFileHistory = ref(null);
+const submissionFileHistories = ref({});
+const fileHistoryLoading = ref(null);
+const gradeForms = ref({});
+const editing = ref(false);
+const saving = ref(false);
+const publishing = ref(false);
+const submitting = ref(false);
+const gradingId = ref(null);
+let requestId = 0;
+
+const stateLabels = { draft: "Draft", published: "Dipublikasikan", closed: "Ditutup" };
+const submissionStateLabels = {
+  pending: "Belum dikumpulkan",
+  submitted: "Menunggu penilaian",
+  late: "Terlambat · menunggu penilaian",
+  graded: "Sudah dinilai",
+};
+const filteredSubmissions = computed(() => submissions.value.filter((item) => {
+  if (submissionStatusFilter.value === "all") return true;
+  if (submissionStatusFilter.value === "awaiting_grade") return ["submitted", "late"].includes(item.state);
+  if (submissionStatusFilter.value === "graded") return item.state === "graded";
+  return item.state === "pending";
+}));
+
+function formatDateTime(value) {
+  if (!value) return "Belum ditentukan";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Tanggal tidak valid";
+  return new Intl.DateTimeFormat("id-ID", {
+    dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta",
+  }).format(date);
+}
+
+function toLocalInput(value) {
+  if (!value || Number.isNaN(Date.parse(value))) return "";
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+async function loadAssignment() {
+  const currentRequest = ++requestId;
+  loading.value = true;
+  errorMessage.value = "";
+  submissionError.value = "";
+  actionError.value = "";
+  submission.value = null;
+  myFileHistory.value = null;
+  submissions.value = [];
+  submissionsTotal.value = null;
+  try {
+    const result = await getLearningAssignment(route.params.id);
+    if (currentRequest !== requestId) return;
+    assignment.value = result;
+    editForm.value = { title: result.title, due_at: toLocalInput(result.due_at), description: result.description || "", component_id: result.component_id ?? "", assignment_type: result.assignment_type || "", max_score: result.max_score ?? "" };
+    if (isTeacher.value && result.state === "draft") {
+      try { assessmentComponents.value = (await getAssessmentComponents(result.subject_id)).data.filter((item) => item.active); componentError.value = ""; }
+      catch (cause) { console.error("Katalog komponen penilaian gagal dimuat:", cause); componentError.value = cause.response?.data?.error?.message || "Katalog komponen belum tersedia."; }
+    }
+
+    if (isTeacher.value) {
+      try {
+        const resultPage = await getAssignmentSubmissions(result.id);
+        if (currentRequest !== requestId) return;
+        submissions.value = resultPage.data;
+        submissionsTotal.value = resultPage.meta.total;
+        gradeForms.value = Object.fromEntries(resultPage.data.map((item) => [item.id, {
+          score: item.score_is_set ? item.score : "",
+          feedback: item.teacher_feedback ?? "",
+        }]));
+      } catch (error) {
+        if (currentRequest !== requestId) return;
+        submissionError.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Daftar submission gagal dimuat.";
+      }
+    } else if (["published", "closed"].includes(result.state)) {
+      try {
+        submission.value = await getMySubmission(result.id);
+        if (submission.value.state !== "pending") {
+          const history = await getMySubmissionFiles(result.id);
+          myFileHistory.value = history;
+          answer.value = history.revisions.at(-1)?.content || "";
+        }
+      } catch (error) {
+        if (currentRequest !== requestId) return;
+        submissionError.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Status submission belum dapat dimuat.";
+      }
+    }
+  } catch (error) {
+    if (currentRequest !== requestId) return;
+    assignment.value = null;
+    errorMessage.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Detail tugas gagal dimuat.";
+  } finally {
+    if (currentRequest === requestId) loading.value = false;
+  }
+}
+
+async function saveDraft() {
+  actionError.value = ""; saving.value = true;
+  try {
+    const updates = {
+      title: editForm.value.title,
+      due_at: new Date(editForm.value.due_at).toISOString(),
+      description: editForm.value.description,
+      component_id: editForm.value.component_id === "" ? null : Number(editForm.value.component_id),
+      ...(editForm.value.assignment_type ? { assignment_type: editForm.value.assignment_type } : {}),
+      ...(editForm.value.max_score !== "" ? { max_score: Number(editForm.value.max_score) } : {}),
+    };
+    assignment.value = await updateLearningAssignment(assignment.value.id, updates);
+    editing.value = false;
+    toast.success("Draft tugas berhasil diperbarui.");
+  } catch (error) {
+    actionError.value = "";
+    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Draft tugas gagal diperbarui.");
+  } finally { saving.value = false; }
+}
+
+async function publishDraft() {
+  actionError.value = ""; publishing.value = true;
+  try {
+    assignment.value = await publishLearningAssignment(assignment.value.id);
+    toast.success("Tugas berhasil dipublikasikan.");
+    await loadAssignment();
+  } catch (error) {
+    actionError.value = "";
+    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Tugas gagal dipublikasikan.");
+  } finally { publishing.value = false; }
+}
+
+async function sendSubmission() {
+  if (submitting.value) return;
+  const isRevision = ["submitted", "late"].includes(submission.value?.state);
+  if (isRevision && !revisionReason.value.trim()) {
+    actionError.value = "Tuliskan alasan revisi terlebih dahulu.";
+    return;
+  }
+  actionError.value = ""; submitting.value = true;
+  try {
+    if (selectedFiles.value.length) {
+      myFileHistory.value = await uploadMySubmissionFiles(assignment.value.id, {
+        files: selectedFiles.value,
+        content: answer.value,
+        reason: isRevision ? revisionReason.value : "",
+      });
+      submission.value = await getMySubmission(assignment.value.id);
+      selectedFiles.value = [];
+      if (fileInput.value) fileInput.value.value = "";
+    } else if (isRevision) {
+      const revised = await reviseMySubmission(submission.value.id, {
+        content: answer.value,
+        reason: revisionReason.value,
+      });
+      submission.value = {
+        ...submission.value,
+        state: revised.state,
+        submission_content: answer.value.trim(),
+        submission_date: revised.submitted_at,
+        revision_number: revised.revision_number,
+        score: revised.score,
+        teacher_feedback: revised.teacher_feedback,
+      };
+      revisionReason.value = "";
+    } else {
+      submission.value = await submitMyWork(assignment.value.id, { content: answer.value });
+    }
+    if (isRevision) revisionReason.value = "";
+    myFileHistory.value = await getMySubmissionFiles(assignment.value.id);
+    answer.value = myFileHistory.value.revisions.at(-1)?.content || answer.value;
+    toast.success(`Pengumpulan diterima. Status: ${submission.value.state}.`);
+  } catch (error) {
+    actionError.value = "";
+    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Jawaban gagal dikirim.");
+  } finally { submitting.value = false; }
+}
+
+function pickSubmissionFiles(event) {
+  const files = [...(event.target.files || [])];
+  selectedFiles.value = files;
+}
+
+function clearSubmissionFiles() {
+  selectedFiles.value = [];
+  if (fileInput.value) fileInput.value.value = "";
+}
+
+function formatBytes(value) {
+  if (!Number.isFinite(value) || value < 0) return "Ukuran tidak diketahui";
+  if (value < 1024) return `${value} B`;
+  if (value < 1024 * 1024) return `${(value / 1024).toLocaleString("id-ID", { maximumFractionDigits: 1 })} KB`;
+  return `${(value / (1024 * 1024)).toLocaleString("id-ID", { maximumFractionDigits: 1 })} MB`;
+}
+
+async function loadSubmissionFiles(item) {
+  if (fileHistoryLoading.value === item.id) return;
+  fileHistoryLoading.value = item.id;
+  try { submissionFileHistories.value = { ...submissionFileHistories.value, [item.id]: await getSubmissionFiles(item.id) }; }
+  catch (cause) { toast.error(cause.response?.data?.error?.message || cause.message || "Berkas submission belum dapat dimuat."); }
+  finally { fileHistoryLoading.value = null; }
+}
+
+async function downloadFile(submissionId, revisionId, file) {
+  try {
+    const response = await downloadSubmissionFile(submissionId, revisionId, file);
+    const href = URL.createObjectURL(response.data);
+    const anchor = document.createElement("a"); anchor.href = href; anchor.download = file.name; anchor.click();
+    URL.revokeObjectURL(href);
+  } catch (cause) { toast.error(cause.response?.data?.error?.message || cause.message || "Berkas belum dapat diunduh."); }
+}
+
+async function deleteDraft() {
+  if (saving.value || assignment.value?.state !== "draft") return;
+  if (!window.confirm("Hapus draft tugas ini? Draft yang sudah dihapus tidak dapat dipulihkan.")) return;
+  saving.value = true;
+  try { await deleteLearningAssignment(assignment.value.id); toast.success("Draft tugas berhasil dihapus."); await loadAssignment(); }
+  catch (cause) { toast.error(cause.response?.data?.error?.message || cause.message || "Draft tugas gagal dihapus."); }
+  finally { saving.value = false; }
+}
+
+async function saveGrade(item) {
+  if (gradingId.value === item.id) return;
+  actionError.value = "";
+  const fields = gradeForms.value[item.id] || {};
+  const score = Number(fields.score);
+  const maxScore = assignment.value.max_score;
+  if (!Number.isFinite(score) || score < 0 || (Number.isFinite(maxScore) && score > maxScore)) {
+    actionError.value = !Number.isFinite(maxScore)
+      ? "Nilai harus berupa angka nol atau lebih. Batas maksimum akan diperiksa saat disimpan."
+      : `Nilai harus berada antara 0 dan ${maxScore}.`;
+    return;
+  }
+  gradingId.value = item.id;
+  try {
+    const updated = await gradeSubmission(item.id, { score, feedback: fields.feedback?.trim() || null });
+    const index = submissions.value.findIndex((entry) => entry.id === item.id);
+    if (index >= 0) submissions.value[index] = {
+      ...submissions.value[index],
+      state: updated.state,
+      score: updated.score,
+      score_is_set: updated.score_is_set,
+      teacher_feedback: updated.teacher_feedback,
+    };
+    toast.success("Nilai dan feedback berhasil disimpan.");
+  } catch (error) {
+    actionError.value = "";
+    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Penilaian gagal disimpan.");
+  } finally { gradingId.value = null; }
+}
+
+watch(() => route.params.id, loadAssignment, { immediate: true });
+onBeforeUnmount(() => { requestId += 1; });
+</script>
+
+<template>
+  <DashboardLayout>
+    <section class="assignment-detail-page">
+      <div class="assignment-detail-page__back"><RouterLink :to="{ name: 'assignments' }">← Kembali ke daftar tugas</RouterLink></div>
+      <header><span class="assignment-detail-page__eyebrow">AKADEMIK</span><h1>Detail Tugas</h1><p>Informasi dan status tugasmu.</p></header>
+
+      <BaseAlert v-if="errorMessage" variant="danger" title="Detail tugas gagal dimuat"><div class="assignment-detail-page__actions"><span>{{ errorMessage }}</span><BaseButton variant="outline" size="sm" @click="loadAssignment">Coba lagi</BaseButton></div></BaseAlert>
+      <div v-else-if="loading" class="assignment-detail-page__loading" aria-label="Memuat detail tugas"><BaseSkeleton variant="rounded" height="170px" :count="2" /></div>
+      <template v-else-if="assignment">
+        <BaseAlert v-if="actionError" variant="danger" title="Operasi gagal">{{ actionError }}</BaseAlert>
+        <BaseCard>
+          <template #header><div class="assignment-detail-page__title"><h2>{{ assignment.title }}</h2><span class="assignment-detail-page__state" :class="`assignment-detail-page__state--${assignment.state}`">{{ stateLabels[assignment.state] }}</span></div></template>
+          <dl class="assignment-detail-page__metadata">
+            <div><dt>Kelas</dt><dd>{{ assignment.class_name || classLabel(assignment.class_id) }}</dd></div>
+            <div><dt>Mata pelajaran</dt><dd>{{ assignment.subject_name || subjectLabel(assignment.subject_id) }}</dd></div>
+            <div><dt>Semester</dt><dd>{{ assignment.semester_id === false ? "Sepanjang tahun" : semesterLabel(assignment.semester_id) }}</dd></div>
+            <div><dt>Dipublikasikan</dt><dd>{{ formatDateTime(assignment.published_at) }}</dd></div>
+            <div><dt>Tenggat</dt><dd>{{ formatDateTime(assignment.due_at) }}</dd></div>
+            <div><dt>Jenis</dt><dd>{{ assignment.assignment_type || "—" }}</dd></div>
+            <div><dt>Nilai maksimum</dt><dd>{{ assignment.max_score ?? "—" }}</dd></div>
+          </dl>
+          <div v-if="assignment.description" class="assignment-detail-page__work">{{ assignment.description }}</div>
+          <BaseAlert v-else variant="info" title="Tidak ada instruksi tambahan">Guru belum menambahkan instruksi pada tugas ini.</BaseAlert>
+          <form v-if="isTeacher && assignment.state === 'draft' && editing" class="assignment-detail-page__form" @submit.prevent="saveDraft">
+            <label>Judul tugas<input v-model="editForm.title" required /></label>
+            <label>Tenggat<input v-model="editForm.due_at" type="datetime-local" required /></label>
+            <label>Instruksi<textarea v-model="editForm.description" rows="5" /></label>
+            <label>Jenis tugas<select v-model="editForm.assignment_type"><option value="">Tidak diubah</option><option value="homework">Pekerjaan rumah</option><option value="quiz">Kuis</option><option value="project">Proyek</option><option value="practicum">Praktik</option></select></label>
+            <label>Komponen penilaian<select v-model="editForm.component_id" :disabled="!!componentError"><option value="">Tanpa komponen khusus</option><option v-for="item in assessmentComponents" :key="item.id" :value="item.id">{{ item.name }} ({{ item.code }})</option></select></label>
+            <p v-if="componentError" class="assignment-detail-page__muted">{{ componentError }}</p>
+            <label>Nilai maksimum<input v-model="editForm.max_score" type="number" min="0.01" step="any" /></label>
+            <div class="assignment-detail-page__actions"><BaseButton type="submit" :loading="saving">Simpan perubahan</BaseButton><BaseButton type="button" variant="ghost" @click="editing = false">Batal</BaseButton></div>
+          </form>
+          <div v-if="isTeacher && assignment.state === 'draft'" class="assignment-detail-page__actions">
+            <BaseButton v-if="!editing" variant="outline" size="sm" @click="editing = true">Ubah draft</BaseButton>
+            <BaseButton size="sm" :loading="publishing" @click="publishDraft">Publikasikan tugas</BaseButton>
+            <BaseButton size="sm" variant="ghost" :loading="saving" @click="deleteDraft">Hapus draft</BaseButton>
+          </div>
+        </BaseCard>
+
+        <BaseCard v-if="isTeacher">
+          <template #header>
+            <div class="assignment-detail-page__submission-heading">
+              <div><h2>Submission siswa</h2><p class="assignment-detail-page__muted">{{ submissionsTotal ?? "—" }} submission</p></div>
+              <label v-if="submissionsTotal" class="assignment-detail-page__filter">Status
+                <select v-model="submissionStatusFilter" aria-label="Filter status submission">
+                  <option value="all">Semua status</option>
+                  <option value="awaiting_grade">Menunggu penilaian</option>
+                  <option value="graded">Sudah dinilai</option>
+                  <option value="pending">Belum dikumpulkan</option>
+                </select>
+              </label>
+            </div>
+          </template>
+          <BaseAlert v-if="submissionError" variant="danger" title="Daftar submission gagal dimuat"><div class="assignment-detail-page__actions"><span>{{ submissionError }}</span><BaseButton variant="outline" size="sm" @click="loadAssignment">Coba lagi</BaseButton></div></BaseAlert>
+          <BaseEmptyState v-else-if="submissionsTotal === 0" title="Belum ada pengumpulan" description="Belum ada siswa yang mengumpulkan tugas ini." />
+          <div v-else-if="filteredSubmissions.length" class="assignment-detail-page__submission-list">
+            <article v-for="item in filteredSubmissions" :key="item.id" class="assignment-detail-page__submission">
+              <div class="assignment-detail-page__submission-summary">
+                <strong>{{ item.student_name || "Identitas siswa belum tersedia" }} · {{ item.class_name || "Informasi kelas belum tersedia" }}</strong>
+                <span>{{ submissionStateLabels[item.state] || "Status tidak tersedia" }} · {{ formatDateTime(item.submitted_at) }}</span>
+                <span v-if="item.score_is_set">Nilai: {{ item.score }} / {{ assignment.max_score ?? "—" }}</span>
+              </div>
+              <BaseButton v-if="item.state !== 'pending'" type="button" size="sm" variant="outline" :loading="fileHistoryLoading === item.id" @click="loadSubmissionFiles(item)">Lihat isi dan berkas</BaseButton>
+              <div v-if="submissionFileHistories[item.id]" class="assignment-detail-page__file-history"><article v-for="revision in submissionFileHistories[item.id].revisions" :key="revision.id"><strong>Revisi {{ revision.number }} · {{ formatDateTime(revision.submitted_at) }}</strong><p v-if="revision.content" class="assignment-detail-page__work">{{ revision.content }}</p><p v-if="revision.reason" class="assignment-detail-page__muted">Alasan: {{ revision.reason }}</p><ul v-if="revision.files.length"><li v-for="file in revision.files" :key="file.id"><span>{{ file.name }} · {{ formatBytes(file.size) }} · {{ file.scan_status || "Status pemindaian belum tersedia" }}</span><BaseButton v-if="file.scan_status === 'clean'" size="sm" variant="outline" @click="downloadFile(item.id, revision.id, file)">Unduh</BaseButton><span v-else>Berkas belum siap diunduh</span></li></ul></article></div>
+              <form v-if="['submitted', 'late'].includes(item.state)" class="assignment-detail-page__grade-form" @submit.prevent="saveGrade(item)">
+                <label>Nilai<span v-if="assignment.max_score !== null"> (maks. {{ assignment.max_score }})</span><input v-model="gradeForms[item.id].score" type="number" min="0" :max="assignment.max_score ?? undefined" step="any" required /><small v-if="assignment.max_score === null">Batas nilai akan diperiksa saat disimpan.</small></label>
+                <label>Feedback<textarea v-model="gradeForms[item.id].feedback" rows="2" /></label>
+                <BaseButton type="submit" size="sm" :loading="gradingId === item.id">Simpan penilaian</BaseButton>
+              </form>
+              <div v-else-if="item.state === 'graded'" class="assignment-detail-page__grade-result"><strong>{{ item.score_is_set ? `Nilai: ${item.score} / ${assignment.max_score ?? "—"}` : "Nilai belum diisi" }}</strong><p>{{ item.teacher_feedback || "Tidak ada feedback." }}</p></div>
+            </article>
+          </div>
+          <BaseEmptyState v-else-if="submissionsTotal !== null" title="Tidak ada submission pada status ini" description="Pilih status lain untuk melihat submission yang tersedia." />
+        </BaseCard>
+
+        <BaseCard v-else-if="['published', 'closed'].includes(assignment.state)">
+          <template #header><div><h2>Pengumpulan Saya</h2><p class="assignment-detail-page__muted">Status, nilai, dan feedback untuk tugas ini.</p></div></template>
+          <BaseAlert v-if="submissionError" variant="danger" title="Status submission belum tersedia"><div class="assignment-detail-page__actions"><span>{{ submissionError }}</span><BaseButton variant="outline" size="sm" @click="loadAssignment">Coba lagi</BaseButton></div></BaseAlert>
+          <BaseSkeleton v-else-if="!submission" variant="rounded" height="70px" />
+          <template v-else>
+            <dl class="assignment-detail-page__metadata"><div><dt>Status</dt><dd>{{ submissionStateLabels[submission.state] || "Status tidak tersedia" }}</dd></div><div><dt>Terkirim</dt><dd>{{ formatDateTime(submission.submitted_at) }}</dd></div><div><dt>Nilai</dt><dd>{{ submission.score_is_set ? `${submission.score} / ${assignment.max_score ?? "—"}` : "Belum dinilai" }}</dd></div><div><dt>Feedback</dt><dd>{{ submission.teacher_feedback || "Belum ada feedback" }}</dd></div><div v-if="Number.isSafeInteger(submission.revision_number)"><dt>Revisi tercatat</dt><dd>{{ submission.revision_number }}</dd></div></dl>
+            <BaseAlert variant="info" title="Berkas privat">Berkas hanya dapat diunduh setelah status pemindaian menunjukkan clean. Batas jumlah dan ukuran mengikuti konfigurasi server.</BaseAlert>
+            <div v-if="myFileHistory?.revisions?.length" class="assignment-detail-page__file-history"><article v-for="revision in myFileHistory.revisions" :key="revision.id"><strong>Revisi {{ revision.number }} · {{ formatDateTime(revision.submitted_at) }}</strong><p v-if="revision.content" class="assignment-detail-page__work">{{ revision.content }}</p><p v-if="revision.reason" class="assignment-detail-page__muted">Alasan: {{ revision.reason }}</p><ul v-if="revision.files.length"><li v-for="file in revision.files" :key="file.id"><span>{{ file.name }} · {{ formatBytes(file.size) }} · {{ file.scan_status || "Status pemindaian belum tersedia" }}</span><BaseButton v-if="file.scan_status === 'clean'" size="sm" variant="outline" @click="downloadFile(submission.id, revision.id, file)">Unduh</BaseButton><span v-else>Berkas belum siap diunduh</span></li></ul></article></div>
+            <form v-if="submission.state !== 'graded'" class="assignment-detail-page__form" @submit.prevent="sendSubmission">
+              <label>Keterangan pengumpulan<textarea v-model="answer" rows="7" maxlength="20000" /></label>
+              <label>Berkas pengumpulan<input ref="fileInput" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/jpeg,image/png" @change="pickSubmissionFiles" /></label>
+              <ul v-if="selectedFiles.length" class="assignment-detail-page__selected-files"><li v-for="file in selectedFiles" :key="`${file.name}-${file.size}-${file.lastModified}`">{{ file.name }} · {{ formatBytes(file.size) }}</li></ul>
+              <BaseButton v-if="selectedFiles.length" type="button" variant="ghost" size="sm" @click="clearSubmissionFiles">Batalkan pilihan berkas</BaseButton>
+              <label v-if="['submitted', 'late'].includes(submission.state)">Alasan revisi<textarea v-model="revisionReason" rows="3" required /></label>
+              <BaseButton type="submit" :loading="submitting" :disabled="submitting || (!answer.trim() && !selectedFiles.length)">{{ submission.state === "pending" ? "Kirim pengumpulan" : "Kirim revisi" }}</BaseButton>
+            </form>
+            <BaseAlert v-else variant="info" title="Tugas sudah dinilai">Pengumpulan tidak dapat diubah lagi. Hubungi guru jika hasilnya perlu ditinjau.</BaseAlert>
+          </template>
+        </BaseCard>
+      </template>
+    </section>
+  </DashboardLayout>
+</template>
+
+<style scoped>
+.assignment-detail-page{display:flex;flex-direction:column;gap:20px;min-width:0}.assignment-detail-page__back a{color:#315fe8;font-size:12px;font-weight:700;text-decoration:none}.assignment-detail-page header h1{margin:8px 0 6px;color:#1b2c50;font:800 24px 'Plus Jakarta Sans',sans-serif}.assignment-detail-page header p,.assignment-detail-page__muted{margin:0;color:#697b9a;font-size:13px;line-height:1.6}.assignment-detail-page__eyebrow{color:#3157d5;font-size:11px;font-weight:800;letter-spacing:.12em}.assignment-detail-page__loading{display:grid;gap:12px}.assignment-detail-page__title,.assignment-detail-page__actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.assignment-detail-page__title h2{margin:0;color:#1e2d4a;font:700 17px 'Plus Jakarta Sans',sans-serif;overflow-wrap:anywhere}.assignment-detail-page__state{padding:5px 9px;border-radius:999px;background:#f2f4f7;color:#475467;font-size:10px;font-weight:700}.assignment-detail-page__state--published{background:#eff8ff;color:#175cd3}.assignment-detail-page__state--closed{background:#fef3f2;color:#b42318}.assignment-detail-page__metadata{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}.assignment-detail-page__metadata div{padding:13px;border:1px solid #e9edf4;border-radius:10px}.assignment-detail-page__metadata dt{color:#718096;font-size:11px}.assignment-detail-page__metadata dd{margin:6px 0 0;color:#344054;font-size:12px;font-weight:700;overflow-wrap:anywhere}.assignment-detail-page__form,.assignment-detail-page__grade-form{display:grid;gap:12px;margin-top:16px}.assignment-detail-page__form label,.assignment-detail-page__grade-form label{display:grid;gap:6px;color:#475467;font-size:12px;font-weight:700}.assignment-detail-page__form input,.assignment-detail-page__form textarea,.assignment-detail-page__grade-form input,.assignment-detail-page__grade-form textarea,.assignment-detail-page__filter select{width:100%;padding:9px;border:1px solid #d0d5dd;border-radius:7px;color:#344054;font:inherit}.assignment-detail-page__submission-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%}.assignment-detail-page__filter{display:grid;gap:5px;color:#475467;font-size:11px;font-weight:700}.assignment-detail-page__filter select{min-width:190px}.assignment-detail-page__submission-list{display:grid;gap:12px}.assignment-detail-page__submission{display:grid;gap:12px;padding:14px;border:1px solid #e9edf4;border-radius:9px;color:#344054;font-size:12px}.assignment-detail-page__submission-summary{display:grid;gap:5px}.assignment-detail-page__submission-summary span{color:#697b9a;font-size:11px}.assignment-detail-page__work{margin:0;padding:12px;border-radius:7px;background:#f8fafc;color:#344054;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.assignment-detail-page__grade-result p{white-space:pre-wrap}@media(max-width:560px){.assignment-detail-page__metadata{grid-template-columns:1fr}.assignment-detail-page__submission-heading{align-items:flex-start;flex-direction:column}.assignment-detail-page__filter,.assignment-detail-page__filter select{width:100%}}
+</style>
