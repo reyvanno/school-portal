@@ -7,6 +7,7 @@ import BaseCard from "@/components/common/BaseCard.vue";
 import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
+import { userFacingError } from "@/utils/user-facing-error";
 import { getAllHomeroomAssignments, getAllHomeroomSemesters, getAllHomeroomStudents, getHomeroomAttendanceRecap } from "../services/homeroom.service";
 
 const assignments = ref([]); const semesters = ref([]); const names = ref(new Map()); const rows = ref([]); const period = ref(null);
@@ -26,7 +27,7 @@ async function loadOptions() {
     if (!assignments.value.some((item) => String(item.id) === selectedAssignment.value)) selectedAssignment.value = assignments.value[0] ? String(assignments.value[0].id) : "";
     const initialSem = semesters.value.find((item) => Number(item.academic_year_id) === Number(selectedAssignmentRecord.value?.academic_year_id));
     if (!semesterOptions.value.some((item) => String(item.id) === selectedSemester.value)) selectedSemester.value = initialSem ? String(initialSem.id) : "";
-  } catch (cause) { if (request !== optionsRequestId) return; console.error("Gagal memuat pilihan absensi kelas:", cause); error.value = cause.response?.data?.error?.message || "Pilihan kelas atau semester belum dapat dimuat."; }
+  } catch (cause) { if (request !== optionsRequestId) return; console.error("Gagal memuat pilihan absensi kelas:", cause); error.value = userFacingError(cause, "Pilihan kelas atau semester belum dapat dimuat."); }
   finally { if (request === optionsRequestId) loadingOptions.value = false; }
 }
 async function loadRecap() {
@@ -48,7 +49,7 @@ async function loadRecap() {
     }
     names.value = new Map(studentResult.data.map((student) => [Number(student.id), student.name]));
     period.value = recap; rows.value = recap.students;
-  } catch (cause) { if (request !== requestId) return; console.error("Gagal memuat rekap absensi kelas:", cause); error.value = cause.response?.data?.error?.message || "Rekap absensi belum dapat dimuat untuk kelas dan semester ini."; }
+  } catch (cause) { if (request !== requestId) return; console.error("Gagal memuat rekap absensi kelas:", cause); error.value = userFacingError(cause, "Rekap absensi belum dapat dimuat untuk kelas dan semester ini."); }
   finally { if (request === requestId) loading.value = false; }
 }
 watch([selectedAssignment, selectedSemester], loadRecap);

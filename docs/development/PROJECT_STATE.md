@@ -1,5 +1,14 @@
 # Project State
 
+## Latest task update — Student/teacher data-flow refinement (2026-12-12)
+
+- Preserved the existing local work. Added profile navigation at the sidebar bottom and a topbar profile/logout menu using the existing `/profile` route and logout event. Profile display now includes only additional Student fields proven by the DTO (gender and academic status); image and extended biodata are absent from the current profile schemas.
+- Fixed a student attendance rendering chain that hid records whenever the session-detail notice appeared. Rows now render returned status/reason. The student contract still omits date and session relations.
+- Assignment descriptions are converted to safe plain text. Submission file validation uses the ten extensions in the checked-in integration handoff and documented standard limits. Student task list reads the own-submission operation per displayed assignment; failed lookups remain “status belum tersedia,” not an inferred unsubmitted state.
+- Teacher attendance overview now displays server-filtered `open` and `submitted` attendance-recording totals, explicitly distinct from lesson completion. Standalone report-card routes are student-only; homeroom routes remain unchanged.
+- Backend gaps documented in `docs/handoff/BACKEND_REQUIREMENTS.md`: self-profile fields/photo, whole-year schedule, session-expanded student attendance, assignment author/task attachments/constraints, teaching completion/slot filtering, grade attribution/regrade.
+- Build PASS (183 modules); `git diff --check` PASS. No npm test script. API runtime, upload, browser and UAT NOT_TESTED; V2 status remains subject to staging deployment confirmation.
+
 ## Latest task update — toast, navigation and login overhaul (2026-12-11)
 
 - Created local branch `feature/ui-overhaul` from the previous branch HEAD because the requested branch did not exist locally or remotely. Existing eight unstaged changes were carried forward unchanged; all work remains unstaged.

@@ -50,7 +50,7 @@ async function loadSession() {
   } catch (error) {
     if (current !== requestId) return;
     session.value = null;
-    errorMessage.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Detail sesi kehadiran gagal dimuat.";
+    errorMessage.value = userFacingError(error, "Detail sesi kehadiran gagal dimuat.");
   } finally { if (current === requestId) loading.value = false; }
 }
 
@@ -67,7 +67,7 @@ async function saveAttendance() {
     toast.success("Catatan kehadiran berhasil disimpan.");
   } catch (error) {
     mutationError.value = "";
-    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Perubahan kehadiran gagal disimpan.");
+    toast.error(userFacingError(error, "Perubahan kehadiran gagal disimpan."));
   } finally { saving.value = false; }
 }
 
@@ -81,7 +81,7 @@ async function submitSession() {
     editableRecords.value = refreshed.roster.map((entry) => ({ student_id: entry.student_id, student_name: entry.student_name, record_id: entry.record_id, status: entry.status, reason: entry.reason || "" }));
     toast.success("Sesi kehadiran berhasil diserahkan.");
   } catch (error) {
-    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Sesi kehadiran gagal diserahkan.");
+    toast.error(userFacingError(error, "Sesi kehadiran gagal diserahkan."));
   } finally { submitting.value = false; }
 }
 

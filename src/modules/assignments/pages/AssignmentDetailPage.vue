@@ -10,6 +10,7 @@ import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { useToastStore } from "@/stores/toast.store";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
+import { userFacingError } from "@/utils/user-facing-error";
 import {
   getAssignmentSubmissions,
   getLearningAssignment,
@@ -24,6 +25,9 @@ import {
   publishLearningAssignment,
   reviseMySubmission,
   submitMyWork,
+  supportedSubmissionExtensions,
+  isSupportedSubmissionFile,
+  submissionFileLimits,
   updateLearningAssignment,
 } from "../services/assignments.service";
 
@@ -32,6 +36,10 @@ const auth = useAuthStore();
 const toast = useToastStore();
 const { classLabel, subjectLabel, semesterLabel } = useAcademicLabels({ include: ["semesters", "subjects", "classes"] });
 const isTeacher = computed(() => auth.hasRole("subject_teacher"));
+const canMonitorSubmissions = computed(() => isTeacher.value || auth.hasRole("academic_admin") || auth.hasRole("system_admin"));
+const wordCount = computed(() => answer.value.trim() ? answer.value.trim().split(/\s+/).filter(Boolean).length : 0);
+const allowedFileAccept = computed(() => supportedSubmissionExtensions.map((extension) => `.${extension}`).join(","));
+const readableAssignmentDescription = computed(() => htmlToPlainText(assignment.value?.description || ""));
 const assignment = ref(null);
 const submission = ref(null);
 const submissions = ref([]);
@@ -58,7 +66,16 @@ const submitting = ref(false);
 const gradingId = ref(null);
 let requestId = 0;
 
+function htmlToPlainText(value) {
+  if (typeof value !== "string") return "";
+  const withBreaks = value.replace(/<\s*br\s*\/?\s*>/gi, "\n").replace(/<\/\s*(p|div|li|h[1-6]|section|article)\s*>/gi, "\n");
+  const parsed = new DOMParser().parseFromString(withBreaks, "text/html");
+  parsed.body.querySelectorAll("script,style,iframe,object,svg").forEach((element) => element.remove());
+  return (parsed.body.textContent || "").replace(/[\t ]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 const stateLabels = { draft: "Draft", published: "Dipublikasikan", closed: "Ditutup" };
+const assignmentTypeLabels = { homework: "Pekerjaan rumah", quiz: "Kuis", project: "Proyek", practicum: "Praktik" };
 const submissionStateLabels = {
   pending: "Belum dikumpulkan",
   submitted: "Menunggu penilaian",
@@ -75,7 +92,7 @@ const filteredSubmissions = computed(() => submissions.value.filter((item) => {
 function formatDateTime(value) {
   if (!value) return "Belum ditentukan";
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Tanggal tidak valid";
+  if (Number.isNaN(date.getTime())) return "Tanggal belum tersedia";
   return new Intl.DateTimeFormat("id-ID", {
     dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta",
   }).format(date);
@@ -104,10 +121,10 @@ async function loadAssignment() {
     editForm.value = { title: result.title, due_at: toLocalInput(result.due_at), description: result.description || "", component_id: result.component_id ?? "", assignment_type: result.assignment_type || "", max_score: result.max_score ?? "" };
     if (isTeacher.value && result.state === "draft") {
       try { assessmentComponents.value = (await getAssessmentComponents(result.subject_id)).data.filter((item) => item.active); componentError.value = ""; }
-      catch (cause) { console.error("Katalog komponen penilaian gagal dimuat:", cause); componentError.value = cause.response?.data?.error?.message || "Katalog komponen belum tersedia."; }
+      catch (cause) { console.error("Katalog komponen penilaian gagal dimuat:", cause); componentError.value = userFacingError(cause, "Komponen penilaian belum dapat dimuat."); }
     }
 
-    if (isTeacher.value) {
+    if (canMonitorSubmissions.value) {
       try {
         const resultPage = await getAssignmentSubmissions(result.id);
         if (currentRequest !== requestId) return;
@@ -119,7 +136,7 @@ async function loadAssignment() {
         }]));
       } catch (error) {
         if (currentRequest !== requestId) return;
-        submissionError.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Daftar submission gagal dimuat.";
+        submissionError.value = userFacingError(error, "Daftar pengumpulan belum dapat dimuat.");
       }
     } else if (["published", "closed"].includes(result.state)) {
       try {
@@ -131,13 +148,13 @@ async function loadAssignment() {
         }
       } catch (error) {
         if (currentRequest !== requestId) return;
-        submissionError.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Status submission belum dapat dimuat.";
+        submissionError.value = userFacingError(error, "Status pengumpulan belum dapat dimuat.");
       }
     }
   } catch (error) {
     if (currentRequest !== requestId) return;
     assignment.value = null;
-    errorMessage.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Detail tugas gagal dimuat.";
+    errorMessage.value = userFacingError(error, "Detail tugas belum dapat dimuat.");
   } finally {
     if (currentRequest === requestId) loading.value = false;
   }
@@ -159,7 +176,7 @@ async function saveDraft() {
     toast.success("Draft tugas berhasil diperbarui.");
   } catch (error) {
     actionError.value = "";
-    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Draft tugas gagal diperbarui.");
+    toast.error(userFacingError(error, "Perubahan tugas belum berhasil disimpan."));
   } finally { saving.value = false; }
 }
 
@@ -171,7 +188,7 @@ async function publishDraft() {
     await loadAssignment();
   } catch (error) {
     actionError.value = "";
-    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Tugas gagal dipublikasikan.");
+    toast.error(userFacingError(error, "Tugas belum berhasil dipublikasikan."));
   } finally { publishing.value = false; }
 }
 
@@ -182,6 +199,7 @@ async function sendSubmission() {
     actionError.value = "Tuliskan alasan revisi terlebih dahulu.";
     return;
   }
+  if (!window.confirm(isRevision ? "Kirim revisi tugas ini?" : "Kirim pengumpulan tugas ini?")) return;
   actionError.value = ""; submitting.value = true;
   try {
     if (selectedFiles.value.length) {
@@ -214,16 +232,34 @@ async function sendSubmission() {
     if (isRevision) revisionReason.value = "";
     myFileHistory.value = await getMySubmissionFiles(assignment.value.id);
     answer.value = myFileHistory.value.revisions.at(-1)?.content || answer.value;
-    toast.success(`Pengumpulan diterima. Status: ${submission.value.state}.`);
+    toast.success(`Pengumpulan berhasil. Status: ${submissionStateLabels[submission.value.state] || "terkirim"}.`);
   } catch (error) {
     actionError.value = "";
-    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Jawaban gagal dikirim.");
+    toast.error(userFacingError(error, "Pengumpulan tugas belum berhasil. Silakan coba kembali."));
   } finally { submitting.value = false; }
 }
 
 function pickSubmissionFiles(event) {
   const files = [...(event.target.files || [])];
-  selectedFiles.value = files;
+  const invalid = files.find((file) => !isSupportedSubmissionFile(file));
+  if (invalid) {
+    actionError.value = "Pilih berkas PDF, Word, Excel, PowerPoint, JPG, JPEG, atau PNG yang didukung.";
+    event.target.value = "";
+    return;
+  }
+  const mergedFiles = [...selectedFiles.value, ...files];
+  if (mergedFiles.length > submissionFileLimits.maxFiles || mergedFiles.some((file) => file.size > submissionFileLimits.maxFileBytes) || mergedFiles.reduce((total, file) => total + file.size, 0) > submissionFileLimits.maxTotalBytes) {
+    actionError.value = "Maksimal 5 berkas, 10 MiB per berkas, dan 25 MiB seluruhnya.";
+    event.target.value = "";
+    return;
+  }
+  actionError.value = "";
+  selectedFiles.value = mergedFiles;
+}
+
+function removeSubmissionFile(fileToRemove) {
+  selectedFiles.value = selectedFiles.value.filter((file) => file !== fileToRemove);
+  if (fileInput.value) fileInput.value.value = "";
 }
 
 function clearSubmissionFiles() {
@@ -242,7 +278,7 @@ async function loadSubmissionFiles(item) {
   if (fileHistoryLoading.value === item.id) return;
   fileHistoryLoading.value = item.id;
   try { submissionFileHistories.value = { ...submissionFileHistories.value, [item.id]: await getSubmissionFiles(item.id) }; }
-  catch (cause) { toast.error(cause.response?.data?.error?.message || cause.message || "Berkas submission belum dapat dimuat."); }
+  catch (cause) { toast.error(userFacingError(cause, "Berkas pengumpulan belum dapat dimuat.")); }
   finally { fileHistoryLoading.value = null; }
 }
 
@@ -252,7 +288,7 @@ async function downloadFile(submissionId, revisionId, file) {
     const href = URL.createObjectURL(response.data);
     const anchor = document.createElement("a"); anchor.href = href; anchor.download = file.name; anchor.click();
     URL.revokeObjectURL(href);
-  } catch (cause) { toast.error(cause.response?.data?.error?.message || cause.message || "Berkas belum dapat diunduh."); }
+  } catch (cause) { toast.error(userFacingError(cause, "Berkas belum dapat dibuka.")); }
 }
 
 async function deleteDraft() {
@@ -260,7 +296,7 @@ async function deleteDraft() {
   if (!window.confirm("Hapus draft tugas ini? Draft yang sudah dihapus tidak dapat dipulihkan.")) return;
   saving.value = true;
   try { await deleteLearningAssignment(assignment.value.id); toast.success("Draft tugas berhasil dihapus."); await loadAssignment(); }
-  catch (cause) { toast.error(cause.response?.data?.error?.message || cause.message || "Draft tugas gagal dihapus."); }
+  catch (cause) { toast.error(userFacingError(cause, "Draft tugas belum berhasil dihapus.")); }
   finally { saving.value = false; }
 }
 
@@ -290,7 +326,7 @@ async function saveGrade(item) {
     toast.success("Nilai dan feedback berhasil disimpan.");
   } catch (error) {
     actionError.value = "";
-    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Penilaian gagal disimpan.");
+    toast.error(userFacingError(error, "Penilaian belum berhasil disimpan."));
   } finally { gradingId.value = null; }
 }
 
@@ -302,7 +338,7 @@ onBeforeUnmount(() => { requestId += 1; });
   <DashboardLayout>
     <section class="assignment-detail-page">
       <div class="assignment-detail-page__back"><RouterLink :to="{ name: 'assignments' }">← Kembali ke daftar tugas</RouterLink></div>
-      <header><span class="assignment-detail-page__eyebrow">AKADEMIK</span><h1>Detail Tugas</h1><p>Informasi dan status tugasmu.</p></header>
+      <header><span class="assignment-detail-page__eyebrow">AKADEMIK</span><h1>Detail Tugas</h1><p>{{ canMonitorSubmissions ? "Informasi tugas dan pengumpulan siswa." : "Informasi dan status tugasmu." }}</p></header>
 
       <BaseAlert v-if="errorMessage" variant="danger" title="Detail tugas gagal dimuat"><div class="assignment-detail-page__actions"><span>{{ errorMessage }}</span><BaseButton variant="outline" size="sm" @click="loadAssignment">Coba lagi</BaseButton></div></BaseAlert>
       <div v-else-if="loading" class="assignment-detail-page__loading" aria-label="Memuat detail tugas"><BaseSkeleton variant="rounded" height="170px" :count="2" /></div>
@@ -311,15 +347,16 @@ onBeforeUnmount(() => { requestId += 1; });
         <BaseCard>
           <template #header><div class="assignment-detail-page__title"><h2>{{ assignment.title }}</h2><span class="assignment-detail-page__state" :class="`assignment-detail-page__state--${assignment.state}`">{{ stateLabels[assignment.state] }}</span></div></template>
           <dl class="assignment-detail-page__metadata">
+          <div><dt>Guru</dt><dd>{{ assignment.teacher_name || "Informasi guru belum tersedia" }}</dd></div>
             <div><dt>Kelas</dt><dd>{{ assignment.class_name || classLabel(assignment.class_id) }}</dd></div>
             <div><dt>Mata pelajaran</dt><dd>{{ assignment.subject_name || subjectLabel(assignment.subject_id) }}</dd></div>
             <div><dt>Semester</dt><dd>{{ assignment.semester_id === false ? "Sepanjang tahun" : semesterLabel(assignment.semester_id) }}</dd></div>
-            <div><dt>Dipublikasikan</dt><dd>{{ formatDateTime(assignment.published_at) }}</dd></div>
+            <div v-if="assignment.published_at"><dt>Diberikan pada</dt><dd>{{ formatDateTime(assignment.published_at) }}</dd></div>
             <div><dt>Tenggat</dt><dd>{{ formatDateTime(assignment.due_at) }}</dd></div>
-            <div><dt>Jenis</dt><dd>{{ assignment.assignment_type || "—" }}</dd></div>
+            <div v-if="assignment.assignment_type"><dt>Jenis</dt><dd>{{ assignmentTypeLabels[assignment.assignment_type] || "Tugas pembelajaran" }}</dd></div>
             <div><dt>Nilai maksimum</dt><dd>{{ assignment.max_score ?? "—" }}</dd></div>
           </dl>
-          <div v-if="assignment.description" class="assignment-detail-page__work">{{ assignment.description }}</div>
+          <div v-if="readableAssignmentDescription" class="assignment-detail-page__work">{{ readableAssignmentDescription }}</div>
           <BaseAlert v-else variant="info" title="Tidak ada instruksi tambahan">Guru belum menambahkan instruksi pada tugas ini.</BaseAlert>
           <form v-if="isTeacher && assignment.state === 'draft' && editing" class="assignment-detail-page__form" @submit.prevent="saveDraft">
             <label>Judul tugas<input v-model="editForm.title" required /></label>
@@ -338,12 +375,12 @@ onBeforeUnmount(() => { requestId += 1; });
           </div>
         </BaseCard>
 
-        <BaseCard v-if="isTeacher">
+        <BaseCard v-if="canMonitorSubmissions">
           <template #header>
             <div class="assignment-detail-page__submission-heading">
-              <div><h2>Submission siswa</h2><p class="assignment-detail-page__muted">{{ submissionsTotal ?? "—" }} submission</p></div>
+              <div><h2>Pengumpulan siswa</h2><p class="assignment-detail-page__muted">{{ submissionsTotal ?? "—" }} pengumpulan</p></div>
               <label v-if="submissionsTotal" class="assignment-detail-page__filter">Status
-                <select v-model="submissionStatusFilter" aria-label="Filter status submission">
+                <select v-model="submissionStatusFilter" aria-label="Filter status pengumpulan">
                   <option value="all">Semua status</option>
                   <option value="awaiting_grade">Menunggu penilaian</option>
                   <option value="graded">Sudah dinilai</option>
@@ -352,7 +389,7 @@ onBeforeUnmount(() => { requestId += 1; });
               </label>
             </div>
           </template>
-          <BaseAlert v-if="submissionError" variant="danger" title="Daftar submission gagal dimuat"><div class="assignment-detail-page__actions"><span>{{ submissionError }}</span><BaseButton variant="outline" size="sm" @click="loadAssignment">Coba lagi</BaseButton></div></BaseAlert>
+          <BaseAlert v-if="submissionError" variant="danger" title="Daftar pengumpulan belum dapat dimuat"><div class="assignment-detail-page__actions"><span>{{ submissionError }}</span><BaseButton variant="outline" size="sm" @click="loadAssignment">Coba lagi</BaseButton></div></BaseAlert>
           <BaseEmptyState v-else-if="submissionsTotal === 0" title="Belum ada pengumpulan" description="Belum ada siswa yang mengumpulkan tugas ini." />
           <div v-else-if="filteredSubmissions.length" class="assignment-detail-page__submission-list">
             <article v-for="item in filteredSubmissions" :key="item.id" class="assignment-detail-page__submission">
@@ -362,8 +399,8 @@ onBeforeUnmount(() => { requestId += 1; });
                 <span v-if="item.score_is_set">Nilai: {{ item.score }} / {{ assignment.max_score ?? "—" }}</span>
               </div>
               <BaseButton v-if="item.state !== 'pending'" type="button" size="sm" variant="outline" :loading="fileHistoryLoading === item.id" @click="loadSubmissionFiles(item)">Lihat isi dan berkas</BaseButton>
-              <div v-if="submissionFileHistories[item.id]" class="assignment-detail-page__file-history"><article v-for="revision in submissionFileHistories[item.id].revisions" :key="revision.id"><strong>Revisi {{ revision.number }} · {{ formatDateTime(revision.submitted_at) }}</strong><p v-if="revision.content" class="assignment-detail-page__work">{{ revision.content }}</p><p v-if="revision.reason" class="assignment-detail-page__muted">Alasan: {{ revision.reason }}</p><ul v-if="revision.files.length"><li v-for="file in revision.files" :key="file.id"><span>{{ file.name }} · {{ formatBytes(file.size) }} · {{ file.scan_status || "Status pemindaian belum tersedia" }}</span><BaseButton v-if="file.scan_status === 'clean'" size="sm" variant="outline" @click="downloadFile(item.id, revision.id, file)">Unduh</BaseButton><span v-else>Berkas belum siap diunduh</span></li></ul></article></div>
-              <form v-if="['submitted', 'late'].includes(item.state)" class="assignment-detail-page__grade-form" @submit.prevent="saveGrade(item)">
+              <div v-if="submissionFileHistories[item.id]" class="assignment-detail-page__file-history"><article v-for="revision in submissionFileHistories[item.id].revisions" :key="revision.id"><strong>Revisi {{ revision.number }} · {{ formatDateTime(revision.submitted_at) }}</strong><p v-if="revision.content" class="assignment-detail-page__work">{{ revision.content }}</p><p v-if="revision.reason" class="assignment-detail-page__muted">Alasan: {{ revision.reason }}</p><ul v-if="revision.files.length"><li v-for="file in revision.files" :key="file.id"><span>{{ file.name }} · {{ formatBytes(file.size) }} · {{ file.scan_status === 'clean' ? "Aman dibuka" : "Sedang diperiksa" }}</span><BaseButton v-if="file.scan_status === 'clean'" size="sm" variant="outline" @click="downloadFile(item.id, revision.id, file)">Unduh</BaseButton><span v-else>Berkas belum siap dibuka</span></li></ul></article></div>
+              <form v-if="isTeacher && ['submitted', 'late'].includes(item.state)" class="assignment-detail-page__grade-form" @submit.prevent="saveGrade(item)">
                 <label>Nilai<span v-if="assignment.max_score !== null"> (maks. {{ assignment.max_score }})</span><input v-model="gradeForms[item.id].score" type="number" min="0" :max="assignment.max_score ?? undefined" step="any" required /><small v-if="assignment.max_score === null">Batas nilai akan diperiksa saat disimpan.</small></label>
                 <label>Feedback<textarea v-model="gradeForms[item.id].feedback" rows="2" /></label>
                 <BaseButton type="submit" size="sm" :loading="gradingId === item.id">Simpan penilaian</BaseButton>
@@ -371,22 +408,23 @@ onBeforeUnmount(() => { requestId += 1; });
               <div v-else-if="item.state === 'graded'" class="assignment-detail-page__grade-result"><strong>{{ item.score_is_set ? `Nilai: ${item.score} / ${assignment.max_score ?? "—"}` : "Nilai belum diisi" }}</strong><p>{{ item.teacher_feedback || "Tidak ada feedback." }}</p></div>
             </article>
           </div>
-          <BaseEmptyState v-else-if="submissionsTotal !== null" title="Tidak ada submission pada status ini" description="Pilih status lain untuk melihat submission yang tersedia." />
+          <BaseEmptyState v-else-if="submissionsTotal !== null" title="Tidak ada pengumpulan pada status ini" description="Pilih status lain untuk melihat pengumpulan yang tersedia." />
         </BaseCard>
 
         <BaseCard v-else-if="['published', 'closed'].includes(assignment.state)">
           <template #header><div><h2>Pengumpulan Saya</h2><p class="assignment-detail-page__muted">Status, nilai, dan feedback untuk tugas ini.</p></div></template>
-          <BaseAlert v-if="submissionError" variant="danger" title="Status submission belum tersedia"><div class="assignment-detail-page__actions"><span>{{ submissionError }}</span><BaseButton variant="outline" size="sm" @click="loadAssignment">Coba lagi</BaseButton></div></BaseAlert>
+          <BaseAlert v-if="submissionError" variant="danger" title="Status pengumpulan belum tersedia"><div class="assignment-detail-page__actions"><span>{{ submissionError }}</span><BaseButton variant="outline" size="sm" @click="loadAssignment">Coba lagi</BaseButton></div></BaseAlert>
           <BaseSkeleton v-else-if="!submission" variant="rounded" height="70px" />
           <template v-else>
-            <dl class="assignment-detail-page__metadata"><div><dt>Status</dt><dd>{{ submissionStateLabels[submission.state] || "Status tidak tersedia" }}</dd></div><div><dt>Terkirim</dt><dd>{{ formatDateTime(submission.submitted_at) }}</dd></div><div><dt>Nilai</dt><dd>{{ submission.score_is_set ? `${submission.score} / ${assignment.max_score ?? "—"}` : "Belum dinilai" }}</dd></div><div><dt>Feedback</dt><dd>{{ submission.teacher_feedback || "Belum ada feedback" }}</dd></div><div v-if="Number.isSafeInteger(submission.revision_number)"><dt>Revisi tercatat</dt><dd>{{ submission.revision_number }}</dd></div></dl>
-            <BaseAlert variant="info" title="Berkas privat">Berkas hanya dapat diunduh setelah status pemindaian menunjukkan clean. Batas jumlah dan ukuran mengikuti konfigurasi server.</BaseAlert>
-            <div v-if="myFileHistory?.revisions?.length" class="assignment-detail-page__file-history"><article v-for="revision in myFileHistory.revisions" :key="revision.id"><strong>Revisi {{ revision.number }} · {{ formatDateTime(revision.submitted_at) }}</strong><p v-if="revision.content" class="assignment-detail-page__work">{{ revision.content }}</p><p v-if="revision.reason" class="assignment-detail-page__muted">Alasan: {{ revision.reason }}</p><ul v-if="revision.files.length"><li v-for="file in revision.files" :key="file.id"><span>{{ file.name }} · {{ formatBytes(file.size) }} · {{ file.scan_status || "Status pemindaian belum tersedia" }}</span><BaseButton v-if="file.scan_status === 'clean'" size="sm" variant="outline" @click="downloadFile(submission.id, revision.id, file)">Unduh</BaseButton><span v-else>Berkas belum siap diunduh</span></li></ul></article></div>
+            <dl class="assignment-detail-page__metadata"><div><dt>Status</dt><dd>{{ submissionStateLabels[submission.state] || "Status belum tersedia" }}</dd></div><div><dt>Waktu pengumpulan</dt><dd>{{ formatDateTime(submission.submitted_at) }}</dd></div><div><dt>Nilai</dt><dd>{{ submission.score_is_set ? `${submission.score} / ${assignment.max_score ?? "—"}` : "Belum dinilai" }}</dd></div><div><dt>Feedback guru</dt><dd>{{ submission.teacher_feedback || "Belum ada feedback" }}</dd></div><div v-if="Number.isSafeInteger(submission.revision_number)"><dt>Jumlah revisi</dt><dd>{{ submission.revision_number }}</dd></div></dl>
+            <BaseAlert variant="info" title="Ketentuan berkas">Format yang didukung: PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, JPG/JPEG, dan PNG. Maksimal 5 berkas, 10 MiB per berkas, dan 25 MiB seluruhnya. Berkas hanya dapat dibuka setelah dinyatakan aman.</BaseAlert>
+            <div v-if="myFileHistory?.revisions?.length" class="assignment-detail-page__file-history"><article v-for="revision in myFileHistory.revisions" :key="revision.id"><strong>Revisi {{ revision.number }} · {{ formatDateTime(revision.submitted_at) }}</strong><p v-if="revision.content" class="assignment-detail-page__work">{{ revision.content }}</p><p v-if="revision.reason" class="assignment-detail-page__muted">Alasan: {{ revision.reason }}</p><ul v-if="revision.files.length"><li v-for="file in revision.files" :key="file.id"><span>{{ file.name }} · {{ formatBytes(file.size) }} · {{ file.scan_status === 'clean' ? "Aman dibuka" : "Sedang diperiksa" }}</span><BaseButton v-if="file.scan_status === 'clean'" size="sm" variant="outline" @click="downloadFile(submission.id, revision.id, file)">Unduh</BaseButton><span v-else>Berkas belum siap dibuka</span></li></ul></article></div>
             <form v-if="submission.state !== 'graded'" class="assignment-detail-page__form" @submit.prevent="sendSubmission">
-              <label>Keterangan pengumpulan<textarea v-model="answer" rows="7" maxlength="20000" /></label>
-              <label>Berkas pengumpulan<input ref="fileInput" type="file" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/jpeg,image/png" @change="pickSubmissionFiles" /></label>
-              <ul v-if="selectedFiles.length" class="assignment-detail-page__selected-files"><li v-for="file in selectedFiles" :key="`${file.name}-${file.size}-${file.lastModified}`">{{ file.name }} · {{ formatBytes(file.size) }}</li></ul>
-              <BaseButton v-if="selectedFiles.length" type="button" variant="ghost" size="sm" @click="clearSubmissionFiles">Batalkan pilihan berkas</BaseButton>
+              <label>Keterangan pengumpulan<textarea v-model="answer" rows="7" maxlength="20000" /><small>{{ wordCount }} kata · {{ answer.length }}/20.000 karakter</small></label>
+              <p class="assignment-detail-page__muted">Batas kata dan jumlah berkas belum ditentukan untuk tugas ini. Berkas pengumpulan harus berformat PDF.</p>
+              <label>Berkas pengumpulan<input ref="fileInput" type="file" multiple :accept="allowedFileAccept" @change="pickSubmissionFiles" /></label>
+              <ul v-if="selectedFiles.length" class="assignment-detail-page__selected-files"><li v-for="(file, index) in selectedFiles" :key="`${file.name}-${file.size}-${file.lastModified}-${index}`"><span>{{ file.name }} · {{ formatBytes(file.size) }}</span><BaseButton type="button" size="sm" variant="ghost" @click="removeSubmissionFile(file)">Hapus</BaseButton></li></ul>
+              <BaseButton v-if="selectedFiles.length" type="button" variant="ghost" size="sm" @click="clearSubmissionFiles">Batalkan semua berkas</BaseButton>
               <label v-if="['submitted', 'late'].includes(submission.state)">Alasan revisi<textarea v-model="revisionReason" rows="3" required /></label>
               <BaseButton type="submit" :loading="submitting" :disabled="submitting || (!answer.trim() && !selectedFiles.length)">{{ submission.state === "pending" ? "Kirim pengumpulan" : "Kirim revisi" }}</BaseButton>
             </form>

@@ -241,3 +241,12 @@ Archived source review also found that generic V1 report-card collection/detail 
 
 - Production build PASS: Vite 8.3.1, 178 modules. No npm test script is configured. `git diff --check` PASS with the existing AppSidebar line-ending warning.
 - Branch is `feature/student-teacher`; no staged changes. Existing local work remains. Runtime and browser checks were not attempted because the required process variables were absent; UI viewport checks and UAT are NOT_TESTED.
+
+## 2026-12-12 - Student/teacher API and source audit
+
+- Scope: canonical Academy OpenAPI 2.4.0, profile/schedule/attendance/assignment/grade service-page flows, role routes/navigation and homeroom dashboard inputs.
+- Reviewed operations/schemas: student/teacher detail, personal schedule, student attendance history/recap, attendance sessions, learning assignments/own submission/multipart submission files, gradebooks and manual component PATCH.
+- Findings: annual schedule filter absent; student attendance record omits session context and student is not listed for session detail; profile image/extended biodata absent; assignment DTO omits teacher label/task attachments/links/requirements; attendance recording state does not encode lesson completion; teacher gradebook operation is PATCH-only for existing manual components.
+- Source defect fixed: a mutually exclusive conditional caused attendance rows not to render whenever the missing-session-context alert rendered.
+- Status: source and build checked. No runtime request, upload, browser test or UAT. V2 deployment remains NOT_TESTED/BLOCKED pending environment/version confirmation.
+- Backend follow-up details: docs/handoff/BACKEND_REQUIREMENTS.md.

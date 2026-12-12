@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth.store";
 import { useToastStore } from "@/stores/toast.store";
 import AuthLayout from "@/layouts/AuthLayout.vue";
+import { userFacingError } from "@/utils/user-facing-error";
 
 const accountType = ref("student");
 const identifier = ref("");
@@ -60,10 +61,7 @@ async function handleLogin() {
   } catch (error) {
     errorMessage.value = "Login tidak berhasil. Periksa identitas dan password, lalu coba lagi.";
     toast.error(
-      error.response?.data?.error?.message ||
-      error.response?.data?.message ||
-      error.message ||
-      "Login gagal. Periksa identitas dan password.",
+      userFacingError(error, "Login gagal. Periksa identitas dan password."),
     );
   }
 }

@@ -29,7 +29,7 @@ const roleLabels = {
 };
 
 const visibleRoles = computed(() =>
-  (Array.isArray(user.value.roles) ? user.value.roles : []).map((role) => ({
+  (Array.isArray(user.value.roles) ? user.value.roles : []).filter((role) => roleLabels[role]).map((role) => ({
     key: role,
     label: roleLabels[role] || role,
   })),
@@ -38,7 +38,7 @@ const visibleRoles = computed(() =>
 const accountStatus = computed(() => {
   if (user.value.active === true) return "Aktif";
   if (user.value.active === false) return "Nonaktif";
-  return "Terverifikasi melalui sesi";
+  return "Status akun tersedia";
 });
 
 const accountType = computed(() => {
@@ -48,20 +48,26 @@ const accountType = computed(() => {
   return "Pengguna";
 });
 
+const genderLabels = { male: "Laki-laki", female: "Perempuan" };
+const studentStatusLabels = { active: "Aktif", graduated: "Lulus", transferred: "Pindah", inactive: "Tidak aktif" };
+
 const details = computed(() => {
   const record = profile.value || {};
-  if (isStudent.value) return [
+  let items = [];
+  if (isStudent.value) items = [
     { label: "NIS", value: record.nis },
     { label: "NISN", value: record.nisn },
+    { label: "Jenis kelamin", value: genderLabels[record.gender] },
     { label: "Kelas", value: record.class_name || (record.class_id ? classLabel(record.class_id) : "") },
     { label: "Program keahlian", value: record.department_id ? departmentLabel(record.department_id) : "" },
+    { label: "Status siswa", value: studentStatusLabels[record.status] },
   ];
-  if (isTeacher.value) return [
+  if (isTeacher.value) items = [
     { label: "NIP", value: record.nip },
     { label: "NUPTK", value: record.nuptk },
     { label: "Status kepegawaian", value: record.active === true ? "Aktif" : record.active === false ? "Nonaktif" : "" },
   ];
-  return [];
+  return items.filter((item) => item.value !== null && item.value !== undefined && String(item.value).trim() !== "");
 });
 
 async function loadProfile() {
@@ -75,7 +81,7 @@ async function loadProfile() {
       profile.value = await getTeacherDetail(user.value.teacher_id);
     } else {
       profile.value = null;
-      profileError.value = "Biodata akademik belum tersedia pada profil sesi akun.";
+      profileError.value = "Identitas akademik belum tersedia untuk akun ini.";
       return;
     }
 
@@ -143,22 +149,22 @@ onBeforeUnmount(() => { requestId += 1; });
             </div>
           </div>
           <div class="profile-card__identity-note">
-            Identitas dan informasi akademik diambil dari profil Odoo yang terhubung dengan sesi aktif.
+            Informasi ini sesuai dengan data sekolah yang terhubung dengan akunmu.
           </div>
         </section>
 
         <section class="profile-card profile-card--details">
           <div class="profile-card__section-heading">
             <h2>Informasi akun</h2>
-            <span>Data sesi aktif</span>
+            <span>Informasi akun</span>
           </div>
           <dl class="profile-details">
             <div v-for="item in details" :key="item.label" class="profile-details__item">
               <dt>{{ item.label }}</dt>
-              <dd>{{ item.value || "Informasi belum tersedia" }}</dd>
+              <dd>{{ item.value }}</dd>
             </div>
             <div class="profile-details__item profile-details__item--roles">
-              <dt>Role aktif</dt>
+              <dt>Peran</dt>
               <dd>
                 <span v-for="role in visibleRoles" :key="role.key" class="profile-role">
                   {{ role.label }}
@@ -180,12 +186,10 @@ onBeforeUnmount(() => { requestId += 1; });
         <div>
           <h3>Informasi profil</h3>
           <p>
-            Profil menampilkan biodata yang disediakan API. Informasi seperti alamat,
-            nomor telepon, tanggal lahir, wali kelas, atau foto belum tersedia pada kontrak ini.
+            Data profil dikelola oleh sekolah dan ditampilkan sesuai informasi yang tersedia untuk akunmu.
           </p>
           <p>
-            Perubahan biodata dilakukan melalui administrasi sekolah,
-            bukan dengan mengedit informasi yang ditampilkan di portal ini.
+            Hubungi bagian administrasi sekolah jika ada informasi yang perlu diperbarui.
           </p>
         </div>
       </section>

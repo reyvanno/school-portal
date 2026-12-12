@@ -10,6 +10,7 @@ import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { useAuthStore } from "@/stores/auth.store";
 import { useToastStore } from "@/stores/toast.store";
+import { userFacingError } from "@/utils/user-facing-error";
 import { getGradebook, updateGradebookComponent } from "../services/grades.service";
 
 const route = useRoute();
@@ -27,7 +28,6 @@ const loading = ref(false);
 const errorMessage = ref("");
 let requestId = 0;
 const formatScore = (value) => value === null ? "—" : new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(value);
-const sourceLabels = { submission: "Berasal dari pengumpulan tugas", manual: "Input penilaian manual" };
 function componentScoreIsSet(component) {
   return typeof component.score_is_set === "boolean" ? component.score_is_set : component.score !== null;
 }
@@ -54,7 +54,7 @@ async function fetchDetail() {
   } catch (error) {
     if (current !== requestId) return;
     console.error("Gagal memuat detail gradebook:", error);
-    errorMessage.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Detail gradebook gagal dimuat.";
+    errorMessage.value = userFacingError(error, "Rincian nilai belum dapat dimuat.");
   } finally { if (current === requestId) loading.value = false; }
 }
 
@@ -94,7 +94,7 @@ async function saveComponent(component) {
     toast.success("Komponen penilaian berhasil diperbarui.");
   } catch (error) {
     mutationError.value = "";
-    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Komponen nilai gagal diperbarui.");
+    toast.error(userFacingError(error, "Perubahan nilai belum berhasil disimpan."));
   } finally { savingComponentId.value = null; }
 }
 watch(() => route.params.id, fetchDetail, { immediate: true });
@@ -113,12 +113,12 @@ onBeforeUnmount(() => { requestId += 1; });
         <div class="summary-grid">
           <BaseCard><span class="summary-label">Mata pelajaran</span><strong>{{ gradebook.subject_name || subjectLabel(gradebook.subject_id) }}</strong><small>{{ semesterLabel(gradebook.semester_id) }}<template v-if="gradebook.academic_year_id"> · {{ academicYearLabel(gradebook.academic_year_id) }}</template></small><small v-if="gradebook.student_name">{{ gradebook.student_name }}<template v-if="gradebook.class_name"> · {{ gradebook.class_name }}</template></small></BaseCard>
           <BaseCard><span class="summary-label">Nilai akhir</span><strong>{{ formatScore(gradebook.final_score) }}</strong><small>{{ gradebook.score_is_complete ? "Nilai lengkap" : "Nilai belum lengkap" }}</small></BaseCard>
-          <BaseCard><span class="summary-label">Status gradebook</span><strong class="summary-state">{{ gradebook.state }}</strong><small>Konfigurasi: {{ gradebook.configuration_status }}</small></BaseCard>
+          <BaseCard><span class="summary-label">Status nilai</span><strong class="summary-state">{{ gradebook.state === 'draft' ? 'Dalam proses' : gradebook.state === 'locked' ? 'Dikunci' : gradebook.state === 'approved' ? 'Disetujui' : gradebook.state === 'submitted' ? 'Menunggu pemeriksaan' : 'Informasi belum tersedia' }}</strong><small>{{ gradebook.score_is_complete ? "Seluruh komponen telah terisi" : "Masih ada komponen yang belum lengkap" }}</small></BaseCard>
         </div>
         <BaseCard>
           <template #header><div><h2>Komponen Penilaian</h2><p class="muted">Bobot dan nilai untuk mata pelajaran ini.</p></div></template>
-          <BaseEmptyState v-if="gradebook.components.length === 0" title="Belum ada komponen nilai" description="Belum ada komponen penilaian pada gradebook ini." />
-          <div v-else class="table-wrap"><table><thead><tr><th>Komponen</th><th>Sumber</th><th>Nilai</th><th>Bobot</th><th>Nilai berbobot</th><th v-if="isTeacher && gradebook.state === 'draft'">Pembaruan manual</th></tr></thead><tbody><tr v-for="component in gradebook.components" :key="component.component_id"><td><strong>{{ component.component_name || component.component_code || "Komponen penilaian" }}</strong><small v-if="component.component_code" class="component-code">{{ component.component_code }}</small></td><td>{{ sourceLabels[component.source_type] }}</td><td>{{ formatComponentScore(component) }}</td><td>{{ formatScore(component.weight) }}%</td><td><strong>{{ formatComponentScore({ score: component.weighted_score, score_is_set: component.score_is_set }) }}</strong></td><td v-if="isTeacher && gradebook.state === 'draft'"><form v-if="component.source_type === 'manual'" class="component-edit-form" @submit.prevent="saveComponent(component)"><label>Nilai<input v-model="componentForms[component.component_id].score" type="number" min="0" step="any" required /><small>Nilai maksimum mengikuti kebijakan penilaian aktif dan akan diverifikasi backend.</small></label><label>Alasan<input v-model="componentForms[component.component_id].reason" required /></label><BaseButton type="submit" size="sm" :disabled="savingComponentId !== null || isUnchanged(component)" :loading="savingComponentId === component.component_id">Simpan</BaseButton></form><span v-else>Nilai submission dikelola dari penilaian tugas.</span></td></tr></tbody></table></div>
+          <BaseEmptyState v-if="gradebook.components.length === 0" title="Belum ada komponen nilai" description="Belum ada komponen penilaian untuk mata pelajaran ini." />
+          <div v-else class="table-wrap"><table><thead><tr><th>Komponen</th><th>Nama Guru</th><th>Nilai</th><th>Bobot</th><th>Nilai berbobot</th><th v-if="isTeacher && gradebook.state === 'draft'">Pembaruan manual</th></tr></thead><tbody><tr v-for="component in gradebook.components" :key="component.component_id"><td><strong>{{ component.component_name || component.component_code || "Komponen penilaian" }}</strong><small v-if="component.component_code" class="component-code">{{ component.component_code }}</small></td><td>Informasi guru belum tersedia</td><td>{{ formatComponentScore(component) }}</td><td>{{ formatScore(component.weight) }}%</td><td><strong>{{ formatComponentScore({ score: component.weighted_score, score_is_set: component.score_is_set }) }}</strong></td><td v-if="isTeacher && gradebook.state === 'draft'"><form v-if="component.source_type === 'manual'" class="component-edit-form" @submit.prevent="saveComponent(component)"><label>Nilai<input v-model="componentForms[component.component_id].score" type="number" min="0" step="any" required /><small>Nilai maksimum mengikuti ketentuan penilaian mata pelajaran.</small></label><label>Alasan<input v-model="componentForms[component.component_id].reason" required /></label><BaseButton type="submit" size="sm" :disabled="savingComponentId !== null || isUnchanged(component)" :loading="savingComponentId === component.component_id">Simpan</BaseButton></form><span v-else>Nilai tugas dikelola pada penilaian tugas.</span></td></tr></tbody></table></div>
         </BaseCard>
       </template>
     </section>

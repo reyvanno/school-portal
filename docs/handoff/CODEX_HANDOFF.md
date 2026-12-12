@@ -229,3 +229,11 @@ Final validation for this follow-up: build PASS (181 modules), diff check PASS w
 ### Final validation — 2026-12-11
 
 `npm.cmd run build` PASS (181 modules); static role/route check PASS for all 16 submenu targets; `git diff --check` PASS with line-ending notices only. Browser interaction, responsive UI review, runtime API, and UAT remain NOT_TESTED. Branch remains `feature/ui-overhaul`, with no staged changes.
+## Handoff - Student/teacher data-flow refinements (2026-12-12)
+
+- Branch remains feature/ui-overhaul. Preserve the existing modified and untracked work; no Git staging/history operation was performed.
+- This task updated profile navigation/menu, student profile display fields, assignment display/submission status/file validation, student attendance history rendering, teacher attendance recording-state summaries, and standalone report-card route roles. The existing gradebook routes and homeroom report routes are retained.
+- Contract gaps are documented in docs/handoff/BACKEND_REQUIREMENTS.md: profile photo/extended biodata, year-wide schedule, student session attendance context, assignment author/task attachments/links/constraints, teaching completion/slot filtering, grade attribution/regrade.
+- OpenAPI 2.4.0 includes clone-only/not-staging notes for relevant V2 operations. No staging/API request, upload, browser test or UAT was performed.
+- Build PASS (183 modules); package has no test script; git diff --check PASS with line-ending notices. Runtime and browser remain NOT_TESTED.
+- Before next work, recheck current git status; keep all local changes and src/utils/user-facing-error.js. Request/deploy backend contract changes before attempting blocked workflows.

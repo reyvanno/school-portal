@@ -9,6 +9,7 @@ import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { useAuthStore } from "@/stores/auth.store";
+import { userFacingError } from "@/utils/user-facing-error";
 import { getAllHomeroomAssignments, getHomeroomSchedule, getHomeroomStudents } from "../services/homeroom.service";
 
 const auth = useAuthStore();
@@ -42,7 +43,7 @@ async function loadAssignments() {
   } catch (cause) {
     if (request !== assignmentRequest) return;
     console.error("Gagal memuat penugasan wali kelas:", cause);
-    error.value = cause.response?.data?.error?.message || "Informasi kelas belum dapat dimuat. Coba lagi.";
+    error.value = userFacingError(cause, "Informasi kelas belum dapat dimuat. Coba lagi.");
   } finally { if (request === assignmentRequest) loading.value = false; }
 }
 
@@ -56,7 +57,7 @@ async function loadSchedule() {
   } catch (cause) {
     if (request !== scheduleRequest) return;
     console.error("Gagal memuat jadwal kelas:", cause);
-    scheduleError.value = cause.response?.data?.error?.message || "Jadwal kelas belum dapat dimuat.";
+    scheduleError.value = userFacingError(cause, "Jadwal kelas belum dapat dimuat.");
   } finally { if (request === scheduleRequest) scheduleLoading.value = false; }
 }
 

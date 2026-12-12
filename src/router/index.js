@@ -125,6 +125,9 @@ router.beforeEach(async (to) => {
     }
 
     if (to.meta.guestOnly && authenticated) {
+      if (auth.hasRole("academic_admin") || auth.hasRole("system_admin")) {
+        return { name: "assignments" };
+      }
       return { name: "dashboard" };
     }
   }

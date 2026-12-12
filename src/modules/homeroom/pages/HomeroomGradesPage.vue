@@ -8,6 +8,7 @@ import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BasePagination from "@/components/common/BasePagination.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
+import { userFacingError } from "@/utils/user-facing-error";
 import { getGradebookMonitoring } from "@/modules/grades/services/grades.service";
 import { getAllHomeroomAssignments, getAllHomeroomSemesters } from "../services/homeroom.service";
 
@@ -29,7 +30,7 @@ async function loadOptions() {
     if (!assignments.value.some((item) => String(item.id) === selectedAssignmentId.value)) selectedAssignmentId.value = assignmentRows[0] ? String(assignmentRows[0].id) : "";
     const first = semesterRows.find((item) => Number(item.academic_year_id) === Number(assignment.value?.academic_year_id));
     if (!semesterChoices.value.some((item) => String(item.id) === selectedSemesterId.value)) selectedSemesterId.value = first ? String(first.id) : "";
-  } catch (cause) { if (current !== optionsId) return; console.error("Gagal memuat filter monitoring nilai wali kelas:", cause); error.value = cause.response?.data?.error?.message || "Pilihan kelas dan semester belum dapat dimuat."; }
+  } catch (cause) { if (current !== optionsId) return; console.error("Gagal memuat filter monitoring nilai wali kelas:", cause); error.value = userFacingError(cause, "Pilihan kelas dan semester belum dapat dimuat."); }
   finally { if (current === optionsId) loadingOptions.value = false; }
 }
 
@@ -41,7 +42,7 @@ async function load() {
     const result = await getGradebookMonitoring({ page: page.value, perPage: 20, semester_id: Number(selectedSemesterId.value), class_id: assignment.value.class_id, academic_year_id: assignment.value.academic_year_id });
     if (current !== requestId) return;
     rows.value = result.data; meta.value = result.meta;
-  } catch (cause) { if (current !== requestId) return; console.error("Gagal memuat monitoring gradebook wali kelas:", cause); error.value = cause.response?.data?.error?.message || "Ringkasan nilai belum dapat dimuat."; }
+  } catch (cause) { if (current !== requestId) return; console.error("Gagal memuat monitoring gradebook wali kelas:", cause); error.value = userFacingError(cause, "Ringkasan nilai belum dapat dimuat."); }
   finally { if (current === requestId) loading.value = false; }
 }
 watch([selectedAssignmentId, selectedSemesterId, page], load);

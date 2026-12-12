@@ -1,5 +1,15 @@
 # Known Issues and Integration Gaps
 
+## Addendum — student/teacher gaps (2026-12-12)
+
+- Annual personal schedule cannot be assembled under current scope: V2 `my-schedule` has no academic-year filter; slot collection is admin-only.
+- Student attendance history lacks session date/relations; current UI displays the records/statuses that are present without pretending details exist.
+- Profile DTOs omit photo and extended biodata; no photo update operation exists in the canonical contract.
+- Assignment DTO lacks teacher display name and task support attachments/external links/constraints. Student multipart file support is distinct and runtime-unverified.
+- Attendance `open/submitted` represent record submission, not lesson completion; exact slot filtering is absent.
+- Gradebook has no teacher component create/delete, attribution label, or regrade contract. Teacher PATCH remains limited to existing manual components.
+- OpenAPI 2.4.0 has clone-only/not-staging notes for relevant V2 APIs. No API, upload, browser or UAT test was run in this task.
+
 1. **Teacher attendance detail/mutation runtime - NOT_TESTED.** OpenAPI and archived source define detail and PUT record updates. UI updates only records returned by detail. There is no roster endpoint for empty sessions, so the frontend cannot add missing students safely. Teacher-specific detail and mutation have not been runtime-tested.
 2. **Phase 2 V2 runtime - BLOCKED on staging.** Assignment create/update/publish/detail, submission summary, grading, and gradebook component endpoints are implemented in the archived 30-Nov source and described in active OpenAPI as clone-tested, but unavailable on staging. Frontend integrations are connected; runtime remains NOT_TESTED until deployment and role testing.
 3. **Assignment cancel/archive - NOT_IMPLEMENTED.** No cancel/archive operation exists in the active assignment paths/source. Do not add a control until backend defines the transition.

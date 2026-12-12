@@ -22,7 +22,7 @@ const issuedAt = (value) => {
 async function loadReceipt() {
   loading.value = true; errorMessage.value = "";
   try { const result = await getMyFeeReceipt(route.params.id); if (active) receipt.value = result; }
-  catch (error) { if (active) errorMessage.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Kuitansi gagal dimuat."; }
+  catch (error) { if (active) errorMessage.value = userFacingError(error, "Kuitansi gagal dimuat."); }
   finally { if (active) loading.value = false; }
 }
 loadReceipt();

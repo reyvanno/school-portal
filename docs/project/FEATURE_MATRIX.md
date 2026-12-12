@@ -1,5 +1,19 @@
 # Feature Matrix
 
+## Student/teacher refinement — 2026-12-12
+
+| Feature | Source status | Contract/permission | Runtime/UI |
+|---|---|---|---|
+| Profile display | PARTIAL | V1 student/teacher detail, own/assigned | Build verified; runtime NOT_TESTED. Profile photo and extended biodata absent. |
+| Annual student/teacher schedule | BLOCKED_BACKEND | V2 personal schedule only today/week/semester; schedule-slot list admin-only | NOT_TESTED |
+| Student attendance history | PARTIAL | Student-only history, basic record fields | Rendering bug fixed; session details unavailable. Runtime NOT_TESTED. |
+| Student assignment status | API_CONNECTED | Assignment list + self-submission GET | Per displayed task; failures remain unknown. Runtime NOT_TESTED. |
+| Student multipart submission | API_CONNECTED | Self-scoped multipart, handoff-listed formats | Build only; upload/scanner/config NOT_TESTED. |
+| Teacher task attachments/links | BLOCKED_BACKEND | No task attachment/link fields or operations found | No simulated controls added. |
+| Teacher attendance overview | API_CONNECTED | Session list `open`/`submitted` server filters | Counts recording state only; runtime NOT_TESTED. |
+| Teacher grade component update | API_CONNECTED | GET/detail + PATCH existing manual component | No create/delete/regrade contract; runtime NOT_TESTED. |
+| Report card routes | IMPLEMENTED | Standalone route student-only; homeroom uses its separate scoped routes | Static route source checked; browser NOT_TESTED. |
+
 Statuses distinguish UI, API code, runtime evidence, browser verification, and end-to-end UAT. `RUNTIME_VERIFIED` means documented staging HTTP evidence exists for the indicated request; it does not mean the Vue page was browser-tested.
 
 **Current UAT run:** `NOT_TESTED` for all browser workflows. No browser automation/control tool or authenticated browser session is available in this environment, and private staging credentials are not present in the workspace. Do not promote any row to `UI_VERIFIED` or `UAT_VERIFIED` based on the 30-Nov HTTP evidence.

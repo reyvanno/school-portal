@@ -107,18 +107,20 @@ export async function getMyAttendanceRecap(semesterId) {
 }
 
 /** Sesi absensi dalam assignment guru pada session Odoo aktif. */
-export async function getTeachingAttendanceSessions({ date, page = 1, perPage = 20 } = {}) {
+export async function getTeachingAttendanceSessions({ date, state, page = 1, perPage = 20 } = {}) {
   if (
     !isInteger(page, 1) ||
     !isInteger(perPage, 1) ||
     perPage > 100 ||
-    (date !== undefined && !isDate(date))
+    (date !== undefined && !isDate(date)) ||
+    (state !== undefined && !["open", "submitted"].includes(state))
   ) {
     throw new Error("Parameter daftar sesi kehadiran tidak valid.");
   }
 
   const params = { page, per_page: perPage };
   if (date !== undefined) params.date = date;
+  if (state !== undefined) params.state = state;
 
   const response = await api.get(TEACHING_ATTENDANCE_SESSIONS_ENDPOINT, { params });
   const payload = response.data;

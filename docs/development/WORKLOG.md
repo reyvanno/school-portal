@@ -375,3 +375,12 @@ pm.cmd run provides no test script.
 - Final `git diff --check`: PASS. Git emitted only its existing LF/CRLF conversion notices.
 - Branch: `feature/ui-overhaul`; no staged files. Existing modified and untracked work remains present.
 - Browser interaction and responsive visual verification remain NOT_TESTED; no browser executable or browser automation package is available.
+## 2026-12-12 - Student/teacher data-flow refinements
+
+- Scope: profile/sidebar, schedule, attendance history, assignments/submission, teacher attendance, grades/report routes, and homeroom source review.
+- Modified in this work: src/components/layout/AppSidebar.vue, src/components/layout/AppTopbar.vue, src/config/navigation.js, src/modules/grades/grades.routes.js, src/modules/profile/pages/ProfilePage.vue, src/modules/attendance/services/attendance.service.js, src/modules/attendance/pages/AttendancePage.vue, src/modules/attendance/pages/TeachingAttendancePage.vue, src/modules/assignments/services/assignments.service.js, src/modules/assignments/pages/AssignmentDetailPage.vue, src/modules/assignments/pages/AssignmentsPage.vue.
+- No source file created/deleted. Existing local modifications were retained.
+- Changes: profile menu uses existing route/logout event; render proven student gender/status; fix hidden attendance rows; safely render assignment HTML as text; show actual submission states where GET succeeds; support handoff-listed multipart formats; summarize open/submitted attendance-recording state; keep report-card route student-only and homeroom routes intact.
+- API basis: canonical Academy OpenAPI 2.4.0 and checked-in integration handoff. No API request/mutation was sent and no backend source was changed.
+- Build PASS (183 modules). No test script exists. git diff --check PASS with line-ending notices. Browser/API runtime/upload/UAT NOT_TESTED.
+- Follow-up contract gaps are recorded in docs/handoff/BACKEND_REQUIREMENTS.md and project matrices.

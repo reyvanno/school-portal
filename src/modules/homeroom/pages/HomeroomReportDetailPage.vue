@@ -9,6 +9,7 @@ import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { useToastStore } from "@/stores/toast.store";
+import { userFacingError } from "@/utils/user-facing-error";
 import { getReportCard, getReportRevisionLogs, getReportRevisions, reviewHomeroomReport, updateHomeroomNote } from "@/modules/grades/services/grades.service";
 
 const route = useRoute(); const toast = useToastStore();
@@ -27,7 +28,7 @@ async function load() {
     const [card, snapshots, logs] = await Promise.all([getReportCard(id), getReportRevisions(id), getReportRevisionLogs(id)]);
     if (current !== requestId) return;
     report.value = card; note.value = card.homeroom_notes || ""; revisions.value = snapshots.data; revisionLogs.value = logs.data;
-  } catch (cause) { if (current !== requestId) return; console.error("Gagal memuat rapor kelas dan histori:", cause); error.value = cause.response?.data?.error?.message || cause.message || "Rincian rapor belum dapat dimuat."; }
+  } catch (cause) { if (current !== requestId) return; console.error("Gagal memuat rapor kelas dan histori:", cause); error.value = userFacingError(cause, "Rincian rapor belum dapat dimuat."); }
   finally { if (current === requestId) loading.value = false; }
 }
 
@@ -35,7 +36,7 @@ async function saveNote() {
   if (savingNote.value || !noteReason.value.trim()) return;
   savingNote.value = true;
   try { report.value = await updateHomeroomNote(route.params.id, { note: note.value, reason: noteReason.value }); noteReason.value = ""; toast.success("Catatan wali kelas berhasil disimpan."); await load(); }
-  catch (cause) { toast.error(cause.response?.data?.error?.message || cause.response?.data?.message || cause.message || "Catatan wali kelas gagal disimpan."); }
+  catch (cause) { console.error("Gagal menyimpan catatan wali kelas:", cause); toast.error(userFacingError(cause, "Catatan wali kelas gagal disimpan.")); }
   finally { savingNote.value = false; }
 }
 
@@ -43,7 +44,7 @@ async function submitReview() {
   if (reviewing.value || !reviewReason.value.trim()) return;
   reviewing.value = true;
   try { report.value = await reviewHomeroomReport(route.params.id, { reason: reviewReason.value }); reviewReason.value = ""; toast.success("Review rapor berhasil dicatat."); await load(); }
-  catch (cause) { toast.error(cause.response?.data?.error?.message || cause.response?.data?.message || cause.message || "Review rapor gagal dicatat."); }
+  catch (cause) { console.error("Gagal mencatat review rapor:", cause); toast.error(userFacingError(cause, "Review rapor gagal dicatat.")); }
   finally { reviewing.value = false; }
 }
 

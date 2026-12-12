@@ -1,5 +1,16 @@
 # API Integration Map
 
+## Contract audit addendum — 2026-12-12
+
+- `GET /api/v1/academy/students/{id}` and `/teachers/{id}` are used by ProfilePage with authenticated-profile identifiers internally. Current DTOs omit profile photos and much of the requested personal/contact data.
+- `GET /api/v2/academy/my-schedule` has only `today|week|semester` scopes and no academic-year filter. Admin-only schedule-slot listing is not a replacement for a personal student/teacher schedule.
+- Student-only `GET /api/v1/academy/attendance/my` returns records without date, slot/time, class, subject or teacher labels; the student role is not listed for session detail.
+- `GET /api/v2/academy/learning-assignments` plus own-submission GET are used to display actual submission state for visible student tasks. Assignment DTO has no teacher label, task-level attachment/link or task-specific upload constraints.
+- Multipart submission files are separate from teacher task attachments. The frontend uses formats/standard limits from the checked-in integration handoff; effective server config, scanner and runtime are NOT_TESTED.
+- Attendance list supports `open|submitted`, date and teaching assignment, but not `slot_id` or authoritative teaching-completion state. Counts distinguish only attendance recording progress.
+- Gradebook supports GET/detail and PATCH existing manual components; no grade-component create/delete, teacher attribution label or regrade route is documented.
+- No runtime/API requests were performed for this addendum. Relevant V2 operations remain deployment-unverified.
+
 The Academy OpenAPI and handoff are technical references, not proof of runtime availability. The 30-Nov evidence is in `docs/uat/http-evidence.json`; prior Academy staging evidence is `docs/api/academy/evidence/academy-frontend-staging-http-evidence-20261127.json`. The 4-Dec audit attempted unauthenticated GETs against localhost:8070 and the configured proxy target; neither was reachable from this environment. Browser UAT remains `NOT_TESTED`.
 
 | Area | Frontend API | Current use | Runtime evidence |

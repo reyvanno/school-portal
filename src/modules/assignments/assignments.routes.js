@@ -5,7 +5,7 @@ const assignmentsRoutes = [
     component: () => import("./pages/AssignmentsPage.vue"),
     meta: {
       requiresAuth: true,
-      allowedRoles: ["student", "subject_teacher"],
+      allowedRoles: ["student", "subject_teacher", "academic_admin", "system_admin"],
       title: "Tugas Pembelajaran",
     },
   },
@@ -15,7 +15,7 @@ const assignmentsRoutes = [
     component: () => import("./pages/AssignmentDetailPage.vue"),
     meta: {
       requiresAuth: true,
-      allowedRoles: ["student", "subject_teacher"],
+      allowedRoles: ["student", "subject_teacher", "academic_admin", "system_admin"],
       title: "Detail Tugas",
     },
   },

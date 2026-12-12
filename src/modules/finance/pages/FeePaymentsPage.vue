@@ -1,4 +1,5 @@
 <script setup>
+import { userFacingError } from "@/utils/user-facing-error";
 import { onBeforeUnmount, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import BaseAlert from "@/components/common/BaseAlert.vue";
@@ -63,10 +64,7 @@ async function loadPayments() {
     if (activeRequestId !== requestId) return;
     console.error("Gagal memuat riwayat pembayaran:", error);
     errorMessage.value =
-      error.response?.data?.error?.message ||
-      error.response?.data?.message ||
-      error.message ||
-      "Riwayat pembayaran gagal dimuat.";
+      userFacingError(error, "Riwayat pembayaran gagal dimuat.");
   } finally {
     if (activeRequestId === requestId) loading.value = false;
   }

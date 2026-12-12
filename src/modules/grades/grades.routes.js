@@ -25,7 +25,7 @@ const gradesRoutes = [
     component: () => import("./pages/ReportCardsPage.vue"),
     meta: {
       requiresAuth: true,
-      allowedRoles: ["student", "subject_teacher", "homeroom_teacher"],
+      allowedRoles: ["student"],
       title: "Rapor Akademik",
     },
   },
@@ -35,7 +35,7 @@ const gradesRoutes = [
     component: () => import("./pages/ReportCardDetailPage.vue"),
     meta: {
       requiresAuth: true,
-      allowedRoles: ["student", "subject_teacher", "homeroom_teacher"],
+      allowedRoles: ["student"],
       title: "Detail Rapor Akademik",
     },
   },

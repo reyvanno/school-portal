@@ -8,6 +8,7 @@ import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BasePagination from "@/components/common/BasePagination.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
+import { userFacingError } from "@/utils/user-facing-error";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { createTeachingAttendanceSession, getMyTeachingScheduleOccurrences, getTeachingAttendanceSessions } from "../services/attendance.service";
 
@@ -26,6 +27,8 @@ const selectedSlotId = ref("");
 const occurrencesLoading = ref(false);
 const createLoading = ref(false);
 const occurrenceError = ref("");
+const stateTotals = ref(null);
+const stateTotalsLoading = ref(false);
 const createError = ref("");
 const createSuccess = ref("");
 const createdSessionId = ref(null);
@@ -50,7 +53,7 @@ async function loadOccurrences() {
     const result = await getMyTeachingScheduleOccurrences(sessionDate.value);
     if (current === occurrenceRequestId) scheduleOccurrences.value = result;
   } catch (error) {
-    if (current === occurrenceRequestId) occurrenceError.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Jadwal pengajar tidak dapat dimuat.";
+    if (current === occurrenceRequestId) occurrenceError.value = userFacingError(error, "Jadwal pengajar tidak dapat dimuat.");
   } finally { if (current === occurrenceRequestId) occurrencesLoading.value = false; }
 }
 
@@ -62,9 +65,9 @@ async function createSession() {
     const created = await createTeachingAttendanceSession({ slot_id: Number(selectedSlotId.value), date: sessionDate.value });
     createSuccess.value = "Sesi kehadiran berhasil dibuka.";
     createdSessionId.value = created.id;
-    await loadSessions();
+    await Promise.all([loadSessions(), loadStateTotals()]);
   } catch (error) {
-    createError.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Sesi kehadiran gagal dibuka.";
+    createError.value = userFacingError(error, "Sesi kehadiran gagal dibuka.");
   } finally { createLoading.value = false; }
 }
 
@@ -98,12 +101,25 @@ async function loadSessions() {
     if (activeRequestId !== requestId) return;
     sessions.value = [];
     metadata.value = null;
-    errorMessage.value = error.response?.data?.error?.message ||
-      error.response?.data?.message || error.message ||
-      "Daftar sesi kehadiran gagal dimuat.";
+    errorMessage.value = userFacingError(error, "Daftar sesi kehadiran gagal dimuat.");
   } finally {
     if (activeRequestId === requestId) loading.value = false;
   }
+}
+
+async function loadStateTotals() {
+  const current = ++totalsRequestId;
+  stateTotalsLoading.value = true;
+  stateTotals.value = null;
+  try {
+    const [open, submitted] = await Promise.all([
+      getTeachingAttendanceSessions({ ...(appliedDate.value ? { date: appliedDate.value } : {}), state: "open", page: 1, perPage: 1 }),
+      getTeachingAttendanceSessions({ ...(appliedDate.value ? { date: appliedDate.value } : {}), state: "submitted", page: 1, perPage: 1 }),
+    ]);
+    if (current === totalsRequestId) stateTotals.value = { open: open.meta.total, submitted: submitted.meta.total };
+  } catch (error) {
+    if (current === totalsRequestId) console.error("Rekap status pencatatan kehadiran belum dapat dimuat:", error);
+  } finally { if (current === totalsRequestId) stateTotalsLoading.value = false; }
 }
 
 function applyDateFilter() {
@@ -121,9 +137,11 @@ function changePage(page) {
   if (page !== currentPage.value) currentPage.value = page;
 }
 
+let totalsRequestId = 0;
 watch([currentPage, appliedDate], loadSessions, { immediate: true });
+watch(appliedDate, loadStateTotals, { immediate: true });
 watch(sessionDate, loadOccurrences, { immediate: true });
-onBeforeUnmount(() => { requestId += 1; occurrenceRequestId += 1; });
+onBeforeUnmount(() => { requestId += 1; occurrenceRequestId += 1; totalsRequestId += 1; });
 </script>
 
 <template>
@@ -161,6 +179,12 @@ onBeforeUnmount(() => { requestId += 1; occurrenceRequestId += 1; });
           </div>
           <BaseButton variant="outline" size="sm" :loading="loading" @click="loadSessions">Muat ulang</BaseButton>
         </template>
+
+        <div v-if="stateTotals || stateTotalsLoading" class="teaching-attendance-page__totals" aria-label="Ringkasan pencatatan kehadiran">
+          <div><span>Absensi diserahkan</span><strong>{{ stateTotalsLoading ? "…" : stateTotals.submitted }}</strong></div>
+          <div><span>Absensi masih terbuka</span><strong>{{ stateTotalsLoading ? "…" : stateTotals.open }}</strong></div>
+          <p>Status ini menunjukkan pencatatan kehadiran, bukan penyelesaian jam mengajar.</p>
+        </div>
 
         <form class="teaching-attendance-page__filter" @submit.prevent="applyDateFilter">
           <label for="attendance-session-date">Tanggal sesi</label>
@@ -221,6 +245,6 @@ onBeforeUnmount(() => { requestId += 1; occurrenceRequestId += 1; });
 </template>
 
 <style scoped>
-.teaching-attendance-page{display:flex;flex-direction:column;gap:22px;min-width:0}.teaching-attendance-page header h1{margin:8px 0 6px;color:#1b2c50;font:800 24px 'Plus Jakarta Sans',sans-serif}.teaching-attendance-page header p,.teaching-attendance-page__muted{margin:0;color:#697b9a;font-size:13px;line-height:1.6}.teaching-attendance-page__filter{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-bottom:16px}.teaching-attendance-page__filter label{color:#475467;font-size:12px;font-weight:700}.teaching-attendance-page__filter input{min-height:36px;padding:6px 9px;border:1px solid #d0d5dd;border-radius:7px;color:#344054;font:inherit}.teaching-attendance-page__loading,.teaching-attendance-page__list{display:grid;gap:11px}.teaching-attendance-page__error{display:flex;align-items:center;justify-content:space-between;gap:12px}.teaching-attendance-session{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px;border:1px solid #e9edf4;border-radius:10px}.teaching-attendance-session h3{margin:0;color:#263654;font-size:13px}.teaching-attendance-session p{margin:6px 0 0;color:#718096;font-size:11px}.teaching-attendance-session__state{padding:5px 9px;border-radius:999px;font-size:10px;font-weight:700;white-space:nowrap}.teaching-attendance-session__state--open{background:#fffaeb;color:#b54708}.teaching-attendance-session__state--submitted{background:#ecfdf3;color:#027a48}.teaching-attendance-session__link{color:#315fe8;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap}.teaching-attendance-session__link:hover{text-decoration:underline}@media(max-width:560px){.teaching-attendance-page__error,.teaching-attendance-session{align-items:flex-start;flex-direction:column}.teaching-attendance-page__filter input{flex:1}}
+.teaching-attendance-page{display:flex;flex-direction:column;gap:22px;min-width:0}.teaching-attendance-page header h1{margin:8px 0 6px;color:#1b2c50;font:800 24px 'Plus Jakarta Sans',sans-serif}.teaching-attendance-page header p,.teaching-attendance-page__muted{margin:0;color:#697b9a;font-size:13px;line-height:1.6}.teaching-attendance-page__filter{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-bottom:16px}.teaching-attendance-page__filter label{color:#475467;font-size:12px;font-weight:700}.teaching-attendance-page__filter input{min-height:36px;padding:6px 9px;border:1px solid #d0d5dd;border-radius:7px;color:#344054;font:inherit}.teaching-attendance-page__loading,.teaching-attendance-page__list{display:grid;gap:11px}.teaching-attendance-page__error{display:flex;align-items:center;justify-content:space-between;gap:12px}.teaching-attendance-session{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px;border:1px solid #e9edf4;border-radius:10px}.teaching-attendance-session h3{margin:0;color:#263654;font-size:13px}.teaching-attendance-session p{margin:6px 0 0;color:#718096;font-size:11px}.teaching-attendance-session__state{padding:5px 9px;border-radius:999px;font-size:10px;font-weight:700;white-space:nowrap}.teaching-attendance-session__state--open{background:#fffaeb;color:#b54708}.teaching-attendance-session__state--submitted{background:#ecfdf3;color:#027a48}.teaching-attendance-session__link{color:#315fe8;font-size:11px;font-weight:700;text-decoration:none;white-space:nowrap}.teaching-attendance-session__link:hover{text-decoration:underline}.teaching-attendance-page__totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}.teaching-attendance-page__totals>div{display:grid;gap:5px;padding:13px;border:1px solid #e8edf4;border-radius:10px;background:#fafbfc}.teaching-attendance-page__totals span,.teaching-attendance-page__totals p{color:#718096;font-size:11px}.teaching-attendance-page__totals strong{color:#1b2c50;font-size:22px}.teaching-attendance-page__totals p{grid-column:1/-1;margin:0}@media(max-width:560px){.teaching-attendance-page__error,.teaching-attendance-session{align-items:flex-start;flex-direction:column}.teaching-attendance-page__filter input{flex:1}.teaching-attendance-page__totals{grid-template-columns:1fr}}
 .teaching-attendance-page__create{display:grid;grid-template-columns:auto minmax(140px,1fr) auto minmax(220px,2fr) auto;align-items:center;gap:10px}.teaching-attendance-page__create label{color:#475467;font-size:12px;font-weight:700}.teaching-attendance-page__create input,.teaching-attendance-page__create select{min-height:36px;padding:6px 9px;border:1px solid #d0d5dd;border-radius:7px;color:#344054;font:inherit}@media(max-width:700px){.teaching-attendance-page__create{grid-template-columns:1fr}.teaching-attendance-page__create label{margin-bottom:-6px}}
 </style>

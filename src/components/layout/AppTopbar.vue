@@ -1,5 +1,6 @@
 <script setup>
-import { computed } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { RouterLink, useRoute } from "vue-router";
 import { useAuthStore } from "@/stores/auth.store";
 import BaseBreadcrumb from "@/components/common/BaseBreadcrumb.vue";
 
@@ -12,6 +13,8 @@ defineProps({
 
 const emit = defineEmits(["open-sidebar", "logout"]);
 const auth = useAuthStore();
+const route = useRoute();
+const profileMenuOpen = ref(false);
 const roleLabels = {
   student: "Siswa",
   subject_teacher: "Guru Mata Pelajaran",
@@ -21,6 +24,21 @@ const userRole = computed(() => {
   const roles = Array.isArray(auth.user?.roles) ? auth.user.roles : [];
   const labels = roles.map((role) => roleLabels[role]).filter(Boolean);
   return labels.join(" · ") || "Pengguna portal";
+});
+function closeProfileMenu() { profileMenuOpen.value = false; }
+function toggleProfileMenu() { profileMenuOpen.value = !profileMenuOpen.value; }
+function handleDocumentClick(event) {
+  if (!event.target.closest?.(".topbar-user")) closeProfileMenu();
+}
+function handleKeydown(event) { if (event.key === "Escape") closeProfileMenu(); }
+watch(() => route.fullPath, closeProfileMenu);
+onMounted(() => {
+  document.addEventListener("click", handleDocumentClick);
+  document.addEventListener("keydown", handleKeydown);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener("click", handleDocumentClick);
+  document.removeEventListener("keydown", handleKeydown);
 });
 </script>
 
@@ -38,15 +56,22 @@ const userRole = computed(() => {
     </div>
 
     <div class="topbar-user">
+      <button type="button" class="topbar-user__trigger" :aria-expanded="profileMenuOpen" aria-haspopup="menu" @click="toggleProfileMenu">
       <div class="user-avatar" aria-hidden="true">{{ initials }}</div>
       <div class="user-copy">
         <strong :title="userName">{{ userName }}</strong>
         <span :title="userRole">{{ userRole }}</span>
       </div>
-      <button type="button" class="top-logout" aria-label="Keluar dari akun" title="Keluar" @click="emit('logout')">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M21 4v16" /></svg>
-        <span>Keluar</span>
+      <svg class="topbar-user__chevron" :class="{ 'topbar-user__chevron--open': profileMenuOpen }" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
       </button>
+      <div v-if="profileMenuOpen" class="topbar-user__menu" role="menu">
+        <RouterLink :to="{ name: 'profile' }" role="menuitem" @click="closeProfileMenu">Profil Saya</RouterLink>
+        <button type="button" role="menuitem" @click="closeProfileMenu(); emit('logout')">Keluar</button>
+      </div>
     </div>
   </header>
 </template>
+
+<style scoped>
+.topbar-user{position:relative}.topbar-user__trigger{display:flex;align-items:center;gap:10px;padding:4px;border:0;border-radius:10px;background:transparent;color:inherit;text-align:left;cursor:pointer}.topbar-user__trigger:hover{background:#f4f6fa}.topbar-user__trigger:focus-visible,.topbar-user__menu a:focus-visible,.topbar-user__menu button:focus-visible{outline:3px solid #9bb5ff;outline-offset:2px}.topbar-user__chevron{width:15px;height:15px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}.topbar-user__chevron--open{transform:rotate(180deg)}.topbar-user__menu{position:absolute;z-index:30;top:calc(100% + 9px);right:0;display:grid;min-width:170px;padding:6px;border:1px solid #e5eaf1;border-radius:11px;background:#fff;box-shadow:0 12px 32px #16243b1c}.topbar-user__menu a,.topbar-user__menu button{display:block;padding:10px 11px;border:0;border-radius:7px;background:transparent;color:#263654;font:inherit;font-size:12px;text-align:left;text-decoration:none;cursor:pointer}.topbar-user__menu a:hover,.topbar-user__menu button:hover{background:#f3f6fb}.topbar-user__menu button{color:#b42318}@media(prefers-reduced-motion:reduce){.topbar-user__chevron{transition:none}}
+</style>

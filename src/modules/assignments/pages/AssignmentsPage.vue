@@ -12,7 +12,8 @@ import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { useToastStore } from "@/stores/toast.store";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
-import { createLearningAssignment, getAssessmentComponents, getLearningAssignments, getMyTeachingAssignments, publishLearningAssignment } from "../services/assignments.service";
+import { userFacingError } from "@/utils/user-facing-error";
+import { createLearningAssignment, getAssessmentComponents, getLearningAssignments, getMySubmission, getMyTeachingAssignments, publishLearningAssignment } from "../services/assignments.service";
 
 const auth = useAuthStore();
 const toast = useToastStore();
@@ -31,23 +32,44 @@ const mutationError = ref("");
 const createForm = ref({ teaching_assignment_id: "", semester_id: "", title: "", due_at: "", description: "", component_id: "", assignment_type: "", max_score: "" });
 const assessmentComponents = ref([]); const componentsLoading = ref(false); const componentsError = ref("");
 const publishingId = ref(null);
+const studentSubmissionStates = ref({});
+const studentStatusFilter = ref("all");
+const studentStatusLoading = ref(false);
 let requestId = 0;
+let submissionStatusRequestId = 0;
 
 const isTeacher = computed(() => auth.hasRole("subject_teacher"));
+const isAdmin = computed(() => auth.hasRole("academic_admin") || auth.hasRole("system_admin"));
 const pageDescription = computed(() =>
   isTeacher.value
     ? "Pantau tugas pembelajaran yang terhubung dengan penugasan mengajarmu."
-    : "Lihat daftar tugas yang diberikan untuk kegiatan belajarmu.",
+    : isAdmin.value ? "Pantau tugas pembelajaran dan pengumpulan siswa." : "Lihat tugas yang diberikan untuk kegiatan belajarmu.",
 );
 const selectedTeachingAssignment = computed(() => teachingAssignments.value.find((item) => String(item.id) === String(createForm.value.teaching_assignment_id)) || null);
 const semesterChoices = computed(() => semesters.value.filter((item) => !selectedTeachingAssignment.value?.academic_year_id || Number(item.academic_year_id) === Number(selectedTeachingAssignment.value.academic_year_id)));
+const submissionStatusLabels = { pending: "Belum dikerjakan", submitted: "Menunggu pemeriksaan", late: "Terlambat", graded: "Sudah dinilai" };
+const visibleAssignments = computed(() => assignments.value.filter((item) => studentStatusFilter.value === "all" || studentSubmissionStates.value[item.id]?.state === studentStatusFilter.value));
+
+async function loadStudentSubmissionStates(items, activeRequestId) {
+  const statusRequest = ++submissionStatusRequestId;
+  studentSubmissionStates.value = {};
+  if (!auth.hasRole("student") || !items.length) { studentStatusLoading.value = false; return; }
+  studentStatusLoading.value = true;
+  const settled = await Promise.allSettled(items.map((item) => getMySubmission(item.id)));
+  if (activeRequestId !== requestId || statusRequest !== submissionStatusRequestId) return;
+  studentSubmissionStates.value = Object.fromEntries(items.map((item, index) => {
+    const result = settled[index];
+    return [item.id, result.status === "fulfilled" ? { state: result.value.state } : { state: "unknown" }];
+  }));
+  studentStatusLoading.value = false;
+}
 
 watch(() => selectedTeachingAssignment.value?.subject_id, async (subjectId) => {
   assessmentComponents.value = []; componentsError.value = "";
   if (!subjectId) return;
   componentsLoading.value = true;
   try { assessmentComponents.value = (await getAssessmentComponents(subjectId)).data.filter((item) => item.active); }
-  catch (cause) { console.error("Katalog komponen penilaian tidak dapat dimuat:", cause); componentsError.value = cause.response?.data?.error?.message || "Katalog komponen belum dapat dimuat."; }
+  catch (cause) { console.error("Katalog komponen penilaian tidak dapat dimuat:", cause); componentsError.value = userFacingError(cause, "Komponen penilaian belum dapat dimuat."); }
   finally { componentsLoading.value = false; }
 });
 
@@ -58,7 +80,7 @@ async function loadTeachingAssignments() {
     const result = await getMyTeachingAssignments({ perPage: 100 });
     teachingAssignments.value = result.data.filter((item) => item.active);
   } catch (error) {
-    mutationError.value = error.response?.data?.error?.message || error.message || "Daftar penugasan mengajar gagal dimuat.";
+    mutationError.value = userFacingError(error, "Daftar penugasan mengajar belum dapat dimuat.");
   } finally {
     teachingAssignmentsLoading.value = false;
   }
@@ -93,7 +115,7 @@ async function createAssignment() {
     await fetchAssignments();
   } catch (error) {
     mutationError.value = "";
-    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Tugas gagal dibuat.");
+    toast.error(userFacingError(error, "Tugas belum berhasil dibuat."));
   } finally {
     createLoading.value = false;
   }
@@ -108,7 +130,7 @@ async function publishAssignment(assignment) {
     await fetchAssignments();
   } catch (error) {
     mutationError.value = "";
-    toast.error(error.response?.data?.error?.message || error.response?.data?.message || error.message || "Tugas gagal dipublikasikan.");
+    toast.error(userFacingError(error, "Tugas belum berhasil dipublikasikan."));
   } finally {
     publishingId.value = null;
   }
@@ -152,14 +174,11 @@ async function fetchAssignments() {
     if (activeRequestId !== requestId) return;
     assignments.value = response.data;
     metadata.value = response.meta;
+    void loadStudentSubmissionStates(response.data, activeRequestId);
   } catch (error) {
     if (activeRequestId !== requestId) return;
     console.error("Gagal memuat daftar tugas:", error);
-    errorMessage.value =
-      error.response?.data?.error?.message ||
-      error.response?.data?.message ||
-      error.message ||
-      "Terjadi kesalahan saat memuat daftar tugas.";
+    errorMessage.value = userFacingError(error, "Daftar tugas belum dapat dimuat.");
   } finally {
     if (activeRequestId === requestId) loading.value = false;
   }
@@ -194,7 +213,7 @@ onBeforeUnmount(() => {
       <BaseCard>
         <template #header>
           <div>
-            <h2 class="assignments-page__card-title">Daftar Tugas</h2>
+              <h2 class="assignments-page__card-title">Daftar Tugas</h2>
             <p class="assignments-page__card-description">
               Tugas ditampilkan sesuai kelas dan mata pelajaran yang tersedia untukmu.
             </p>
@@ -206,7 +225,10 @@ onBeforeUnmount(() => {
         </template>
 
         <BaseAlert v-if="mutationError" variant="danger" title="Operasi tugas gagal">{{ mutationError }}</BaseAlert>
-        <BaseAlert v-if="isTeacher" variant="info" title="Draft dan berkas pengumpulan">Instruksi tugas, katalog komponen penilaian, jenis, dan nilai maksimum tersedia pada kontrak kandidat. Lampiran tugas guru tidak dideklarasikan.</BaseAlert>
+        <BaseAlert v-if="isTeacher" variant="info" title="Informasi tugas">Lampiran untuk tugas belum tersedia. Instruksi dan ketentuan penilaian tercantum pada setiap tugas.</BaseAlert>
+        <div v-if="auth.hasRole('student') && assignments.length" class="assignment-status-filters" role="group" aria-label="Filter status tugas">
+          <button v-for="filter in [{ key: 'all', label: 'Semua' }, { key: 'pending', label: 'Belum dikerjakan' }, { key: 'submitted', label: 'Menunggu pemeriksaan' }, { key: 'late', label: 'Terlambat' }, { key: 'graded', label: 'Sudah dinilai' }, { key: 'unknown', label: 'Status belum tersedia' }]" :key="filter.key" type="button" :disabled="studentStatusLoading" :aria-pressed="studentStatusFilter === filter.key" :class="{ 'assignment-status-filters__active': studentStatusFilter === filter.key }" @click="studentStatusFilter = filter.key">{{ filter.label }}</button>
+        </div>
         <form v-if="createOpen && isTeacher" class="assignment-create-form" @submit.prevent="createAssignment">
           <h3>Buat tugas baru</h3>
           <label>Penugasan mengajar
@@ -255,20 +277,21 @@ onBeforeUnmount(() => {
           description="Coba buka halaman daftar tugas lainnya."
         />
 
-        <div v-else-if="metadata" class="assignments-list">
-          <article v-for="assignment in assignments" :key="assignment.id" class="assignment-item">
+        <div v-else-if="metadata && visibleAssignments.length" class="assignments-list">
+          <article v-for="assignment in visibleAssignments" :key="assignment.id" class="assignment-item">
             <div class="assignment-item__main">
               <div class="assignment-item__title-row">
                 <h3>{{ assignment.title }}</h3>
                 <span class="assignment-state" :class="stateClasses[assignment.state]">
-                  {{ stateLabels[assignment.state] }}
+                  {{ auth.hasRole('student') ? (submissionStatusLabels[studentSubmissionStates[assignment.id]?.state] || 'Status belum tersedia') : stateLabels[assignment.state] }}
                 </span>
               </div>
               <div class="assignment-item__meta">
                 <span>{{ assignment.class_name || classLabel(assignment.class_id) }}</span>
                 <span>{{ assignment.subject_name || subjectLabel(assignment.subject_id) }}</span>
+                <span>Guru: {{ assignment.teacher_name || "Informasi guru belum tersedia" }}</span>
                 <span v-if="assignment.published_at">
-                  Dipublikasikan {{ formatDateTime(assignment.published_at) }}
+                  Diberikan {{ formatDateTime(assignment.published_at) }}
                 </span>
                 <span v-else>Belum dipublikasikan</span>
               </div>
@@ -286,6 +309,7 @@ onBeforeUnmount(() => {
             <BaseButton v-if="isTeacher && assignment.state === 'draft'" size="sm" variant="outline" :loading="publishingId === assignment.id" @click="publishAssignment(assignment)">Publikasikan</BaseButton>
           </article>
         </div>
+        <BaseEmptyState v-else-if="metadata && assignments.length" title="Tidak ada tugas pada status ini" description="Coba pilih status lainnya untuk melihat tugas yang tersedia." />
 
         <BasePagination
           v-if="metadata && metadata.total > 0 && !errorMessage"
@@ -302,6 +326,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .assignments-page { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.assignment-status-filters{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.assignment-status-filters button{padding:8px 11px;border:1px solid #e1e7f0;border-radius:999px;background:#fff;color:#475467;font:inherit;font-size:11px;cursor:pointer}.assignment-status-filters button:hover,.assignment-status-filters .assignment-status-filters__active{border-color:#315fe8;background:#eef3ff;color:#234bd0}
 .assignments-page__header { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; }
 .assignments-page__eyebrow { color: #3157d5; font-size: 11px; font-weight: 800; letter-spacing: .12em; }
 .assignments-page__header h1 { margin: 8px 0 6px; color: #1b2c50; font: 800 24px 'Plus Jakarta Sans', sans-serif; }

@@ -41,7 +41,7 @@ async function fetchDetail() {
       : await getReportCard(route.params.id);
     if (current === requestId) report.value = result;
   }
-  catch (error) { if (current !== requestId) return; console.error("Gagal memuat detail rapor:", error); errorMessage.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Detail rapor gagal dimuat."; }
+  catch (error) { if (current !== requestId) return; console.error("Gagal memuat detail rapor:", error); errorMessage.value = userFacingError(error, "Detail rapor gagal dimuat."); }
   finally { if (current === requestId) loading.value = false; }
 }
 watch(() => route.params.id, fetchDetail, { immediate: true });
@@ -52,7 +52,7 @@ onBeforeUnmount(() => { requestId += 1; });
   <DashboardLayout>
     <section class="detail-page">
       <div class="back-link"><RouterLink :to="{ name: listRouteName }">← Kembali ke daftar rapor</RouterLink></div>
-      <header><span class="eyebrow">AKADEMIK / {{ isTeacher ? "RAPOR SISWA" : isHomeroom ? "RAPOR KELAS" : "E-RAPOR" }}</span><h1>{{ isTeacher ? "Status Rapor Siswa" : isHomeroom ? "Rincian Rapor Kelas" : "Detail Nilai per Mata Pelajaran" }}</h1><p>{{ isTeacher ? "Ringkasan status rapor dalam ruang lingkup pengajaranmu." : isHomeroom ? "Rincian baca-saja dari snapshot rapor yang diberikan backend." : "Rincian nilai yang tercatat pada rapor semester ini." }}</p></header>
+      <header><span class="eyebrow">AKADEMIK / {{ isTeacher ? "RAPOR SISWA" : isHomeroom ? "RAPOR KELAS" : "E-RAPOR" }}</span><h1>{{ isTeacher ? "Status Rapor Siswa" : isHomeroom ? "Rincian Rapor Kelas" : "Detail Nilai per Mata Pelajaran" }}</h1><p>{{ isTeacher ? "Ringkasan status rapor dalam ruang lingkup pengajaranmu." : isHomeroom ? "Rincian rapor yang tersedia untuk kelas binaan." : "Rincian nilai yang tercatat pada rapor semester ini." }}</p></header>
       <BaseAlert v-if="errorMessage" variant="danger" title="Detail rapor gagal dimuat"><div class="error-row"><span>{{ errorMessage }}</span><BaseButton size="sm" variant="outline" @click="fetchDetail">Coba lagi</BaseButton></div></BaseAlert>
       <div v-else-if="loading" class="detail-grid"><BaseSkeleton variant="rounded" height="150px" /><BaseSkeleton variant="rounded" height="220px" /></div>
       <template v-else-if="report">
@@ -67,7 +67,7 @@ onBeforeUnmount(() => { requestId += 1; });
         <div class="summary-grid">
           <BaseCard><span class="summary-label">Periode akademik</span><strong>{{ report.academic_year_name || semesterLabel(report.semester_id) }}</strong><small v-if="report.class_name">{{ report.class_name }}</small></BaseCard>
           <BaseCard><span class="summary-label">Status rapor</span><strong class="status-text">{{ states[report.state] }}</strong><small>{{ formatDate(report.published_at) }}</small></BaseCard>
-          <BaseCard><span class="summary-label">Sumber nilai</span><strong>Rapor resmi</strong><small>Nilai ditampilkan dari snapshot backend.</small></BaseCard>
+          <BaseCard><span class="summary-label">Sumber nilai</span><strong>Rapor resmi</strong><small>Nilai sesuai rapor yang diterbitkan sekolah.</small></BaseCard>
         </div>
         <BaseCard>
           <template #header><div><h2>Nilai Mata Pelajaran</h2><p class="muted">Nilai akhir, batas ketuntasan, dan predikat sesuai snapshot rapor.</p></div></template>

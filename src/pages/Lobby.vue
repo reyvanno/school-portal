@@ -108,7 +108,7 @@ const roles = [
       </section>
 
       <section id="layanan" class="services-section">
-        <div class="section-heading"><div><span class="section-eyebrow">LAYANAN PORTAL</span><h2>Hal penting, lebih mudah dijangkau.</h2></div><p>Fitur ditampilkan berdasarkan kontrak dan layanan yang tersedia pada akun sekolah.</p></div>
+        <div class="section-heading"><div><span class="section-eyebrow">LAYANAN PORTAL</span><h2>Hal penting, lebih mudah dijangkau.</h2></div><p>Temukan layanan belajar yang sesuai dengan akun sekolahmu.</p></div>
         <div class="service-grid">
           <article v-for="service in services" :key="service.number" class="service-card">
             <div class="service-card-top"><span class="service-icon" :class="`service-icon-${service.icon}`" aria-hidden="true">

@@ -61,7 +61,7 @@ async function fetchReportCards() {
   } catch (error) {
     if (id !== requestId) return;
     console.error("Gagal memuat rapor:", error);
-    errorMessage.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Daftar rapor gagal dimuat.";
+    errorMessage.value = userFacingError(error, "Daftar rapor gagal dimuat.");
   } finally { if (id === requestId) loading.value = false; }
 }
 function changePage(page) { if (page !== currentPage.value) currentPage.value = page; }
@@ -78,7 +78,7 @@ onBeforeUnmount(() => { requestId++; });
     <section class="report-page">
       <header class="report-page__header"><div><span class="eyebrow">AKADEMIK</span><h1>{{ isTeacher ? "Rapor Siswa" : isHomeroom ? "Rapor Kelas" : "E-Rapor" }}</h1><p>{{ isTeacher ? "Pantau status rapor pada ruang lingkup pengajaranmu." : isHomeroom ? "Pantau rapor dalam cakupan kelas binaan." : "Daftar rapor dan status penerbitan sesuai data resmi sekolah." }}</p></div><div v-if="metadata" class="total"><strong>{{ metadata.total }}</strong><span>Rapor</span></div></header>
       <BaseCard>
-        <template #header><div><h2>{{ isTeacher ? "Rapor dalam cakupan pengajaran" : isHomeroom ? "Rapor kelas binaan" : "Daftar Rapor" }}</h2><p class="muted">{{ isTeacher ? "Daftar ini menampilkan identitas siswa dan status. Rincian nilai tidak tersedia pada ringkasan rapor guru." : isHomeroom ? "Daftar dan rincian hanya-baca sesuai cakupan backend." : "Semester dan status rapor yang tersedia." }}</p></div><BaseButton variant="outline" size="sm" :loading="loading" @click="fetchReportCards">Muat ulang</BaseButton></template>
+        <template #header><div><h2>{{ isTeacher ? "Rapor dalam cakupan pengajaran" : isHomeroom ? "Rapor kelas binaan" : "Daftar Rapor" }}</h2><p class="muted">{{ isTeacher ? "Daftar ini menampilkan identitas siswa dan status. Rincian nilai tidak tersedia pada ringkasan rapor guru." : isHomeroom ? "Daftar dan rincian hanya-baca sesuai hak akses wali kelas." : "Semester dan status rapor yang tersedia." }}</p></div><BaseButton variant="outline" size="sm" :loading="loading" @click="fetchReportCards">Muat ulang</BaseButton></template>
         <div class="filters"><label for="report-semester-filter">Semester<select id="report-semester-filter" v-model="selectedSemesterId" :disabled="loadingSemesters"><option value="">Semua semester</option><option v-for="semester in semesters" :key="semester.id" :value="String(semester.id)">{{ semesterLabel(semester) }}</option></select></label></div>
         <BaseAlert v-if="semesterError" variant="info" title="Filter semester tidak tersedia"><div class="error-row"><span>{{ semesterError }}</span><BaseButton size="sm" variant="outline" :loading="loadingSemesters" @click="loadSemesters">Coba lagi</BaseButton></div></BaseAlert>
         <BaseAlert v-if="errorMessage" variant="danger" title="Daftar rapor gagal dimuat"><div class="error-row"><span>{{ errorMessage }}</span><BaseButton size="sm" variant="outline" @click="fetchReportCards">Coba lagi</BaseButton></div></BaseAlert>

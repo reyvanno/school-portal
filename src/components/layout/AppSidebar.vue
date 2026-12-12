@@ -10,6 +10,9 @@ const emit = defineEmits(["close", "logout"]);
 const route = useRoute();
 const auth = useAuthStore();
 const expandedGroups = ref({});
+const profileName = computed(() => auth.user?.name || auth.user?.display_name || "Pengguna");
+const profileInitials = computed(() => profileName.value.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "SP");
+const profileRole = computed(() => auth.hasRole("student") ? "Siswa" : auth.hasRole("subject_teacher") ? "Guru Mata Pelajaran" : auth.hasRole("homeroom_teacher") ? "Wali Kelas" : "Pengguna portal");
 
 function itemLabel(item) {
   if (item.path === "/profile") {
@@ -157,6 +160,11 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
     </nav>
 
     <div class="sidebar-bottom">
+      <RouterLink class="sidebar-profile" :class="{ 'side-link--active': route.path === '/profile' }" :aria-current="route.path === '/profile' ? 'page' : undefined" :to="{ name: 'profile' }" @click="emit('close')">
+        <span class="sidebar-profile__avatar" aria-hidden="true">{{ profileInitials }}</span>
+        <span class="sidebar-profile__copy"><strong>{{ profileName }}</strong><small>{{ profileRole }}</small></span>
+        <span class="sidebar-profile__arrow" aria-hidden="true">›</span>
+      </RouterLink>
       <button class="side-link logout-link" type="button" @click="emit('logout')">
         <span class="side-icon" aria-hidden="true"><AppNavIcon name="logout" /></span><span>Keluar</span>
       </button>
@@ -167,7 +175,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKeydown));
 
 
 <style scoped>
-.side-nav-group__toggle{width:100%;justify-content:flex-start;text-align:left;cursor:pointer}.side-nav-group__toggle .side-nav-group__label{flex:1;min-width:0}.side-chevron{width:16px;height:16px;flex:0 0 16px;margin-left:auto;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}.side-chevron--open{transform:rotate(180deg)}.side-nav-group__items{display:grid;gap:3px;padding:4px 0 7px}.side-nav-child{min-height:39px;margin-left:13px;padding-left:11px;font-size:11px}.sidebar-close svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.side-link:focus-visible{outline:3px solid #a9c0ff;outline-offset:2px}
+.side-nav-group__toggle{width:100%;justify-content:flex-start;text-align:left;cursor:pointer}.side-nav-group__toggle .side-nav-group__label{flex:1;min-width:0}.side-chevron{width:16px;height:16px;flex:0 0 16px;margin-left:auto;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}.side-chevron--open{transform:rotate(180deg)}.side-nav-group__items{display:grid;gap:3px;padding:4px 0 7px}.side-nav-child{min-height:39px;margin-left:13px;padding-left:11px;font-size:11px}.sidebar-close svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}.side-link:focus-visible,.sidebar-profile:focus-visible{outline:3px solid #a9c0ff;outline-offset:2px}
+.sidebar-profile{display:flex;align-items:center;gap:10px;margin:0 2px 9px;padding:10px 9px;border:1px solid #ffffff1c;border-radius:11px;color:#fff;text-decoration:none}.sidebar-profile:hover{background:#ffffff0c}.sidebar-profile__avatar{display:grid;place-items:center;width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:#315fe8;color:#fff;font-size:11px;font-weight:800}.sidebar-profile__copy{display:grid;min-width:0;gap:3px}.sidebar-profile__copy strong,.sidebar-profile__copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sidebar-profile__copy strong{font-size:11px}.sidebar-profile__copy small{color:#a9bad8;font-size:9px}.sidebar-profile__arrow{margin-left:auto;color:#a9bad8;font-size:21px}
 .nav-group-enter-active,.nav-group-leave-active{transition:opacity .16s ease,transform .16s ease}.nav-group-enter-from,.nav-group-leave-to{opacity:0;transform:translateY(-4px)}
 @media(prefers-reduced-motion:reduce){.nav-group-enter-active,.nav-group-leave-active{transition:none}}
 </style>

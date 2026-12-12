@@ -35,7 +35,7 @@ async function loadBills() {
     metadata.value = result.meta;
   } catch (error) {
     if (id !== requestId) return;
-    errorMessage.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Tagihan gagal dimuat.";
+    errorMessage.value = userFacingError(error, "Tagihan gagal dimuat.");
   } finally {
     if (id === requestId) loading.value = false;
   }

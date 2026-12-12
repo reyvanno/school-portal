@@ -262,3 +262,39 @@ This section supersedes older entries above that claim there is no roster/sessio
 3. Provide report card PDF and receipt download routes only if business-approved; no such route is in the inspected OpenAPI.
 4. Provide aggregate dashboard API if accurate totals are required; partial list pages cannot supply global counts.
 5. Provide a 2.4.0 source package, mirror, hash manifest, test harness and sanitized evidence referenced by the handoff to permit independent source and runtime verification.
+
+## Student/teacher experience gaps — 2026-12-12
+
+These gaps come from comparison with `docs/api/academy/openapi.yaml` 2.4.0 and checked-in handoffs. No Odoo requests or mutations were made; the contract does not establish current deployment.
+
+### Profile data and photo
+
+- `GET /api/v1/academy/students/{id}` is documented with student own scope, but `Student` only includes name, NIS/NISN, gender, academic status, department/class identifiers and class name. Birth details, address, contacts, academic-year/enrollment display, homeroom name, and photo are absent.
+- `GET /api/v1/academy/teachers/{id}` is documented for teacher/homeroom roles with own/assigned scope; `Teacher` is limited to name, NIP/NUPTK and account-link fields. No profile-photo upload/update route or safe image field is present in the canonical contract.
+- Needed: extend the existing self-scoped detail response (or provide a self-profile read) with only authorized human-readable biodata and effective school relations. If photo updates are approved, backend must define method, request schema, accepted formats/byte/pixel limits, session/CSRF, response representation and owner/role checks. Frontend does not assume a route or payload.
+
+### Annual schedule
+
+- `GET /api/v2/academy/my-schedule` supports `scope=today|week|semester`, date and role-specific views; there is no academic-year parameter or year-wide mode. `schedule-slots` list access is admin-only.
+- Needed: a session-scoped read for student/subject_teacher that returns all effective schedule occurrences for one academic year, with pagination/completeness metadata, effective/cancelled/substitute behavior, class/subject/teacher/room labels, weekday/slot/times and dates. Do not grant student access to schedule-slot administration.
+
+### Student attendance session context
+
+- Student-only `GET /api/v1/academy/attendance/my` accepts date/page/per_page, but `AcademyAttendanceRecord` contains record/session/student/enrollment IDs, status, reason and marker ID only. Session detail is listed for subject_teacher/admin, not student.
+- Needed: return session date, class/subject/teacher labels, session/slot number, time range and safe note in each self-scoped history row, or provide an equivalent self-scoped detail operation. Preserve unmarked semantics; never infer absence.
+
+### Assignment author, constraints and supporting materials
+
+- `Phase2LearningAssignment` includes assignment/class/subject/semester identifiers, class/subject names, title/type/description/state/dates/max score. It omits assigning-teacher display name, per-task word/file constraints, teacher-provided attachments and external links.
+- Student submission upload on `/api/v2/academy/assignments/{id}/my-submission/files` is separate from teacher task attachments. The integration handoff lists supported extensions and configurable limits, but current staging configuration and upload behavior are unverified.
+- Needed: a safe teacher display label in student-visible assignment DTOs; define per-task constraints if required; define teacher draft create/update support for multiple task attachments and external links with scoped student/teacher reads/downloads. Specify scanning, file validation, effective limits and revision behavior. No URL or payload is presumed here.
+
+### Teaching attendance states and slot filter
+
+- Session list supports date, teaching-assignment/class/subject and `open|submitted`, but not `slot_id`. These states describe attendance recording, not whether the teaching occurrence was completed. Schedule occurrence status only covers `scheduled|cancelled|substitute`.
+- Needed if the portal must report taught/completed lessons: expose authoritative occurrence-completion state and its semantics. Add an authorized exact-slot session filter if list filtering by slot is required. Do not infer completion from elapsed time or attendance submission.
+
+### Grade attribution and CRUD boundaries
+
+- Gradebooks support GET list/detail and PATCH an existing manual component for subject_teacher/admin. No teacher component create/delete operation is declared; submission grading is a separate source and already-graded correction/regrade is undefined. `Phase2GradeComponent` omits the teacher display name for score attribution.
+- Needed only if the UI requires attribution: expose a safe teacher display label in the scoped component DTO. Any regrade operation must specify audit reason, state transition and gradebook/report snapshot recalculation. Keep score calculation and policy limits backend-authoritative.

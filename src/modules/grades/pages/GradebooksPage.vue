@@ -34,10 +34,10 @@ const { semesters, loadingSemesters, semesterError, loadSemesters, semesterLabel
 const { classLabel, academicYearLabel, subjectLabel, semesterLabel: academicSemesterLabel } = useAcademicLabels({ include: ["classes", "academicYears", "semesters", "subjects"] });
 
 const pageDescription = computed(() => auth.hasRole("student")
-  ? "Lihat hasil penilaian dan rincian komponen nilai akademikmu."
+  ? "Lihat hasil penilaian dan rincian komponen nilaimu."
   : auth.hasRole("homeroom_teacher")
-    ? "Pantau gradebook dalam cakupan kelas binaan."
-  : "Pantau gradebook sesuai penugasan dan cakupan akses akunmu.");
+    ? "Pantau nilai dalam cakupan kelas binaan."
+  : "Pantau nilai sesuai penugasan mengajar yang tersedia untuk akunmu.");
 const detailRouteName = computed(() => auth.hasRole("homeroom_teacher") ? "homeroom-grade-detail" : "gradebook-detail");
 
 const stateLabels = { draft: "Draft", submitted: "Diajukan", approved: "Disetujui", locked: "Dikunci" };
@@ -63,7 +63,7 @@ async function fetchGradebooks() {
   } catch (error) {
     if (id !== requestId) return;
     console.error("Gagal memuat gradebook:", error);
-    errorMessage.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Gradebook gagal dimuat.";
+    errorMessage.value = userFacingError(error, "Daftar nilai belum dapat dimuat.");
   } finally {
     if (id === requestId) loading.value = false;
   }
@@ -79,7 +79,7 @@ async function fetchTeachingAssignments() {
   } catch (error) {
     if (current !== teachingAssignmentsRequestId) return;
     console.error("Gagal memuat penugasan mengajar:", error);
-    teachingAssignmentsError.value = error.response?.data?.error?.message || error.response?.data?.message || "Daftar penugasan mengajar belum dapat dimuat.";
+    teachingAssignmentsError.value = userFacingError(error, "Daftar penugasan mengajar belum dapat dimuat.");
   } finally {
     if (current === teachingAssignmentsRequestId) teachingAssignmentsLoading.value = false;
   }
@@ -105,25 +105,25 @@ onBeforeUnmount(() => { requestId++; teachingAssignmentsRequestId++; });
     <section class="academic-page">
       <header class="academic-page__header">
         <div><span class="academic-page__eyebrow">AKADEMIK</span><h1>Nilai Akademik</h1><p>{{ pageDescription }}</p></div>
-        <div v-if="metadata" class="academic-page__total"><strong>{{ metadata.total }}</strong><span>Gradebook</span></div>
+        <div v-if="metadata" class="academic-page__total"><strong>{{ metadata.total }}</strong><span>Daftar nilai</span></div>
       </header>
       <BaseCard>
         <template #header>
-          <div><h2>Daftar Gradebook</h2><p class="muted">Daftar nilai sesuai mata pelajaran dan kelas yang tersedia.</p></div>
+          <div><h2>Daftar Nilai</h2><p class="muted">Nilai sesuai mata pelajaran dan kelas yang tersedia.</p></div>
           <BaseButton variant="outline" size="sm" :loading="loading" @click="fetchGradebooks">Muat ulang</BaseButton>
         </template>
         <form class="filters" @submit.prevent="applySearch">
           <label for="grade-semester-filter">Semester<select id="grade-semester-filter" v-model="selectedSemesterId" :disabled="loadingSemesters"><option value="">Semua semester</option><option v-for="semester in semesters" :key="semester.id" :value="String(semester.id)">{{ semesterLabel(semester) }}</option></select></label>
           <label v-if="auth.hasRole('subject_teacher')" for="grade-teaching-assignment-filter">Penugasan mengajar<select id="grade-teaching-assignment-filter" v-model="selectedTeachingAssignmentId" :disabled="teachingAssignmentsLoading"><option value="">Semua penugasan saya</option><option v-for="assignment in teachingAssignments" :key="assignment.id" :value="String(assignment.id)">{{ classLabel(assignment.class_id) }} · {{ subjectLabel(assignment.subject_id) }} · {{ academicYearLabel(assignment.academic_year_id) }}</option></select></label>
-          <label v-if="auth.hasRole('subject_teacher')" for="grade-student-search">Cari gradebook<input id="grade-student-search" v-model="searchText" type="search" placeholder="Cari dalam gradebook yang diizinkan" /></label>
+          <label v-if="auth.hasRole('subject_teacher')" for="grade-student-search">Cari nilai<input id="grade-student-search" v-model="searchText" type="search" placeholder="Cari nama siswa atau mata pelajaran" /></label>
           <BaseButton v-if="auth.hasRole('subject_teacher')" type="submit" variant="outline" :loading="loading">Cari</BaseButton>
         </form>
         <BaseAlert v-if="teachingAssignmentsError" variant="danger" title="Penugasan mengajar gagal dimuat"><div class="error-row"><span>{{ teachingAssignmentsError }}</span><BaseButton size="sm" variant="outline" :loading="teachingAssignmentsLoading" @click="fetchTeachingAssignments">Coba lagi</BaseButton></div></BaseAlert>
-        <BaseAlert v-else-if="auth.hasRole('subject_teacher') && !teachingAssignmentsLoading && teachingAssignments.length === 0" variant="info" title="Belum ada penugasan mengajar">Gradebook hanya tersedia untuk penugasan yang dikembalikan akun guru.</BaseAlert>
+          <BaseAlert v-else-if="auth.hasRole('subject_teacher') && !teachingAssignmentsLoading && teachingAssignments.length === 0" variant="info" title="Belum ada penugasan mengajar">Nilai akan tersedia setelah ada penugasan mengajar untuk akun guru.</BaseAlert>
         <BaseAlert v-if="semesterError" variant="info" title="Filter semester tidak tersedia"><div class="error-row"><span>{{ semesterError }}</span><BaseButton size="sm" variant="outline" :loading="loadingSemesters" @click="loadSemesters">Coba lagi</BaseButton></div></BaseAlert>
-        <BaseAlert v-if="errorMessage" variant="danger" title="Gradebook gagal dimuat"><div class="error-row"><span>{{ errorMessage }}</span><BaseButton size="sm" variant="outline" @click="fetchGradebooks">Coba lagi</BaseButton></div></BaseAlert>
+          <BaseAlert v-if="errorMessage" variant="danger" title="Nilai belum dapat dimuat"><div class="error-row"><span>{{ errorMessage }}</span><BaseButton size="sm" variant="outline" @click="fetchGradebooks">Coba lagi</BaseButton></div></BaseAlert>
         <div v-else-if="loading" class="skeleton-list"><BaseSkeleton variant="rounded" height="92px" :count="3" /></div>
-        <BaseEmptyState v-else-if="metadata && metadata.total === 0" title="Belum ada data nilai" description="Gradebook belum tersedia untuk akunmu pada semester atau penugasan yang aktif." />
+        <BaseEmptyState v-else-if="metadata && metadata.total === 0" title="Belum ada data nilai" description="Nilai belum tersedia pada semester atau penugasan yang aktif." />
         <div v-else-if="metadata" class="record-list">
           <article v-for="item in gradebooks" :key="item.id" class="record-card">
             <div class="record-card__main">

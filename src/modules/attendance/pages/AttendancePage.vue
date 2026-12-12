@@ -9,6 +9,7 @@ import BasePagination from "@/components/common/BasePagination.vue";
 import BaseSelect from "@/components/common/BaseSelect.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
+import { userFacingError } from "@/utils/user-facing-error";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import {
   getMyAttendance,
@@ -85,10 +86,7 @@ function formatDate(value) {
 }
 
 function errorText(error, fallback) {
-  return error.response?.data?.error?.message ||
-    error.response?.data?.message ||
-    error.message ||
-    fallback;
+  return userFacingError(error, fallback);
 }
 
 async function fetchAttendance() {
@@ -293,9 +291,7 @@ onBeforeUnmount(() => {
           <div class="attendance-page__card-heading">
             <div>
               <h2 class="attendance-page__card-title">Riwayat Kehadiran</h2>
-              <p class="attendance-page__card-description">
-                Catatan sesi kehadiran yang tercatat pada akun siswa aktif.
-              </p>
+              <p class="attendance-page__card-description">Catatan kehadiran yang tercatat untuk akunmu.</p>
             </div>
           </div>
         </template>
@@ -322,28 +318,32 @@ onBeforeUnmount(() => {
           </div>
         </BaseAlert>
 
-        <div v-else-if="attendanceLoading" class="attendance-page__loading" aria-label="Memuat riwayat kehadiran">
+        <BaseAlert v-if="!attendanceError && !attendanceLoading && records.length" variant="info" title="Rincian sesi belum tersedia">
+          Catatan yang tersedia belum mencantumkan tanggal, mata pelajaran, pengajar, kelas, atau jam pelajaran.
+        </BaseAlert>
+
+        <div v-if="attendanceLoading" class="attendance-page__loading" aria-label="Memuat riwayat kehadiran">
           <BaseSkeleton variant="rounded" height="76px" :count="3" />
         </div>
 
         <BaseEmptyState
-          v-else-if="metadata && metadata.total === 0"
+          v-else-if="!attendanceError && metadata && metadata.total === 0"
           title="Belum ada riwayat kehadiran"
           :description="selectedDate ? 'Tidak ada catatan kehadiran pada tanggal tersebut.' : 'Belum ada catatan kehadiran untuk akunmu.'"
         />
         <BaseEmptyState
-          v-else-if="metadata && records.length === 0"
+          v-else-if="!attendanceError && metadata && records.length === 0"
           title="Tidak ada catatan di halaman ini"
           description="Coba buka halaman riwayat lainnya."
         />
 
-        <div v-else-if="metadata" class="attendance-list">
+        <div v-else-if="!attendanceError && metadata && records.length" class="attendance-list">
           <article v-for="record in records" :key="record.id" class="attendance-record">
             <div class="attendance-record__main">
               <span class="attendance-record__status" :class="`attendance-record__status--${record.status}`">
-                {{ statusLabels[record.status] }}
+              {{ statusLabels[record.status] || "Status belum tersedia" }}
               </span>
-              <p class="attendance-record__session">Catatan kehadiran</p>
+              <p class="attendance-record__session">Catatan kehadiran pribadi</p>
             </div>
             <p v-if="record.reason" class="attendance-record__reason">{{ record.reason }}</p>
           </article>

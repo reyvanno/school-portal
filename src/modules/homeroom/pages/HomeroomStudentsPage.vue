@@ -10,6 +10,7 @@ import BasePagination from "@/components/common/BasePagination.vue";
 import BaseSearch from "@/components/common/BaseSearch.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
+import { userFacingError } from "@/utils/user-facing-error";
 import { getAllHomeroomAssignments, getHomeroomStudents } from "../services/homeroom.service";
 
 const students = ref([]); const meta = ref(null); const loading = ref(false); const error = ref("");
@@ -21,7 +22,7 @@ async function load() {
   const request = ++requestId; loading.value = true; error.value = "";
   if (!selectedAssignment.value) { students.value = []; meta.value = null; loading.value = false; return; }
   try { const result = await getHomeroomStudents({ page: page.value, perPage, search: search.value, classId: selectedAssignment.value.class_id, academicYearId: selectedAssignment.value.academic_year_id }); if (request !== requestId) return; students.value = result.data; meta.value = result.meta; }
-  catch (cause) { if (request !== requestId) return; console.error("Gagal memuat siswa binaan:", cause); error.value = cause.response?.data?.error?.message || "Data siswa belum dapat dimuat. Coba lagi."; }
+  catch (cause) { if (request !== requestId) return; console.error("Gagal memuat siswa binaan:", cause); error.value = userFacingError(cause, "Data siswa belum dapat dimuat. Coba lagi."); }
   finally { if (request === requestId) loading.value = false; }
 }
 function searchChanged(value) { search.value = value; page.value = 1; clearTimeout(debounce); debounce = setTimeout(load, 300); }
@@ -31,7 +32,7 @@ async function loadAssignments() {
     assignments.value = await getAllHomeroomAssignments();
     if (!assignments.value.some((item) => String(item.id) === selectedAssignmentId.value)) selectedAssignmentId.value = assignments.value[0] ? String(assignments.value[0].id) : "";
     if (!assignments.value.length) { students.value = []; meta.value = null; }
-  } catch (cause) { console.error("Gagal memuat kelas binaan:", cause); error.value = cause.response?.data?.error?.message || "Daftar kelas binaan belum dapat dimuat."; }
+  } catch (cause) { console.error("Gagal memuat kelas binaan:", cause); error.value = userFacingError(cause, "Daftar kelas binaan belum dapat dimuat."); }
 }
 watch([page, selectedAssignmentId], load, { immediate: true });
 loadAssignments();

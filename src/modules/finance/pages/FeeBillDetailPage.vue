@@ -21,7 +21,7 @@ const paymentStatus = { posted: "Berhasil dicatat", reversed: "Dibalik" };
 async function loadBill() {
   loading.value = true; errorMessage.value = "";
   try { const result = await getMyFeeBill(route.params.id); if (active) bill.value = result; }
-  catch (error) { if (active) errorMessage.value = error.response?.data?.error?.message || error.response?.data?.message || error.message || "Detail tagihan gagal dimuat."; }
+  catch (error) { if (active) errorMessage.value = userFacingError(error, "Detail tagihan gagal dimuat."); }
   finally { if (active) loading.value = false; }
 }
 loadBill();

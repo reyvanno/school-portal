@@ -294,16 +294,26 @@ export async function gradeSubmission(submissionId, { score, feedback = null } =
   return assertSubmission(response.data);
 }
 
-function fileMimetypeIsSupported(file) {
+const submissionFileTypes = {
+  pdf: ["application/pdf"],
+  doc: ["application/msword", "application/x-ole-storage"],
+  docx: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/zip"],
+  xls: ["application/vnd.ms-excel", "application/x-ole-storage"],
+  xlsx: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/zip"],
+  ppt: ["application/vnd.ms-powerpoint", "application/x-ole-storage"],
+  pptx: ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/zip"],
+  jpg: ["image/jpeg"],
+  jpeg: ["image/jpeg"],
+  png: ["image/png"],
+};
+
+export const supportedSubmissionExtensions = Object.keys(submissionFileTypes);
+export const submissionFileLimits = Object.freeze({ maxFiles: 5, maxFileBytes: 10 * 1024 * 1024, maxTotalBytes: 25 * 1024 * 1024 });
+
+export function isSupportedSubmissionFile(file) {
   const extension = file.name.split(".").pop()?.toLowerCase();
-  const types = {
-    pdf: ["application/pdf"], doc: ["application/msword"],
-    docx: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
-    xls: ["application/vnd.ms-excel"], xlsx: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
-    ppt: ["application/vnd.ms-powerpoint"], pptx: ["application/vnd.openxmlformats-officedocument.presentationml.presentation"],
-    jpg: ["image/jpeg"], jpeg: ["image/jpeg"], png: ["image/png"],
-  };
-  return Boolean(types[extension] && (!file.type || file.type === "application/octet-stream" || types[extension].includes(file.type)));
+  const acceptedTypes = submissionFileTypes[extension];
+  return Boolean(acceptedTypes && (!file.type || acceptedTypes.includes(file.type)));
 }
 
 function assertSubmissionFileHistory(payload) {
@@ -335,10 +345,13 @@ export async function getSubmissionFiles(submissionId) {
 
 export async function uploadMySubmissionFiles(assignmentId, { files, content = "", reason = "" } = {}) {
   const id = Number(assignmentId);
-  if (!isPositiveInteger(id) || !Array.isArray(files) || files.length < 1 || !files.every(fileMimetypeIsSupported)) {
-    throw new Error("Pilih setidaknya satu berkas dengan ekstensi dan tipe yang didukung.");
+  if (!isPositiveInteger(id) || !Array.isArray(files) || files.length < 1 || !files.every(isSupportedSubmissionFile)) {
+    throw new Error("Pilih setidaknya satu berkas pembelajaran dengan format yang didukung.");
   }
   if (content.length > 20000) throw new Error("Keterangan pengumpulan melebihi batas kontrak.");
+  if (files.length > submissionFileLimits.maxFiles || files.some((file) => file.size > submissionFileLimits.maxFileBytes) || files.reduce((total, file) => total + file.size, 0) > submissionFileLimits.maxTotalBytes) {
+    throw new Error("Batas unggah adalah 5 berkas, maksimal 10 MiB per berkas dan 25 MiB seluruhnya.");
+  }
   const token = await getCsrfToken();
   const form = new FormData();
   for (const file of files) form.append("files", file, file.name);

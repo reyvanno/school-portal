@@ -7,6 +7,7 @@ import BaseButton from "@/components/common/BaseButton.vue";
 import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import { useAuthStore } from "@/stores/auth.store";
+import { userFacingError } from "@/utils/user-facing-error";
 import { getDashboardSchedule } from "../services/dashboard.service";
 import { getLearningAssignments } from "@/modules/assignments/services/assignments.service";
 import { getMyFeeBills } from "@/modules/finance/services/finance.service";
@@ -22,7 +23,7 @@ const props = defineProps({
 
 const auth = useAuthStore();
 const user = computed(() => auth.user || {});
-const displayName = computed(() => user.value.name || user.value.display_name || user.value.login || "Pengguna");
+const displayName = computed(() => user.value.name || user.value.display_name || "Pengguna");
 const isStudent = computed(() => props.audience === "student");
 const today = new Intl.DateTimeFormat("id-ID", {
   weekday: "long",
@@ -95,7 +96,7 @@ async function loadSchedule() {
     if (request === activeRequests.schedule) schedule.value = result;
   } catch (error) {
     if (request !== activeRequests.schedule) return;
-    scheduleError.value = error.response?.data?.error?.message || error.message || "Jadwal belum dapat dimuat.";
+    scheduleError.value = userFacingError(error, "Jadwal belum dapat dimuat.");
   } finally {
     if (request === activeRequests.schedule) scheduleLoading.value = false;
   }
