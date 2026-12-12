@@ -29,6 +29,13 @@ export const navigation = [
     ],
   },
   {
+    label: "Perpustakaan",
+    icon: "library",
+    path: "/library",
+    requiresAuth: true,
+    allowedRoles: ["student", "subject_teacher", "homeroom_teacher"],
+  },
+  {
     label: "Wali Kelas",
     icon: "homeroom",
     children: [

@@ -5,7 +5,8 @@ import assignmentsRoutes from "./assignments/assignments.routes";
 import gradesRoutes from "./grades/grades.routes";
 import financeRoutes from "./finance/finance.routes";
 import homeroomRoutes from "./homeroom/homeroom.routes";
+import libraryRoutes from "./library/library.routes";
 
-const moduleRoutes = [...profileRoutes, ...scheduleRoutes, ...attendanceRoutes, ...assignmentsRoutes, ...gradesRoutes, ...financeRoutes, ...homeroomRoutes];
+const moduleRoutes = [...profileRoutes, ...scheduleRoutes, ...attendanceRoutes, ...assignmentsRoutes, ...gradesRoutes, ...financeRoutes, ...homeroomRoutes, ...libraryRoutes];
 
 export default moduleRoutes;

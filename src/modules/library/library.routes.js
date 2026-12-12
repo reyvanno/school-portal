@@ -9,8 +9,6 @@ const libraryRoutes = [
         "student",
         "subject_teacher",
         "homeroom_teacher",
-        "library_staff",
-        "system_admin",
       ],
       title: "Perpustakaan",
     },

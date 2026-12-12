@@ -12,6 +12,7 @@ defineProps({ name: { type: String, required: true } });
     <template v-else-if="name === 'grades'"><path d="M5 20V9m7 11V4m7 16v-7"/><path d="M3 20h18"/></template>
     <template v-else-if="name === 'report'"><path d="M7 3h8l4 4v14H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M15 3v5h5M9 13h6M9 17h6"/></template>
     <template v-else-if="name === 'finance' || name === 'bill' || name === 'payment'"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18m-13 5h3"/></template>
+    <template v-else-if="name === 'library'"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H12v17H6.5A2.5 2.5 0 0 0 4 22V5.5Z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H12v17h5.5a2.5 2.5 0 0 1 2.5 2V5.5Z"/></template>
     <template v-else-if="name === 'students' || name === 'homeroom'"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2"/></template>
     <template v-else-if="name === 'account'"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></template>
     <template v-else><path d="M10 17l5-5-5-5M15 12H3M21 4v16"/></template>
