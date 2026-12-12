@@ -29,6 +29,14 @@ export const navigation = [
     ],
   },
   {
+    label: "Koperasi",
+    icon: "cooperative",
+    children: [
+      { label: "Katalog Koperasi", icon: "cooperative", path: "/cooperative", requiresAuth: true, allowedRoles: ["student"] },
+      { label: "Pesanan Koperasi", icon: "bill", path: "/cooperative/orders", requiresAuth: true, allowedRoles: ["student"] },
+    ],
+  },
+  {
     label: "Wali Kelas",
     icon: "homeroom",
     children: [
