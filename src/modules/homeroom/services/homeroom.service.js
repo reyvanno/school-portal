@@ -1,13 +1,18 @@
 import api from "@/api/client";
 import { getSemesters, getAllSemesters } from "@/services/academic-reference.service";
+import { mockSppBill, mockSppBills, mockSppSummary } from "../mocks/spp.mock";
 
 const HOMEROOM_ASSIGNMENTS = "/api/v1/academy/homeroom-assignments";
 const STUDENTS = "/api/v1/academy/students";
 const CLASS_ENROLLMENTS = "/api/v1/academy/class-enrollments";
 const ATTENDANCE_RECAP = "/api/v1/academy/attendance/homeroom/recap";
 const MY_SCHEDULE = "/api/v2/academy/my-schedule";
+// Mode data contoh SPP (sementara). Aktif hanya bila VITE_HOMEROOM_SPP_MOCK=true di .env.local.
+export const SPP_MOCK_ENABLED = import.meta.env.VITE_HOMEROOM_SPP_MOCK === "true";
+
 const SPP_HOMEROOM_SUMMARY = "/api/v1/academy/spp/homeroom-summary";
 const SPP_HOMEROOM_BILLS = "/api/v1/academy/spp/homeroom-bills";
+const SPP_BILLS = "/api/v1/academy/spp/bills";
 
 function positiveInteger(value) {
   return Number.isSafeInteger(Number(value)) && Number(value) > 0;
@@ -169,6 +174,7 @@ const isFiniteNumber = (value) => typeof value === "number" && Number.isFinite(v
 
 export async function getHomeroomSppSummary(classId) {
   if (!positiveInteger(classId)) throw new Error("Pilih kelas yang valid.");
+  if (SPP_MOCK_ENABLED) return mockSppSummary(Number(classId));
   const response = await api.get(SPP_HOMEROOM_SUMMARY, { params: { class_id: Number(classId) } });
   const data = response.data?.data;
   if (
@@ -181,6 +187,7 @@ export async function getHomeroomSppSummary(classId) {
 
 export async function getHomeroomSppBills(classId, { page = 1, perPage = 20 } = {}) {
   if (!positiveInteger(classId)) throw new Error("Pilih kelas yang valid.");
+  if (SPP_MOCK_ENABLED) return mockSppBills(Number(classId), { page, perPage });
   const response = await api.get(SPP_HOMEROOM_BILLS, {
     params: { class_id: Number(classId), page, per_page: perPage },
   });
@@ -193,4 +200,21 @@ export async function getHomeroomSppBills(classId, { page = 1, perPage = 20 } = 
     typeof item.due_date === "string" && typeof item.payment_status === "string" && typeof item.overdue === "boolean"
   )) throw new Error("Struktur tagihan SPP kelas tidak valid.");
   return result;
+}
+
+export async function getHomeroomSppBill(billId) {
+  const id = Number(billId);
+  if (!positiveInteger(id)) throw new Error("ID tagihan tidak valid.");
+  if (SPP_MOCK_ENABLED) return mockSppBill(id);
+  const response = await api.get(`${SPP_BILLS}/${id}`);
+  const item = response.data?.data;
+  if (
+    response.data?.success !== true || !item || Number(item.id) !== id ||
+    !positiveInteger(item.student_id) ||
+    !Number.isSafeInteger(item.period_year) || !Number.isSafeInteger(item.period_month) ||
+    item.period_month < 1 || item.period_month > 12 ||
+    !isFiniteNumber(item.total_amount) || !isFiniteNumber(item.paid_amount) || !isFiniteNumber(item.balance_amount) ||
+    typeof item.due_date !== "string" || typeof item.payment_status !== "string" || typeof item.overdue !== "boolean"
+  ) throw new Error("Format detail tagihan SPP tidak sesuai kontrak.");
+  return item;
 }

@@ -42,6 +42,12 @@ const homeroomRoutes = [
     meta: { requiresAuth: true, allowedRoles: ["homeroom_teacher"], title: "SPP Kelas" },
   },
   {
+    path: "/homeroom/spp/:id",
+    name: "homeroom-spp-detail",
+    component: () => import("./pages/HomeroomSppDetailPage.vue"),
+    meta: { requiresAuth: true, allowedRoles: ["homeroom_teacher"], title: "Rincian Tagihan SPP" },
+  },
+  {
     path: "/homeroom/reports",
     name: "homeroom-reports",
     component: () => import("../grades/pages/ReportCardsPage.vue"),

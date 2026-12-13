@@ -7,7 +7,7 @@ import BaseButton from "@/components/common/BaseButton.vue";
 import BaseCard from "@/components/common/BaseCard.vue";
 import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
-import { getAllHomeroomAssignments, getHomeroomSchedule, getHomeroomStudents } from "../services/homeroom.service";
+import { SPP_MOCK_ENABLED, getAllHomeroomAssignments, getHomeroomSchedule, getHomeroomSppSummary, getHomeroomStudents } from "../services/homeroom.service";
 
 const assignments = ref([]);
 const loading = ref(false);
@@ -19,6 +19,10 @@ const scheduleError = ref("");
 const selectedClass = ref("");
 let assignmentRequest = 0;
 let scheduleRequest = 0;
+let sppRequest = 0;
+const sppSummary = ref(null);
+const sppLoading = ref(false);
+const sppError = ref("");
 const classes = computed(() => [...new Set(assignments.value.map((item) => item.class_id))]);
 
 // Ikon (gaya garis, 24x24) untuk kartu statistik dan pintasan. Konstanta statis, bukan data dari server.
@@ -29,6 +33,7 @@ const ICONS = {
   attendance: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/>',
   grades: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
   report: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+  spp: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
 };
 
 const QUICK_LINKS = [
@@ -36,6 +41,8 @@ const QUICK_LINKS = [
   { label: "Absensi Kelas", to: "/homeroom/attendance", icon: "attendance" },
   { label: "Monitoring Nilai", to: "/homeroom/grades", icon: "grades" },
   { label: "Rapor Kelas", to: "/homeroom/reports", icon: "report" },
+  { label: "Jadwal Kelas", to: "/homeroom/schedule", icon: "clock" },
+  { label: "SPP Kelas", to: "/homeroom/spp", icon: "spp" },
 ];
 
 // Kartu statistik hanya memakai data yang benar-benar dikembalikan server.
@@ -44,6 +51,29 @@ const scheduleStat = computed(() => {
   if (loading.value || scheduleLoading.value) return "…";
   return schedule.value.length;
 });
+
+// Ringkasan SPP dimuat terpisah: bila gagal, hanya kartu SPP yang menampilkan "—" dan bagian lain tidak terpengaruh.
+const rupiah = (value) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
+const sppStat = computed(() => {
+  if (sppError.value || !selectedClass.value) return "—";
+  if (sppLoading.value || !sppSummary.value) return "…";
+  return rupiah(sppSummary.value.outstanding_amount);
+});
+
+async function loadSpp() {
+  const request = ++sppRequest;
+  sppSummary.value = null; sppError.value = "";
+  if (!selectedClass.value) return;
+  sppLoading.value = true;
+  try {
+    const result = await getHomeroomSppSummary(Number(selectedClass.value));
+    if (request === sppRequest) sppSummary.value = result;
+  } catch (cause) {
+    if (request !== sppRequest) return;
+    console.error("Gagal memuat ringkasan SPP kelas:", cause);
+    sppError.value = cause.response?.data?.error?.message || cause.message || "Ringkasan SPP belum dapat dimuat.";
+  } finally { if (request === sppRequest) sppLoading.value = false; }
+}
 
 async function loadAssignments() {
   const request = ++assignmentRequest;
@@ -81,8 +111,9 @@ async function loadSchedule() {
 }
 
 watch(selectedClass, loadSchedule);
+watch(selectedClass, loadSpp);
 loadAssignments();
-onBeforeUnmount(() => { assignmentRequest++; scheduleRequest++; });
+onBeforeUnmount(() => { assignmentRequest++; scheduleRequest++; sppRequest++; });
 </script>
 
 <template>
@@ -107,6 +138,10 @@ onBeforeUnmount(() => { assignmentRequest++; scheduleRequest++; });
         <article class="stat-card">
           <span class="stat-icon stat-icon--amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS.clock"></svg></span>
           <div class="stat-copy"><p class="stat-label">Sesi pelajaran hari ini</p><p class="stat-value">{{ scheduleStat }}</p><p class="stat-hint">Dari jadwal kelas yang dipilih</p></div>
+        </article>
+        <article class="stat-card">
+          <span class="stat-icon stat-icon--red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="ICONS.spp"></svg></span>
+          <div class="stat-copy"><p class="stat-label">Tunggakan SPP</p><p class="stat-value">{{ sppStat }}</p><p class="stat-hint">{{ SPP_MOCK_ENABLED ? "Data contoh (dummy)" : "Dari ringkasan SPP kelas" }}</p></div>
         </article>
       </section>
 
@@ -142,11 +177,12 @@ onBeforeUnmount(() => { assignmentRequest++; scheduleRequest++; });
 .muted{margin:0;color:#64748b;font-size:13px;line-height:1.6}
 :deep(.base-card__heading h2){margin:0 0 2px;color:#0f172a;font-size:16px;font-weight:600}
 
-.stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .stat-card{display:flex;align-items:center;gap:16px;min-width:0;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
 .stat-icon{display:flex;align-items:center;justify-content:center;flex:0 0 44px;width:44px;height:44px;border-radius:8px}
 .stat-icon svg{width:20px;height:20px}
 .stat-icon--blue{background:#dbeafe;color:#1d4ed8}
+.stat-icon--red{background:#fee2e2;color:#b91c1c}
 .stat-icon--green{background:#dcfce7;color:#15803d}
 .stat-icon--amber{background:#fef3c7;color:#b45309}
 .stat-copy{min-width:0}
@@ -155,7 +191,7 @@ onBeforeUnmount(() => { assignmentRequest++; scheduleRequest++; });
 .stat-value{color:#0f172a;font-size:20px;font-weight:700;line-height:1.4}
 .stat-hint{color:#64748b;font-size:12px}
 
-.quick-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.quick-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
 .quick-link{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;color:#334155;font-size:14px;font-weight:500;text-align:center;transition:border-color .15s ease,background-color .15s ease}
 .quick-link:hover{border-color:#93c5fd;background:#eff6ff}
 .quick-icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:8px;background:#dbeafe;color:#1d4ed8}
@@ -181,7 +217,7 @@ onBeforeUnmount(() => { assignmentRequest++; scheduleRequest++; });
 .alert-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .skeletons{display:grid;gap:9px}
 
-@media(max-width:1100px){.quick-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.stat-grid{grid-template-columns:1fr}}
 @media(max-width:620px){.alert-row{align-items:flex-start;flex-direction:column}.schedule-list li{align-items:flex-start;flex-direction:column;gap:4px}.schedule-time{flex-basis:auto}.class-select,.class-select select{width:100%}}
 </style>

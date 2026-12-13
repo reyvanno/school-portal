@@ -7,7 +7,7 @@ import BaseCard from "@/components/common/BaseCard.vue";
 import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BasePagination from "@/components/common/BasePagination.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
-import { getAllHomeroomAssignments, getAllHomeroomStudents, getHomeroomSppBills, getHomeroomSppSummary } from "../services/homeroom.service";
+import { SPP_MOCK_ENABLED, getAllHomeroomAssignments, getAllHomeroomStudents, getHomeroomSppBills, getHomeroomSppSummary } from "../services/homeroom.service";
 
 const assignments = ref([]);
 const loadingAssignments = ref(false);
@@ -111,7 +111,7 @@ async function loadNames() {
   const request = ++namesRequest;
   names.value = new Map(); namesError.value = "";
   const selected = selectedAssignment.value;
-  if (!selected) return;
+  if (!selected || SPP_MOCK_ENABLED) return;
   try {
     const students = await getAllHomeroomStudents({ classId: selected.class_id, academicYearId: selected.academic_year_id });
     if (request === namesRequest) names.value = new Map(students.map((student) => [Number(student.id), student.name]));
@@ -146,6 +146,7 @@ onBeforeUnmount(() => { assignmentRequest++; summaryRequest++; billsRequest++; n
         <BaseButton size="sm" variant="outline" :loading="loadingAssignments || summaryLoading || billsLoading" @click="loadAssignments().then(reload)">Muat ulang</BaseButton>
       </header>
 
+      <BaseAlert v-if="SPP_MOCK_ENABLED" variant="info" title="Mode data contoh">Tabel dan ringkasan di halaman ini memakai data dummy sementara, bukan dari Odoo.</BaseAlert>
       <BaseAlert v-if="assignmentError" variant="danger" title="Kelas belum dapat dimuat"><div class="alert-row"><span>{{ assignmentError }}</span><BaseButton size="sm" variant="outline" @click="loadAssignments">Coba lagi</BaseButton></div></BaseAlert>
       <BaseAlert v-if="summaryError" variant="warning" title="Ringkasan SPP belum tersedia"><div class="alert-row"><span>{{ summaryError }}</span><BaseButton size="sm" variant="outline" @click="loadSummary">Coba lagi</BaseButton></div></BaseAlert>
 
@@ -182,16 +183,17 @@ onBeforeUnmount(() => { assignmentRequest++; summaryRequest++; billsRequest++; n
           <BaseAlert v-if="namesError" variant="warning" title="Nama siswa belum tersedia">{{ namesError }}</BaseAlert>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Siswa</th><th>Periode</th><th>Jatuh tempo</th><th class="num">Total</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Status</th></tr></thead>
+              <thead><tr><th>Siswa</th><th>Periode</th><th>Jatuh tempo</th><th class="num">Total</th><th class="num">Dibayar</th><th class="num">Sisa</th><th>Status</th><th><span class="sr-only">Aksi</span></th></tr></thead>
               <tbody>
                 <tr v-for="item in bills" :key="item.id">
-                  <td data-label="Siswa" class="name-cell">{{ names.get(Number(item.student_id)) || `Siswa #${item.student_id}` }}</td>
+                  <td data-label="Siswa" class="name-cell">{{ names.get(Number(item.student_id)) || item.student_name || `Siswa #${item.student_id}` }}</td>
                   <td data-label="Periode">{{ period(item) }}</td>
                   <td data-label="Jatuh tempo">{{ formatDate(item.due_date) }}</td>
                   <td data-label="Total" class="num">{{ rupiah(item.total_amount) }}</td>
                   <td data-label="Dibayar" class="num">{{ rupiah(item.paid_amount) }}</td>
                   <td data-label="Sisa" class="num"><strong>{{ rupiah(item.balance_amount) }}</strong></td>
                   <td data-label="Status"><span class="badge" :class="`badge--${statusInfo(item.payment_status).tone}`">{{ statusInfo(item.payment_status).label }}</span><span v-if="item.overdue && item.payment_status !== 'paid' && item.payment_status !== 'cancelled'" class="badge badge--danger badge--spaced">Terlambat</span></td>
+                  <td class="action-cell"><RouterLink :to="{ name: 'homeroom-spp-detail', params: { id: item.id } }">Rincian <span aria-hidden="true">›</span></RouterLink></td>
                 </tr>
               </tbody>
             </table>
@@ -231,7 +233,7 @@ onBeforeUnmount(() => { assignmentRequest++; summaryRequest++; billsRequest++; n
 .filters select{min-height:38px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#0f172a;font:inherit;font-size:14px}
 
 .table-wrap{width:100%;overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
-table{width:100%;min-width:860px;border-collapse:collapse}
+table{width:100%;min-width:960px;border-collapse:collapse}
 th,td{padding:12px 16px;text-align:left;font-size:14px;color:#475569}
 th{background:#f8fafc;color:#64748b;font-size:12px;font-weight:500;letter-spacing:.04em;text-transform:uppercase}
 tbody tr{border-top:1px solid #e2e8f0}
@@ -239,6 +241,10 @@ tbody tr:hover td{background:#f8fafc}
 .name-cell{color:#0f172a;font-weight:500}
 .num{text-align:right;white-space:nowrap}
 td strong{color:#0f172a;font-weight:600}
+.action-cell{text-align:right}
+td a{color:#1d4ed8;font-weight:500;text-decoration:none;white-space:nowrap}
+td a:hover{text-decoration:underline}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 
 .badge{display:inline-block;padding:2px 10px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
 .badge--spaced{margin-left:6px}
@@ -264,5 +270,7 @@ td strong{color:#0f172a;font-weight:600}
   td{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border:0;text-align:right}
   td::before{content:attr(data-label);color:#64748b;font-size:12px;text-align:left}
   tbody tr:hover td{background:transparent}
+  .action-cell{justify-content:flex-end}
+  .action-cell::before{content:none}
 }
 </style>
