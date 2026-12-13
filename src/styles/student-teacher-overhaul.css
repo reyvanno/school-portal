@@ -1,0 +1,247 @@
+/* Student and subject-teacher experience layer. Kept separate from cross-module WIP styles. */
+:root {
+  --color-page: #f2f5f8;
+  --color-surface: #fff;
+  --color-surface-subtle: #f7f9fb;
+  --color-text: #243448;
+  --color-text-strong: #15283f;
+  --color-muted: #6e7d8e;
+  --color-primary: #3479b7;
+  --color-primary-hover: #28669f;
+  --color-primary-soft: #eaf3fa;
+  --color-primary-ring: rgb(52 121 183 / 20%);
+  --color-secondary: #172b40;
+  --color-accent: #d6a241;
+  --color-border: #dfe6ec;
+  --color-danger: #b94343;
+  --color-success: #15815c;
+  --color-warning: #9a6818;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --shadow-card: 0 2px 10px rgb(26 48 69 / 4%);
+  --shadow-float: 0 16px 40px rgb(22 41 61 / 12%);
+}
+
+html { scroll-padding-top: 78px; }
+body { color: var(--color-text); background: var(--color-page); }
+button, input, select, textarea { font-family: inherit; }
+
+/* Shared authenticated shell */
+.dashboard-shell { min-height: 100dvh; background: var(--color-page); color: var(--color-text); }
+.dashboard-shell .sidebar { width: 256px; flex-basis: 256px; padding: 18px 14px 14px; border-right: 1px solid rgb(255 255 255 / 5%); background: var(--color-secondary); color: #e7eef5; }
+.dashboard-shell .sidebar-brand { top: -18px; margin: -18px 0 12px; padding: 19px 9px 17px; background: var(--color-secondary); }
+.dashboard-shell .brand-mark { width: 39px; height: 39px; flex-basis: 39px; border: 1px solid rgb(255 255 255 / 12%); border-radius: 12px; background: #3479b7; box-shadow: none; }
+.dashboard-shell .sidebar-brand strong { font-size: 13px; letter-spacing: -.2px; }
+.dashboard-shell .sidebar-brand small { margin-top: 4px; color: #a7b7c8; font-size: 10px; }
+.dashboard-shell .nav-caption { padding: 14px 12px 8px; color: #91a3b5; font-size: 10px; letter-spacing: .12em; }
+.dashboard-shell .side-nav { gap: 4px; }
+.dashboard-shell .side-link { min-height: 43px; gap: 11px; padding-inline: 11px; border-radius: 9px; color: #d0dbe5; font-size: 12px; font-weight: 600; transition: background-color .16s ease, color .16s ease; }
+.dashboard-shell .side-link:hover:not(.side-link--active) { background: rgb(255 255 255 / 8%); color: #fff; }
+.dashboard-shell .side-link--active { background: #3479b7; color: #fff; box-shadow: none; }
+.dashboard-shell .side-nav-child { min-height: 39px; margin-left: 12px; border-left: 1px solid rgb(255 255 255 / 18%); border-radius: 0 8px 8px 0; padding-left: 12px; font-size: 11px; }
+.dashboard-shell .side-nav-child.side-link--active { border-left-color: #b9ddf5; background: rgb(52 121 183 / 35%); }
+.dashboard-shell .sidebar-profile { margin: 0 2px 8px; padding: 10px; border-color: rgb(255 255 255 / 14%); border-radius: 11px; }
+.dashboard-shell .sidebar-profile:hover { background: rgb(255 255 255 / 8%); }
+.dashboard-shell .sidebar-profile__avatar { background: #3479b7; }
+.dashboard-shell .sidebar-profile__copy strong { font-size: 12px; }
+.dashboard-shell .sidebar-profile__copy small { font-size: 10px; }
+.dashboard-shell .logout-link { min-height: 40px; color: #f0d2d0; }
+.dashboard-shell .dashboard-main { min-width: 0; background: var(--color-page); }
+.dashboard-shell .topbar { position: relative; z-index: 15; height: 70px; flex-basis: 70px; padding-inline: clamp(18px, 3vw, 38px); border-bottom: 1px solid #e3e8ed; background: #fff; box-shadow: 0 1px 4px rgb(30 52 73 / 3%); }
+.dashboard-shell .topbar-product-copy > strong, .dashboard-shell .base-breadcrumb__current, .dashboard-shell .user-copy strong { color: #26394d; }
+.dashboard-shell .topbar-product-copy > strong, .dashboard-shell .topbar-product-copy .base-breadcrumb :is(a, span), .dashboard-shell .user-copy strong { font-size: 12px; }
+.dashboard-shell .user-avatar { width: 38px; height: 38px; flex-basis: 38px; background: #eaf3fa; color: #28699f; }
+.dashboard-shell .user-copy span { color: #718195; font-size: 11px; }
+.dashboard-shell .topbar-user__trigger { gap: 11px; padding: 5px 7px; border-radius: 11px; }
+.dashboard-shell .topbar-user__menu { min-width: 190px; padding: 7px; border-color: #e1e7ed; border-radius: 12px; box-shadow: var(--shadow-float); }
+.dashboard-shell .topbar-user__menu :is(a, button) { min-height: 40px; padding: 10px 12px; font-size: 13px; }
+.dashboard-shell .dashboard-content { width: 100%; max-width: 1560px; padding: clamp(22px, 3vw, 38px) clamp(18px, 3.2vw, 42px) 48px; }
+.dashboard-shell .dashboard-footer { padding: 17px clamp(18px, 3.2vw, 42px); color: #778698; font-size: 11px; }
+
+/* Student and subject-teacher page rhythm */
+.dashboard-shell .dashboard-content :is(.role-dashboard, .profile-page, .schedule-page, .assignments-page, .assignment-detail-page, .academic-page, .gradebook-detail, .report-page, .report-card-detail, .attendance-page, .teaching-attendance-page, .attendance-detail, .finance-page, .payments-page, .receipt-page) { min-width: 0; color: var(--color-text); }
+.dashboard-shell .dashboard-content :is(.profile-page, .schedule-page, .assignments-page, .assignment-detail-page, .academic-page, .gradebook-detail, .report-page, .report-card-detail, .attendance-page, .teaching-attendance-page, .attendance-detail, .finance-page, .payments-page, .receipt-page) { gap: 24px; }
+.dashboard-shell .dashboard-content :is(.profile-page__heading h1, .schedule-page__header h1, .assignments-page__header h1, .assignment-detail-page h1, .academic-page__header h1, .gradebook-detail h1, .report-page__header h1, .report-card-detail h1, .attendance-page__header h1, .teaching-attendance-page h1, .attendance-detail h1, .finance-page__header h1, .payments-page__header h1, .receipt-header h1, .page-heading h1) { color: #172d43; font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif; font-size: clamp(25px, 2.4vw, 31px); font-weight: 800; line-height: 1.2; letter-spacing: -.035em; }
+.dashboard-shell .dashboard-content :is(.profile-page__description, .schedule-page__header p, .assignments-page__header p, .assignment-detail-page header p, .academic-page__header p, .report-page__header p, .attendance-page__header p, .finance-page__header p, .payments-page__header p, .receipt-header p, .page-heading p) { max-width: 760px; color: #6b7b8d; font-size: 14px; line-height: 1.65; }
+.dashboard-shell .dashboard-content :is(.profile-page__eyebrow, .schedule-page .welcome-kicker, .assignments-page__eyebrow, .assignment-detail-page__eyebrow, .academic-page__eyebrow, .report-page .eyebrow, .attendance-page .welcome-kicker, .teaching-attendance-page .welcome-kicker, .attendance-detail .welcome-kicker, .finance-eyebrow, .payments-page__eyebrow, .receipt-eyebrow, .page-heading .eyebrow) { color: #4b7799; font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.dashboard-shell .dashboard-content :is(.page-heading, .schedule-page__header, .assignments-page__header, .academic-page__header, .report-page__header, .attendance-page__header, .finance-page__header, .payments-page__header, .receipt-header) { gap: 16px; }
+
+/* Reusable surfaces and controls */
+.dashboard-shell .dashboard-content :is(.base-card, .profile-card) { border: 1px solid #e0e7ed; border-radius: var(--radius-card); background: #fff; box-shadow: var(--shadow-card); }
+.dashboard-shell .dashboard-content .base-card--hover:hover { border-color: #cbd9e4; box-shadow: 0 9px 24px rgb(28 52 75 / 8%); transform: translateY(-2px); }
+.dashboard-shell .dashboard-content .base-card__header { gap: 16px; padding-bottom: 16px; border-bottom: 1px solid #edf1f4; }
+.dashboard-shell .dashboard-content .base-card__header :is(h2, h3) { margin: 0; color: #263c52; font: 750 16px/1.4 'Plus Jakarta Sans', 'DM Sans', sans-serif; }
+.dashboard-shell .dashboard-content .base-card__header p { margin: 4px 0 0; color: #778799; font-size: 13px; line-height: 1.5; }
+.dashboard-shell .dashboard-content :is(.base-button, .top-logout) { min-height: 40px; border-radius: 9px; font-weight: 700; }
+.dashboard-shell .dashboard-content .base-button--sm { min-height: 36px; font-size: 12px; }
+.dashboard-shell .dashboard-content :is(input:not([type='checkbox']):not([type='radio']), select, textarea) { min-height: 43px; border-color: #d7e0e7; border-radius: 9px; color: #26394d; font-size: 13px; }
+.dashboard-shell .dashboard-content textarea { min-height: 100px; padding: 11px 13px; line-height: 1.55; }
+.dashboard-shell .dashboard-content :is(input, select, textarea):focus-visible { border-color: #3479b7; outline: 0; box-shadow: 0 0 0 4px rgb(52 121 183 / 14%); }
+.dashboard-shell .dashboard-content .base-table { border-color: #e1e7ec; border-radius: 12px; }
+.dashboard-shell .dashboard-content .base-table__table { font-size: 13px; }
+.dashboard-shell .dashboard-content .base-table th { padding: 13px 16px; background: #f5f8fa; color: #566a7d; font-size: 12px; font-weight: 750; }
+.dashboard-shell .dashboard-content .base-table td { padding: 14px 16px; color: #34495e; font-size: 13px; }
+.dashboard-shell .dashboard-content :is(.table-wrap, .finance-table-wrap, .payments-table-wrap, .base-table__wrapper) { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: thin; scrollbar-color: #bac8d3 transparent; }
+.dashboard-shell .dashboard-content :is(.table-wrap table, .finance-table, .payments-table) { min-width: 680px; border-collapse: separate; border-spacing: 0; }
+.dashboard-shell .dashboard-content :is(.table-wrap th, .finance-table th, .payments-table th) { position: sticky; top: 0; z-index: 1; padding: 13px 15px; background: #f5f8fa; color: #566a7d; font-size: 12px; font-weight: 750; }
+.dashboard-shell .dashboard-content :is(.table-wrap td, .finance-table td, .payments-table td) { padding: 13px 15px; color: #34495e; font-size: 13px; line-height: 1.5; }
+.dashboard-shell .dashboard-content :is(.table-wrap tbody tr:hover, .finance-table tbody tr:hover, .payments-table tbody tr:hover) { background: #f7fafc; }
+.dashboard-shell .dashboard-content :is(.finance-chip, .grade-status, .report-status, .role-chip, .profile-role, .badge) { border-radius: 999px; font-size: 11px; font-weight: 750; }
+.dashboard-shell .dashboard-content .base-empty-state { min-height: 170px; border-radius: 12px; }
+.dashboard-shell .dashboard-content .base-empty-state__title { color: #2c4358; font: 750 16px/1.4 'Plus Jakarta Sans', 'DM Sans', sans-serif; }
+.dashboard-shell .dashboard-content .base-empty-state__description { max-width: 520px; color: #718294; font-size: 13px; line-height: 1.6; }
+.dashboard-shell .dashboard-content .base-alert { border-radius: 11px; line-height: 1.6; }
+.dashboard-shell .dashboard-content .base-tabs__list { gap: 6px; }
+.dashboard-shell .dashboard-content .base-tabs__tab { min-height: 42px; padding-inline: 14px; color: #64788a; font-size: 13px; }
+.dashboard-shell .dashboard-content .base-tabs__tab--active { color: #28699f; }
+.dashboard-shell .dashboard-content .base-pagination { margin-top: 18px; }
+.dashboard-shell .dashboard-content .base-pagination__button { min-width: 36px; min-height: 36px; border-radius: 8px; }
+
+/* Student and teacher dashboards */
+.dashboard-shell .role-dashboard { gap: 23px; }
+.dashboard-shell .role-dashboard__hero { min-height: 158px; padding: clamp(23px, 3vw, 34px); border-color: #dce6ed; border-radius: 15px; background: linear-gradient(105deg, #fff 0%, #f7fafc 72%, #edf5fa 100%); box-shadow: var(--shadow-card); }
+.dashboard-shell .role-dashboard__hero h2 { margin: 8px 0; color: #172d43; font-size: clamp(24px, 2.6vw, 31px); letter-spacing: -.035em; }
+.dashboard-shell .role-dashboard__hero p { color: #6c7c8d; font-size: 14px; line-height: 1.6; }
+.dashboard-shell .role-dashboard__meta { margin-top: 14px; color: #596e82; font-size: 12px; }
+.dashboard-shell .role-dashboard__role { border-radius: 999px; background: #eaf3fa; color: #2e6e9f; }
+.dashboard-shell .role-dashboard__hero-mark { width: 82px; height: 82px; flex-basis: 82px; border-color: #dbe6ed; border-radius: 22px; background: #eef5f9; transform: none; }
+.dashboard-shell .role-dashboard__hero-mark strong { color: #3479b7; font-size: 26px; }
+.dashboard-shell .role-dashboard__section { gap: 14px; }
+.dashboard-shell .role-dashboard__section-heading h2 { color: #243a50; font-size: 17px; }
+.dashboard-shell .role-dashboard__section-heading p { color: #718195; font-size: 12px; line-height: 1.55; }
+.dashboard-shell .role-dashboard__stat-grid { gap: 12px; }
+.dashboard-shell .role-dashboard__stat-card { min-height: 96px; padding: 16px; border-color: #e0e7ed; border-radius: 12px; box-shadow: 0 1px 4px rgb(27 49 68 / 3%); }
+.dashboard-shell .role-dashboard__stat-icon { border-radius: 11px; background: #eaf3fa; color: #3479b7; }
+.dashboard-shell .role-dashboard__stat-card span { color: #66788a; font-size: 12px; }
+.dashboard-shell .role-dashboard__stat-card strong { color: #183149; font-size: 23px; }
+.dashboard-shell .role-dashboard__stat-card small { color: #7b8a98; font-size: 11px; line-height: 1.4; }
+.dashboard-shell .role-dashboard__schedule-list, .dashboard-shell .role-dashboard__activity-list { gap: 8px; }
+.dashboard-shell .role-dashboard__schedule-item { min-height: 68px; padding: 13px 15px; border-color: #e3e9ee; border-radius: 11px; background: #fff; }
+.dashboard-shell .role-dashboard__schedule-time { min-width: 74px; }
+.dashboard-shell .role-dashboard__schedule-time strong, .dashboard-shell .role-dashboard__schedule-info strong { color: #263d52; font-size: 13px; }
+.dashboard-shell .role-dashboard__schedule-time span, .dashboard-shell .role-dashboard__schedule-info span, .dashboard-shell .role-dashboard__room { color: #718294; font-size: 12px; }
+.dashboard-shell .role-dashboard__activity-item { min-height: 63px; padding: 12px 14px; border-color: #e3e9ee; border-radius: 11px; }
+.dashboard-shell .role-dashboard__activity-mark { background: #eaf3fa; color: #3479b7; }
+.dashboard-shell .role-dashboard__activity-copy strong { color: #263d52; font-size: 13px; }
+.dashboard-shell .role-dashboard__activity-copy small { color: #718294; font-size: 11px; }
+.dashboard-shell .role-dashboard__activity-state { padding: 5px 9px; font-size: 10px; }
+.dashboard-shell .role-dashboard__shortcut-grid { gap: 10px; }
+.dashboard-shell .role-dashboard__shortcut { min-height: 74px; padding: 14px; border-color: #e1e8ed; border-radius: 11px; }
+.dashboard-shell .role-dashboard__shortcut-copy strong { color: #263d52; font-size: 13px; }
+.dashboard-shell .role-dashboard__shortcut-copy small { color: #748597; font-size: 11px; }
+
+/* Profile identity and grouped biodata */
+.dashboard-shell .dashboard-content .profile-page { max-width: 1180px; gap: 22px; }
+.dashboard-shell .dashboard-content .profile-page__grid { grid-template-columns: minmax(250px, .72fr) minmax(0, 1.28fr); gap: 18px; }
+.dashboard-shell .dashboard-content .profile-card { padding: clamp(20px, 2.4vw, 30px); border-radius: 14px; box-shadow: var(--shadow-card); }
+.dashboard-shell .dashboard-content .profile-card--identity { min-height: 260px; background: linear-gradient(155deg, #fff, #f4f8fb); }
+.dashboard-shell .dashboard-content .profile-card__avatar { width: 78px; height: 78px; flex-basis: 78px; border: 4px solid #fff; border-radius: 50%; background: #e5f0f7; color: #28699f; box-shadow: 0 2px 8px rgb(22 47 69 / 10%); font-size: 24px; }
+.dashboard-shell .dashboard-content .profile-card__identity-copy h2 { color: #1d344a; font-size: 20px; }
+.dashboard-shell .dashboard-content .profile-card__identity-copy p { color: #718194; font-size: 13px; }
+.dashboard-shell .dashboard-content .profile-card__identity-note { padding: 14px; border-color: #e3eaf0; border-radius: 10px; color: #687b8e; font-size: 12px; line-height: 1.65; }
+.dashboard-shell .dashboard-content .profile-card__section-heading h2 { color: #273e53; font-size: 16px; }
+.dashboard-shell .dashboard-content .profile-card__section-heading span { color: #748597; font-size: 12px; }
+.dashboard-shell .dashboard-content .profile-details { gap: 19px 28px; }
+.dashboard-shell .dashboard-content .profile-details__item dt { margin-bottom: 6px; color: #718294; font-size: 12px; }
+.dashboard-shell .dashboard-content .profile-details__item dd { color: #283f54; font-size: 14px; line-height: 1.5; }
+.dashboard-shell .dashboard-content .profile-notice { padding: 17px 19px; border-color: #dfe8ee; border-radius: 12px; background: #f8fafb; }
+.dashboard-shell .dashboard-content .profile-notice h3 { color: #30475b; font-size: 13px; }
+.dashboard-shell .dashboard-content .profile-notice p { color: #6d7e8f; font-size: 12px; }
+
+/* Academic lists, assessment records, attendance and finance */
+.dashboard-shell .dashboard-content :is(.assignments-page, .academic-page, .report-page, .attendance-page, .teaching-attendance-page) { gap: 22px; }
+.dashboard-shell .dashboard-content :is(.assignment-item, .record-card, .report-item, .attendance-record, .finance-bill, .finance-payment, .class-card, .summary-card, .schedule-list li, .history li) { border-color: #e0e7ed; border-radius: 12px; background: #fff; box-shadow: 0 1px 4px rgb(26 49 69 / 3%); }
+.dashboard-shell .dashboard-content :is(.assignment-item, .record-card, .report-item, .attendance-record, .finance-bill, .finance-payment) { padding: 17px 18px; }
+.dashboard-shell .dashboard-content :is(.record-card h3, .report-item h3, .assignment-item h3, .finance-bill h3) { color: #263d52; font-size: 15px; }
+.dashboard-shell .dashboard-content :is(.record-meta, .report-meta, .report-date, .record-note, .finance-bill__meta, .finance-bill__main > p) { color: #6f8091; font-size: 12px; line-height: 1.55; }
+.dashboard-shell .dashboard-content :is(.record-score, .finance-bill__balance) { color: #6f8091; font-size: 12px; }
+.dashboard-shell .dashboard-content :is(.record-score strong, .finance-bill__balance strong, .academic-page__total strong, .finance-total strong, .total strong) { color: #1e354b; font-size: 24px; }
+.dashboard-shell .dashboard-content :is(.filters, .toolbar, .assignment-create-form, .teaching-attendance-page__filter) { gap: 12px; padding: 16px; border: 1px solid #e1e8ed; border-radius: 12px; background: #f8fafb; }
+.dashboard-shell .dashboard-content :is(.filters label, .toolbar label, .assignment-create-form label) { color: #52697d; font-size: 12px; font-weight: 650; }
+.dashboard-shell .dashboard-content :is(.finance-summary, .summary-grid) { gap: 12px; }
+.dashboard-shell .dashboard-content :is(.finance-summary > div, .summary-card) { min-height: 88px; padding: 16px; border-color: #e1e8ed; border-radius: 11px; background: #fff; }
+.dashboard-shell .dashboard-content :is(.finance-summary span, .summary-card span, .summary-card small) { color: #6e8091; font-size: 12px; }
+.dashboard-shell .dashboard-content :is(.finance-summary strong, .summary-card strong) { color: #20384e; font-size: 21px; }
+.dashboard-shell .dashboard-content .finance-bill { align-items: stretch; gap: 22px; padding: 20px; }
+.dashboard-shell .dashboard-content .finance-bill__balance { flex-basis: 205px; justify-content: center; padding-left: 20px; border-left: 1px solid #edf1f4; }
+.dashboard-shell .dashboard-content .finance-bill__balance a { color: #286d9f; font-size: 12px; }
+.dashboard-shell .dashboard-content .finance-chip { padding: 5px 10px; }
+.dashboard-shell .dashboard-content .receipt-card { border-radius: 14px; }
+.dashboard-shell .dashboard-content .receipt-brand h2 { color: #20384e; font: 800 22px 'Plus Jakarta Sans', sans-serif; }
+.dashboard-shell .dashboard-content .schedule-page { gap: 22px; }
+.dashboard-shell .dashboard-content .schedule-page > .base-card { max-width: 980px; border-top: 3px solid #3479b7; }
+.dashboard-shell .dashboard-content .schedule-page .base-alert { padding: 20px; }
+.dashboard-shell .dashboard-content .schedule-page__header { padding-bottom: 18px; border-bottom: 1px solid #e1e8ed; }
+
+/* Lobby */
+.lobby { --lobby-navy: #172d43; --lobby-blue: #3479b7; --lobby-muted: #6d7d8d; --lobby-line: #e0e7ed; color: var(--lobby-navy); }
+.lobby-header { max-width: 1440px; min-height: 76px; padding-inline: clamp(20px, 5vw, 64px); }
+.lobby-brand-mark { border-radius: 12px; background: #1b3550; box-shadow: none; }
+.lobby-brand-copy strong { color: #1b334b; font-size: 15px; }
+.lobby-brand-copy small { font-size: 11px; }
+.lobby-nav { gap: clamp(18px, 3vw, 34px); }
+.lobby-nav > a:not(.lobby-login) { font-size: 13px; }
+.lobby-login { min-height: 44px; border-radius: 9px; background: #1e527d; font-size: 13px; }
+.lobby-login:hover { background: #173f61; }
+.lobby-hero { max-width: 1440px; min-height: 570px; grid-template-columns: minmax(0, 1.02fr) minmax(350px, .98fr); padding-inline: clamp(24px, 6vw, 84px); background: radial-gradient(ellipse at 83% 48%, #e9f1f6 0, #f7fafc 32%, transparent 59%); }
+.hero-copy h1 { max-width: 660px; color: #172d43; font-size: clamp(44px, 5.6vw, 70px); }
+.hero-copy h1 span { color: #3479b7; }
+.hero-description { max-width: 540px; color: #637688; font-size: 16px; line-height: 1.8; }
+.hero-eyebrow, .section-eyebrow { color: #3f7093; }
+.button-primary { background: #3479b7; box-shadow: 0 7px 18px rgb(52 121 183 / 20%); }
+.button-primary:hover { background: #28669f; }
+.button-secondary { border-color: #d8e2e9; }
+.visual-window { border-color: #dfe8ef; box-shadow: 0 24px 60px rgb(24 48 68 / 14%); }
+.service-card { border-color: #e0e7ed; border-radius: 14px; box-shadow: 0 2px 8px rgb(24 48 68 / 3%); }
+.service-card:hover { border-color: #cbdbe6; box-shadow: 0 12px 28px rgb(24 48 68 / 8%); }
+.service-card h3 { color: #243d53; font-size: 16px; }
+.service-card p { color: #6b7d8e; font-size: 13px; line-height: 1.7; }
+.roles-section { border: 1px solid #e0e7ed; border-radius: 20px; background: #f6f9fb; }
+.closing-section { background: linear-gradient(115deg, #172d43, #22557f 76%, #3479b7); }
+
+@media (max-width: 900px) {
+  .dashboard-shell .dashboard-content { padding: 24px 22px 36px; }
+  .dashboard-shell .dashboard-content .profile-page__grid { grid-template-columns: minmax(220px, .65fr) minmax(0, 1.35fr); }
+}
+@media (max-width: 760px) {
+  .dashboard-shell .sidebar { width: min(292px, 88vw); flex-basis: min(292px, 88vw); }
+  .dashboard-shell .topbar { height: 64px; flex-basis: 64px; padding-inline: 14px; }
+  .dashboard-shell .dashboard-content { padding: 21px 17px 32px; }
+  .dashboard-shell .dashboard-content .profile-page__grid { grid-template-columns: 1fr; }
+  .dashboard-shell .dashboard-content :is(.finance-summary, .summary-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-shell .dashboard-content .role-dashboard__hero { min-height: 140px; }
+  .dashboard-shell .dashboard-content .role-dashboard__hero h2 { font-size: 25px; }
+  .dashboard-shell .dashboard-content :is(.finance-page__header, .payments-page__header, .receipt-header, .page-heading, .schedule-page__header, .assignments-page__header, .academic-page__header, .report-page__header) { align-items: flex-start; flex-direction: column; }
+  .lobby-header { min-height: 68px; }
+  .lobby-hero { min-height: 0; grid-template-columns: 1fr; padding: 50px 24px 40px; }
+  .hero-visual { min-height: 360px; }
+}
+@media (max-width: 600px) {
+  .dashboard-shell .dashboard-content { padding: 18px 14px 28px; }
+  .dashboard-shell .dashboard-content :is(.finance-summary, .summary-grid) { grid-template-columns: 1fr; }
+  .dashboard-shell .dashboard-content .finance-bill { padding: 16px; }
+  .dashboard-shell .dashboard-content .finance-bill__balance { flex-basis: auto; padding: 15px 0 0; border-top: 1px solid #edf1f4; border-left: 0; }
+  .dashboard-shell .dashboard-content .profile-card { padding: 19px; }
+  .dashboard-shell .dashboard-content .profile-details { grid-template-columns: 1fr; }
+  .dashboard-shell .dashboard-content :is(.report-item, .record-card, .attendance-record, .assignment-item) { align-items: flex-start; flex-direction: column; }
+  .dashboard-shell .dashboard-content :is(.table-wrap, .finance-table-wrap, .payments-table-wrap) { margin-inline: -2px; }
+  .dashboard-shell .dashboard-content .role-dashboard__hero { padding: 21px; }
+  .dashboard-shell .dashboard-content .role-dashboard__hero-mark { display: none; }
+  .dashboard-shell .dashboard-content .role-dashboard__schedule-item { align-items: flex-start; flex-wrap: wrap; }
+  .dashboard-shell .dashboard-content .role-dashboard__room { width: 100%; margin-left: 84px; text-align: left; }
+  .lobby-header { padding-inline: 18px; }
+  .lobby-hero { padding: 38px 20px 30px; }
+  .hero-copy h1 { font-size: clamp(38px, 11vw, 54px); letter-spacing: -1.8px; }
+  .hero-description { font-size: 14px; }
+  .services-section { padding-inline: 18px; }
+}
+@media (max-width: 390px) {
+  .dashboard-shell .dashboard-content { padding-inline: 12px; }
+  .dashboard-shell .topbar-product-copy > strong { display: none; }
+  .dashboard-shell .topbar-product-copy .base-breadcrumb { max-width: 34vw; }
+  .dashboard-shell .topbar-user__trigger { gap: 5px; }
+  .dashboard-shell .user-copy { max-width: 80px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-shell *, .lobby *, .auth-page * { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

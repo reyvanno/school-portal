@@ -138,3 +138,17 @@ const roles = [
 <style>
 @import './Lobby.css';
 </style>
+
+<style scoped>
+.lobby { --lobby-navy: #172d43; --lobby-blue: #3479b7; --lobby-muted: #6d7d8d; --lobby-line: #e0e7ed; }
+.lobby-header { max-width: 1440px; min-height: 76px; padding-inline: clamp(20px,5vw,64px); }
+.lobby-hero { max-width: 1440px; min-height: 570px; grid-template-columns: minmax(0,1.02fr) minmax(350px,.98fr); padding-inline: clamp(24px,6vw,84px); }
+.hero-copy h1 { max-width: 660px; font-size: clamp(44px,5.6vw,70px); letter-spacing: -.045em; }
+.hero-description { max-width: 540px; font-size: 16px; line-height: 1.8; }
+.services-section { max-width: 1280px; padding: 88px clamp(20px,5vw,64px); }
+.service-grid { gap: 16px; }
+.service-card { min-height: 210px; padding: 23px 21px 25px; }
+.roles-section { max-width: 1280px; border: 1px solid #e0e7ed; background: #f6f9fb; }
+.closing-section { max-width: 1280px; background: linear-gradient(115deg,#172d43,#22557f 76%,#3479b7); }
+@media(max-width:760px){.lobby-hero{min-height:0;grid-template-columns:1fr;padding:42px 22px 34px}.hero-copy h1{font-size:clamp(40px,9vw,58px)}.hero-description{font-size:14px}.services-section{padding:62px 18px 72px}}
+</style>

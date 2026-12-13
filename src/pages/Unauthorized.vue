@@ -80,4 +80,7 @@ import DashboardLayout from "../layouts/DashboardLayout.vue";
 .unauthorized-page__button:hover {
   background: #244fd0;
 }
+.unauthorized-page { min-height: 60vh; align-content: center; justify-items: center; padding: clamp(24px,6vw,64px); border: 1px solid #e0e7ed; border-radius: 16px; background: #fff; text-align: center; }
+.unauthorized-page h1 { color: #172d43; font-size: clamp(27px,4vw,36px); letter-spacing: -.04em; }
+.unauthorized-page p { max-width: 540px; color: #687b8e; line-height: 1.7; }
 </style>

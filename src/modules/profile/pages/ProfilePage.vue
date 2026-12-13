@@ -236,4 +236,12 @@ onBeforeUnmount(() => { requestId += 1; });
 .profile-notice code{font-size:10px}
 @media(max-width:760px){.profile-page__grid{grid-template-columns:1fr}.profile-card--identity{gap:18px}}
 @media(max-width:640px){.profile-card{padding:19px}.profile-details{grid-template-columns:1fr;gap:16px}.profile-details__item--roles{grid-column:auto}.profile-page__heading h1{font-size:22px}.profile-page__retry,.profile-assignment-list li{align-items:flex-start;flex-direction:column}.profile-assignment-list span{text-align:left}}
+.profile-page { gap: 22px; }
+.profile-page__heading { padding-bottom: 18px; border-bottom: 1px solid #dfe7ed; }
+.profile-page__heading h1 { font-size: clamp(27px,3vw,34px); letter-spacing: -.04em; }
+.profile-page__grid { grid-template-columns: minmax(250px,.72fr) minmax(0,1.28fr); align-items: start; gap: 17px; }
+.profile-card { box-shadow: 0 2px 10px rgb(26 48 69 / 4%); }
+.profile-card--identity { position: sticky; top: 20px; }
+.profile-details__item { padding-bottom: 12px; border-bottom: 1px solid #edf1f4; }
+@media(max-width:760px){.profile-page__grid{grid-template-columns:1fr}.profile-card--identity{position:static}}
 </style>

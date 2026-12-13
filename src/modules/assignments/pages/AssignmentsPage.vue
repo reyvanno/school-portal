@@ -357,4 +357,15 @@ onBeforeUnmount(() => {
   .assignment-item__deadline { flex-basis: auto; }
   .assignments-page__error { align-items: flex-start; flex-direction: column; }
 }
+.assignments-page { gap: 20px; }
+.assignments-page__header { padding: 0 0 18px; border-bottom: 1px solid #dfe7ed; }
+.assignments-page__header h1 { font-size: clamp(27px, 3vw, 34px); letter-spacing: -.04em; }
+.assignment-status-filters { padding: 4px 0 14px; border-bottom: 1px solid #edf1f4; }
+.assignment-status-filters button { min-height: 38px; padding: 8px 13px; }
+.assignment-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 20px; padding: 19px 20px; border-radius: 13px; }
+.assignment-item__main { min-width: 0; }
+.assignment-item__title-row { align-items: flex-start; gap: 10px; }
+.assignment-item__meta { display: flex; flex-wrap: wrap; gap: 7px 14px; }
+.assignment-item__deadline { align-self: center; padding: 8px 11px; border: 1px solid #e5ebef; border-radius: 9px; background: #f8fafb; }
+@media (max-width: 650px) { .assignment-item { display: flex; align-items: stretch; } .assignment-item__deadline { align-self: flex-start; } }
 </style>

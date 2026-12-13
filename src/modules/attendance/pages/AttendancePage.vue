@@ -403,4 +403,14 @@ onBeforeUnmount(() => {
   .attendance-record__reason { max-width: 100%; text-align: left; }
   .attendance-page__filters { align-items: stretch; flex-direction: column; }
 }
+.attendance-page { gap: 20px; }
+.attendance-page__header { padding: 0 0 18px; border-bottom: 1px solid #dfe7ed; }
+.attendance-page__header h1 { font-size: clamp(27px,3vw,34px); letter-spacing: -.04em; }
+.attendance-page__card-heading { align-items: center; }
+.attendance-recap { grid-template-columns: minmax(180px,.7fr) minmax(0,1.3fr); align-items: stretch; }
+.attendance-recap__period { flex-direction: column; justify-content: center; padding: 18px; border: 1px solid #e1e8ed; border-radius: 12px; background: #f7fafc; }
+.attendance-recap__grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.attendance-metric { min-height: 94px; justify-content: space-between; padding: 14px 16px; }
+.attendance-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
+@media (max-width: 760px) { .attendance-recap { grid-template-columns: 1fr; } .attendance-list { grid-template-columns: 1fr; } }
 </style>

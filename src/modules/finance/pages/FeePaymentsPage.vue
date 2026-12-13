@@ -186,4 +186,9 @@ onBeforeUnmount(() => {
   .payments-page__header { align-items: flex-start; flex-direction: column; }
   .payments-page__error { align-items: flex-start; flex-direction: column; }
 }
+.payments-page { gap: 20px; }
+.payments-page__header { padding-bottom: 18px; border-bottom: 1px solid #dfe7ed; }
+.payments-page__header h1 { font-size: clamp(27px,3vw,34px); letter-spacing: -.04em; }
+.payments-page .base-card { overflow: hidden; }
+.payments-table-wrap { border: 1px solid #e1e8ed; border-radius: 12px; }
 </style>

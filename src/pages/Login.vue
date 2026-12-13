@@ -143,3 +143,16 @@ async function handleLogin() {
     <RouterLink class="back-home" to="/">Kembali ke halaman utama</RouterLink>
   </AuthLayout>
 </template>
+
+<style scoped>
+:deep(.auth-page) { min-height: 100dvh; padding: clamp(18px,4vw,48px); background: #f2f5f8; }
+:deep(.auth-layout) { width: min(100%, 1080px); min-height: min(680px, calc(100dvh - 48px)); overflow: hidden; border: 1px solid #e0e7ed; border-radius: 20px; box-shadow: 0 18px 50px rgb(26 48 69 / 9%); }
+:deep(.auth-showcase) { padding: clamp(25px,4vw,50px); background: linear-gradient(150deg,#172d43,#24577f); }
+:deep(.auth-card) { width: min(100%, 460px); padding: clamp(24px,4vw,40px); border: 0; border-radius: 0; box-shadow: none; }
+:deep(.auth-heading h1) { color: #172d43; font-size: clamp(26px,4vw,32px); letter-spacing: -.04em; }
+:deep(.auth-field label) { color: #465c70; font-weight: 700; }
+:deep(.auth-submit) { min-height: 48px; border-radius: 10px; background: #3479b7; }
+:deep(.auth-footnote) { color: #687b8e; line-height: 1.6; }
+@media(max-width:760px){:deep(.auth-layout){min-height:calc(100dvh - 36px);grid-template-columns:1fr}:deep(.auth-showcase){min-height:190px;padding:22px}:deep(.auth-showcase-visual),:deep(.auth-showcase-footnote){display:none}}
+@media(max-width:480px){:deep(.auth-card){padding:23px 19px;border-radius:14px}}
+</style>

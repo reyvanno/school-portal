@@ -39,7 +39,7 @@ const menuItems = computed(() => navigation.reduce((visible, item) => {
 }, []));
 
 function isItemActive(item) {
-  const pathIsActive = Boolean(item.path && (route.path === item.path || route.path.startsWith(`${item.path}/`)));
+  const pathIsActive = Boolean(item.path && route.path === item.path) || item.activeRouteNames?.includes(route.name);
   return pathIsActive || item.children?.some(isItemActive) || false;
 }
 

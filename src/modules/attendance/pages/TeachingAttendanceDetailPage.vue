@@ -97,7 +97,7 @@ onBeforeUnmount(() => { requestId += 1; });
       <BaseAlert v-if="errorMessage" variant="danger" title="Detail sesi gagal dimuat"><div class="attendance-detail__actions"><span>{{ errorMessage }}</span><BaseButton variant="outline" size="sm" @click="loadSession">Coba lagi</BaseButton></div></BaseAlert>
       <BaseAlert v-if="mutationError" variant="danger" title="Perubahan gagal disimpan">{{ mutationError }}</BaseAlert>
       <div v-if="loading" class="attendance-detail__loading" aria-label="Memuat detail sesi"><BaseSkeleton variant="rounded" height="160px" :count="2" /></div>
-      <BaseEmptyState v-else-if="!session && !errorMessage" title="Sesi tidak tersedia" description="Server tidak mengembalikan detail sesi ini." />
+      <BaseEmptyState v-else-if="!session && !errorMessage" title="Sesi tidak tersedia" description="Detail sesi ini belum dapat ditampilkan." />
       <template v-else-if="session">
         <BaseCard>
           <template #header><div><h2>{{ formatDate(session.date) }}</h2><p class="muted">{{ classLabel(session.class_id) }} · {{ subjectLabel(session.subject_id) }}</p></div><span class="state">{{ sessionStateLabels[session.state] }}</span></template>
@@ -105,7 +105,7 @@ onBeforeUnmount(() => { requestId += 1; });
         </BaseCard>
         <BaseCard>
           <template #header><div><h2>Daftar Kehadiran</h2><p class="muted">{{ editableRecords.length }} siswa · {{ editableRecords.filter((record) => !record.status).length }} belum ditandai</p></div></template>
-          <BaseEmptyState v-if="editableRecords.length === 0" title="Daftar siswa belum tersedia" description="Backend belum mengembalikan roster untuk sesi ini." size="sm" />
+          <BaseEmptyState v-if="editableRecords.length === 0" title="Daftar siswa belum tersedia" description="Belum ada daftar siswa untuk sesi ini." size="sm" />
           <div v-else class="table-wrap"><table><thead><tr><th>Siswa</th><th>Status</th><th>Catatan</th></tr></thead><tbody>
             <tr v-for="record in editableRecords" :key="record.student_id"><td>{{ record.student_name }}</td>
               <td><select v-if="session.state === 'open'" v-model="record.status"><option :value="null">Belum ditandai</option><option v-for="(label, value) in statusLabels" :key="value" :value="value">{{ label }}</option></select><span v-else>{{ statusLabels[record.status] || "Belum ditandai" }}</span></td>
@@ -123,4 +123,12 @@ onBeforeUnmount(() => { requestId += 1; });
 
 <style scoped>
 .attendance-detail{display:flex;flex-direction:column;gap:20px;min-width:0}.attendance-detail>div:first-child a{color:#315fe8;font-size:12px;font-weight:700;text-decoration:none}.attendance-detail header h1{margin:8px 0 6px;color:#1b2c50;font:800 24px 'Plus Jakarta Sans',sans-serif}.attendance-detail header p,.muted{margin:0;color:#697b9a;font-size:13px;line-height:1.6}.attendance-detail h2{margin:0;color:#263654;font:700 15px 'Plus Jakarta Sans',sans-serif}.attendance-detail__loading{display:grid;gap:12px}.attendance-detail__actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.state{padding:5px 9px;border-radius:999px;background:#fffaeb;color:#b54708;font-size:10px;font-weight:700}.metadata{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0}.metadata div{padding:12px;border:1px solid #e9edf4;border-radius:9px}.metadata dt{color:#7b879b;font-size:10px}.metadata dd{margin:5px 0 0;color:#263654;font-size:12px;font-weight:700}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:11px 12px;border-bottom:1px solid #edf0f5;font-size:11px}th{color:#667085;font-weight:700}td{color:#344054}td select,td input{min-height:34px;padding:6px;border:1px solid #d0d5dd;border-radius:6px;color:#344054;font:inherit}@media(max-width:700px){.metadata{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.metadata{grid-template-columns:1fr}.attendance-detail__actions{align-items:flex-start;flex-direction:column}}
+.attendance-detail > div:first-child { padding-bottom: 18px; border-bottom: 1px solid #dfe7ed; }
+.attendance-detail header h1 { font-size: clamp(27px,3vw,34px); letter-spacing: -.04em; }
+.attendance-detail .metadata div { min-height: 82px; padding: 15px; border-color: #e0e7ed; border-radius: 11px; background: #fff; }
+.attendance-detail .table-wrap { border: 1px solid #e1e8ed; border-radius: 12px; }
+.attendance-detail table { min-width: 720px; }
+.attendance-detail th { padding: 13px 15px; background: #f5f8fa; }
+.attendance-detail td { padding: 13px 15px; }
+@media(max-width:620px){.attendance-detail__actions{align-items:stretch;flex-direction:column}}
 </style>

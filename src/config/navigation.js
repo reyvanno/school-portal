@@ -12,10 +12,10 @@ export const navigation = [
     children: [
       { label: "Jadwal Pelajaran", icon: "schedule", path: "/schedule", requiresAuth: true, allowedRoles: ["student", "subject_teacher"] },
       { label: "Kehadiran Saya", icon: "attendance", path: "/attendance", requiresAuth: true, allowedRoles: ["student"] },
-      { label: "Sesi Kehadiran", icon: "attendance", path: "/teaching-attendance", requiresAuth: true, allowedRoles: ["subject_teacher"] },
-      { label: "Tugas Pembelajaran", icon: "assignment", path: "/assignments", requiresAuth: true, allowedRoles: ["student", "subject_teacher", "academic_admin", "system_admin"] },
-      { label: "Nilai Akademik", icon: "grades", path: "/grades", requiresAuth: true, allowedRoles: ["student", "subject_teacher"] },
-      { label: "Rapor Akademik", icon: "report", path: "/report-cards", requiresAuth: true, allowedRoles: ["student"] },
+      { label: "Sesi Kehadiran", icon: "attendance", path: "/teaching-attendance", activeRouteNames: ["teaching-attendance-detail"], requiresAuth: true, allowedRoles: ["subject_teacher"] },
+      { label: "Tugas Pembelajaran", icon: "assignment", path: "/assignments", activeRouteNames: ["assignment-detail"], requiresAuth: true, allowedRoles: ["student", "subject_teacher", "academic_admin", "system_admin"] },
+      { label: "Nilai Akademik", icon: "grades", path: "/grades", activeRouteNames: ["gradebook-detail"], requiresAuth: true, allowedRoles: ["student", "subject_teacher"] },
+      { label: "Rapor Akademik", icon: "report", path: "/report-cards", activeRouteNames: ["report-card-detail"], requiresAuth: true, allowedRoles: ["student"] },
     ],
   },
   {

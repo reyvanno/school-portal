@@ -336,4 +336,11 @@ onBeforeUnmount(() => {
 .role-dashboard.role-dashboard--teacher{grid-template-areas:"hero hero" "schedule assignments" "shortcuts shortcuts";grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr)}
 .role-dashboard__hero{grid-area:hero}.role-dashboard__section--schedule{grid-area:schedule}.role-dashboard__section--assignments{grid-area:assignments}.role-dashboard__section--bills{grid-area:bills}.role-dashboard__section--shortcuts{grid-area:shortcuts}
 @media(max-width:760px){.role-dashboard.role-dashboard--student,.role-dashboard.role-dashboard--teacher{grid-template-areas:"hero" "schedule" "assignments" "bills" "shortcuts";grid-template-columns:minmax(0,1fr)}}
+.role-dashboard__hero { position: relative; isolation: isolate; }
+.role-dashboard__hero::after { position: absolute; z-index: -1; right: -34px; bottom: -90px; width: 250px; height: 250px; border: 1px solid #dce8ef; border-radius: 50%; content: ''; }
+.role-dashboard__section-heading { padding-bottom: 12px; border-bottom: 1px solid #edf1f4; }
+.role-dashboard__stat-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.role-dashboard__shortcut-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+@media(max-width:760px){.role-dashboard__stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.role-dashboard__stat-grid,.role-dashboard__shortcut-grid{grid-template-columns:1fr}}
 </style>
