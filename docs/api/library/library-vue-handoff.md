@@ -1,206 +1,219 @@
-# Handoff Vue.js — Modul Perpustakaan (`school_library` `19.0.0.4.0`)
+# Handoff Vue.js — Modul Perpustakaan (`school_library` `19.0.1.1.0`)
 
-Dokumen ini merupakan panduan handoff & integrasi frontend **Vue.js** dengan Custom REST API **`/api/v1/library/...`** pada Odoo 19 (`school_library` `19.0.0.4.0`), selaras dengan pola autentikasi session, CSRF, dan envelope JSON pada `school_academy` dan `school_attendance`.
-
----
-
-## 1. Status Kesiapan & Bukti Validasi
-
-| Area | Status | Bukti Deliverable |
-| :--- | :---: | :--- |
-| **Controller REST API (`/api/v1/library/...`)** | **READY (`19.0.0.4.0`)** | `school_library/controllers/library_api.py` & `school_library/models/ir_http.py` (20 operasi HTTP JSON aktif) |
-| **Spesifikasi OpenAPI 3.0.3** | **READY (`1.0.0-p1-ready`)** | `docs/openapi-library.yaml` (`school_library/openapi-library.yaml`) |
-| **P0 Security (ACL, Record Rules, Isolasi Peminjam)** | **PASS** | `0` dari 6 model memberi CRUD penuh ke `base.group_user`; isolasi kepemilikan `partner_id = user.partner_id.id` |
-| **P1 Workflow, ORM State Guard, Reservasi FIFO, & Denda** | **PASS** | Guard `_library_workflow_action`, antrean FIFO `queue_position`, cek stok `available_copies > 0`, kalkulasi otomatis `overdue_days` & `fine_amount` |
-| **Automated Runtime Test Suite (Odoo 19 `dbtest1`)** | **PASS** | `tests/test_library_api.py` (`HttpCase`), `tests/test_library_security_and_p1.py`, `tests/test_library_ui_crud.py` |
+Panduan integrasi frontend **Vue.js** dengan Custom REST API **`/api/v1/library/...`** pada Odoo 19 (`school_library` `19.0.1.1.0`, kompatibel dengan `school_academy` `19.0.1.8.1` / OpenAPI Academy `2.5.0`). Kontrak lengkap tersedia di [`openapi-library.yaml`](file:///C:/odoo-dev/server/odoo/addons/school_library_library-API/docs/openapi-library.yaml) (`47/47` endpoint tervalidasi `PyYAML`).
 
 ---
 
-## 2. Autentikasi, Cookie Session, & Proteksi CSRF
+## 1. Autentikasi, CSRF, & Matriks 5 Role
 
-1. **Login / Logout / Sesi:**
-   - Menggunakan sesi Odoo 19 melalui cookie `session_id` (melalui `/api/v1/auth/login` atau sesi web Odoo).
-   - Pada `fetch` / `axios` di Vue.js, wajib aktifkan `credentials: 'include'` (atau `withCredentials: true`).
-2. **Token CSRF (`X-CSRF-Token`):**
-   - Setiap respons dari `/api/v1/library/...` (maupun `/api/v1/auth/me`) menyertakan header **`X-CSRF-Token`**, `Cache-Control: no-store`, dan `Referrer-Policy: no-referrer`.
-   - Seluruh request **`POST`** dan **`PATCH`** wajib mengirimkan kembali token tersebut pada header **`X-CSRF-Token`** (atau query parameter `csrf_token`).
-   - Request `POST`/`PATCH` tanpa token CSRF yang valid akan ditolak dengan HTTP `400` dan JSON `{"success": false, "error": {"code": "BAD_REQUEST", "message": "Token CSRF tidak valid."}}`.
+- **Autentikasi:** Menggunakan cookie `session_id` Odoo yang sama dengan login `school_academy` (`withCredentials: true`).
+- **Proteksi CSRF:** Setiap request `POST` / `PATCH` wajib menyertakan header `X-CSRF-Token` (diperoleh dari endpoint sesi / halaman login Odoo).
+- **5 Role Terintegrasi:**
+  1. **Siswa Academy (`student` / `base.group_portal`):** Akses katalog aktif, `my-loans`, `my-reservations`, `my-notifications`, `fines/my-invoices`, pengajuan pinjaman/reservasi/perpanjangan, dan unduh PDF milik sendiri. Durasi standar: **7 hari**.
+  2. **Guru Academy (`teacher` / `group_school_teacher`):** Sama dengan peminjam mandiri dengan durasi kebijakan guru (**14 hari**). Ditolak (`403`) mengakses laporan atau data peminjam lain.
+  3. **Petugas Perpustakaan (`library_staff` / `group_school_library_officer`):** CRUD katalog/kategori/eksemplar, approval/reject/checkout/return, review perpanjangan & reservasi FIFO, pencatatan insiden & pembayaran denda, serta 6 laporan. **Tetap dilarang menyetujui pinjamannya sendiri (`403`).**
+  4. **Administrator Perpustakaan (`group_school_library_administrator`):** Seluruh wewenang Petugas + konfigurasi kebijakan penuh.
+  5. **Administrator Academy (`school_admin` / `school_academy.group_school_admin`):** Otomatis mewarisi wewenang penuh Administrator Perpustakaan melalui `implied_ids` (konsisten di HTTP API, ORM, ACL, Record Rules, dan Menu).
 
 ---
 
-## 3. Envelope Respons & Kode Error Standar
+## 2. Daftar Lengkap Endpoint (`47` Operasi Aktif)
 
-### 3.1 Respons Sukses (`200 OK` / `201 Created`)
-- **Single Object:**
-  ```json
-  {
-    "success": true,
-    "data": { ... }
-  }
-  ```
-- **Paginated List (`page`, `per_page` maks `100`):**
-  ```json
-  {
-    "success": true,
-    "data": [ ... ],
-    "meta": {
-      "page": 1,
-      "per_page": 20,
-      "total": 45,
-      "total_pages": 3
-    }
-  }
-  ```
+| Kategori | Method & Route | Role | Catatan Penting Vue |
+| :--- | :--- | :--- | :--- |
+| **Kebijakan** | `GET /api/v1/library/policy`<br/>`PATCH /api/v1/library/policy` | Login (`GET`)<br/>`library_staff`, `school_admin` (`PATCH`) | Membaca durasi siswa (7h), guru (14h), batas perpanjangan, & tarif denda |
+| **Katalog & Kategori** | `GET/POST /api/v1/library/books`<br/>`GET/PATCH /api/v1/library/books/{id}`<br/>`GET/POST /api/v1/library/categories`<br/>`PATCH /api/v1/library/categories/{id}` | Login (`GET`)<br/>`library_staff`, `school_admin` (`POST`/`PATCH`) | Siswa/Guru hanya melihat buku `active=true` |
+| **Eksemplar & Insiden** | `GET/POST /api/v1/library/books/{id}/copies`<br/>`PATCH /api/v1/library/copies/{id}`<br/>`GET/POST /api/v1/library/incidents` | `library_staff`, `school_admin` | Catat `damage_minor`, `damage_major`, `lost` (ledger permanen `INC/...`) |
+| **Sirkulasi & Bukti PDF** | `POST /api/v1/library/loans`<br/>`GET /api/v1/library/my-loans`<br/>`GET /api/v1/library/loans`<br/>`GET /api/v1/library/loans/{id}`<br/>`POST /api/v1/library/loans/{id}/approve`<br/>`POST /api/v1/library/loans/{id}/reject`<br/>`POST /api/v1/library/loans/{id}/checkout`<br/>`POST /api/v1/library/loans/{id}/returns`<br/>`POST /api/v1/library/loans/{id}/cancel`<br/>`GET /api/v1/library/loans/{id}/receipt.pdf` | Peminjam & Petugas | Payload buat pinjaman pakai `items: [{book_id}]` (wajib >= 1). Petugas dapat mengirim `borrower_id` dari proyeksi `/borrowers` (mendukung siswa tanpa akun login). `due_date` baru terisi saat `/checkout`. Bukti PDF tersedia setelah checkout (`responseType: 'blob'`) berformat ringkas **A5 landscape (210 x 148 mm)**. |
+| **Perpanjangan** | `POST /api/v1/library/loans/{id}/extensions`<br/>`GET /api/v1/library/extensions`<br/>`POST /api/v1/library/extensions/{id}/approve`<br/>`POST /api/v1/library/extensions/{id}/reject` | Peminjam (`POST`)<br/>Petugas (`GET`/review) | Mematuhi `max_extensions` dan ditolak bila buku sedang diantre reservasi |
+| **Reservasi FIFO** | `POST /api/v1/library/reservations`<br/>`GET /api/v1/library/my-reservations`<br/>`GET /api/v1/library/reservations`<br/>`POST /api/v1/library/reservations/{id}/approve`<br/>`POST /api/v1/library/reservations/{id}/fulfill`<br/>`POST /api/v1/library/reservations/{id}/cancel` | Peminjam & Petugas | Wajib urut FIFO (`pending` $\rightarrow$ `approved` $\rightarrow$ `fulfilled`); `/fulfill` ditolak jika belum `/approve` |
+| **Invoice & Kuitansi Denda** | `GET /api/v1/library/fines/my-invoices`<br/>`GET /api/v1/library/fines/invoices`<br/>`GET /api/v1/library/fines/invoices/{id}`<br/>`POST /api/v1/library/fines/invoices/{id}/payments`<br/>`GET /api/v1/library/fines/invoices/{id}/pdf`<br/>`GET /api/v1/library/fines/payments/{id}/receipt.pdf`<br/>`POST /api/v1/library/loans/{id}/pay-fine` *(deprecated)* | Peminjam (baca & PDF sendiri)<br/>Petugas (catat bayar) | Gunakan `POST /fines/invoices/{id}/payments` untuk pembayaran parsial/penuh (`payment_method`: `cash`, `bank_transfer`, `qris`, `other`). Mendukung header `Idempotency-Key` atau body `idempotency_key` (serta fingerprint body untuk klien lama) agar retry mengembalikan kuitansi yang sama. Endpoint lama `/loans/{id}/pay-fine` dipertahankan (deprecated). |
+| **Notifikasi** | `GET /api/v1/library/my-notifications`<br/>`POST /api/v1/library/notifications/{id}/read` | Semua user login | Menampilkan `due_h3`, `due_h1`, `overdue`, `reservation_ready` berdasarkan akun login |
+| **Laporan Periode** | `GET /api/v1/library/reports/summary?date_from=YYYY-MM-DD&date_to=YYYY-MM-DD` | `library_staff`, `school_admin` | Filter periode ketat + label `is_snapshot: true` untuk saldo/inventaris saat ini |
+| **Proyeksi Peminjam Academy** | `GET /api/v1/library/borrowers`<br/>`GET /api/v1/library/borrower-options`<br/>`GET /api/v1/library/borrowers/{borrower_id}/photo` | `library_staff`, `school_admin` | Pencarian master peminjam (`student`/`teacher`/`staff`) dengan filter akademik (`class_id`, `major_id`, `academic_year_id`, `semester_id`, `eligible`, `q`) serta foto privat (`Cache-Control: no-store`) |
 
-### 3.2 Respons Gagal (`success: false`)
+---
+
+## 3. Contoh JSON Respons Aktual (Tersanitasi)
+
+### A. Pinjaman Saya (`GET /api/v1/library/my-loans`)
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "FORBIDDEN",
-    "message": "Operasi ini hanya dapat diakses oleh Petugas atau Administrator Perpustakaan."
-  }
-}
-```
-
-| HTTP Status | `error.code` | Kondisi |
-| :-: | :--- | :--- |
-| **`400`** | `BAD_REQUEST` | JSON tidak valid, parameter query/paginasi di luar batas (`per_page > 100`), atau `X-CSRF-Token` tidak valid |
-| **`401`** | `UNAUTHORIZED` | Belum login atau cookie `session_id` kedaluwarsa |
-| **`403`** | `FORBIDDEN` | Siswa/peminjam mengakses endpoint petugas, atau mencoba membaca/mengubah pinjaman/reservasi milik pengguna lain |
-| **`404`** | `NOT_FOUND` | ID buku, kategori, eksemplar, pinjaman, atau reservasi tidak ditemukan |
-| **`409`** | `CONFLICT` | Kode inventaris eksemplar duplikat atau eksemplar fisik sedang dipinjam (`state != 'available'`) saat checkout |
-| **`422`** | `VALIDATION_ERROR` | Pelanggaran aturan bisnis (buku ganda dalam satu pinjaman, transisi status tidak sah, reservasi aktif ganda, stok `available_copies <= 0` saat pemenuhan reservasi, atau melompati urutan antrean FIFO) |
-
----
-
-## 4. Pemetaan Halaman Vue.js, Role, & Endpoint `/api/v1/library/...`
-
-| Halaman / Komponen Vue | Role | Method & Endpoint |
-| :--- | :--- | :--- |
-| **Katalog Buku & Pencarian** | `student`, `teacher`, `library_staff` | `GET /api/v1/library/books?page=1&per_page=20&search=...&category_id=...&available_only=true`<br/>`GET /api/v1/library/books/{id}` |
-| **Daftar Kategori Buku** | `student`, `teacher`, `library_staff` | `GET /api/v1/library/categories?page=1&per_page=20&search=...` |
-| **Kelola Katalog & Kategori** | `library_staff` | `POST /api/v1/library/books`, `PATCH /api/v1/library/books/{id}`<br/>`POST /api/v1/library/categories`, `PATCH /api/v1/library/categories/{id}` |
-| **Kelola Eksemplar Fisik** | `library_staff` | `GET /api/v1/library/books/{id}/copies?state=available`<br/>`POST /api/v1/library/books/{id}/copies`<br/>`PATCH /api/v1/library/copies/{copy_id}` (`state`: `available` \| `repair` \| `lost`) |
-| **Ajukan Peminjaman Buku** | `student`, `teacher`, `library_staff` | `POST /api/v1/library/loans` |
-| **Pinjaman Saya & Batalkan Pengajuan** | `student`, `teacher` | `GET /api/v1/library/my-loans?status=...`<br/>`GET /api/v1/library/loans/{id}`<br/>`POST /api/v1/library/loans/{id}/cancel` |
-| **Manajemen Sirkulasi (Petugas)** | `library_staff` | `GET /api/v1/library/loans?status=...&fine_status=...&search=...`<br/>`POST /api/v1/library/loans/{id}/approve`<br/>`POST /api/v1/library/loans/{id}/reject`<br/>`POST /api/v1/library/loans/{id}/checkout`<br/>`POST /api/v1/library/loans/{id}/returns`<br/>`POST /api/v1/library/loans/{id}/pay-fine` |
-| **Reservasi Buku & Antrean FIFO** | `student`, `teacher` | `POST /api/v1/library/reservations`<br/>`GET /api/v1/library/my-reservations`<br/>`POST /api/v1/library/reservations/{id}/cancel` |
-| **Kelola & Penuhi Reservasi FIFO** | `library_staff` | `GET /api/v1/library/reservations?book_id=...&state=...`<br/>`POST /api/v1/library/reservations/{id}/approve`<br/>`POST /api/v1/library/reservations/{id}/fulfill` |
-| **Dashboard / Ringkasan Laporan** | `library_staff` | `GET /api/v1/library/reports/summary?date_from=YYYY-MM-DD&date_to=YYYY-MM-DD` |
-
----
-
-## 5. Contoh Payload & Respons JSON Utama
-
-### 5.1 Pengajuan Peminjaman Buku (`POST /api/v1/library/loans`)
-- **Request:**
-  ```json
-  {
-    "items": [
-      {"book_id": 1}
-    ],
-    "due_date": "2026-11-29",
-    "note": "Pinjam untuk praktikum pemrograman"
-  }
-  ```
-- **Response (`201 Created`):**
-  ```json
-  {
-    "success": true,
-    "data": {
-      "id": 12,
-      "name": "PINJAM/2026/0012",
-      "borrower_user_id": 15,
-      "partner_id": 24,
-      "borrower_name": "Ahmad Siswa",
-      "status": "requested",
-      "requested_at": "2026-11-22T14:30:00Z",
-      "due_date": "2026-11-29",
-      "approved_at": null,
-      "checked_out_at": null,
-      "returned_at": null,
-      "rejection_reason": null,
-      "note": "Pinjam untuk praktikum pemrograman",
-      "daily_fine_rate": 1000.0,
+  "success": true,
+  "data": [
+    {
+      "id": 121,
+      "name": "PINJAM/2026/0121",
+      "partner_id": 88,
+      "partner_name": "Siswa Contoh",
+      "borrower_user_id": 45,
+      "borrower_type": "student",
+      "status": "borrowed",
+      "loan_duration_days": 7,
+      "requested_at": "2026-11-27 03:10:00",
+      "checked_out_at": "2026-11-27 03:15:00",
+      "due_date": "2026-12-04",
+      "remaining_days": 7,
       "is_overdue": false,
-      "total_overdue_days": 0,
       "total_fine_amount": 0.0,
-      "fine_paid": false,
-      "fine_paid_at": null,
+      "total_paid_fine_amount": 0.0,
+      "total_balance_fine_amount": 0.0,
       "fine_status": "none",
+      "receipt_pdf_url": "/api/v1/library/loans/121/receipt.pdf",
       "items": [
         {
-          "id": 18,
-          "book_id": 1,
-          "book_title": "Dasar Pemrograman",
-          "copy_id": null,
-          "inventory_code": null,
-          "due_date": "2026-11-29",
-          "returned_at": null,
-          "status": "requested",
-          "fine_per_day": 1000.0,
-          "overdue_days": 0,
-          "fine_amount": 0.0,
-          "note": null
+          "id": 130,
+          "book_id": 80,
+          "book_title": "Pemrograman Python Dasar",
+          "copy_id": 77,
+          "inventory_code": "LIB-PY-001",
+          "due_date": "2026-12-04",
+          "status": "borrowed"
         }
       ]
     }
-  }
-  ```
+  ]
+}
+```
 
-### 5.2 Penyerahan Buku Fisik / Checkout (`POST /api/v1/library/loans/{id}/checkout`)
-- **Request (`library_staff`):**
-  ```json
-  {
-    "items": [
-      {"book_id": 1, "copy_id": 10}
-    ]
-  }
-  ```
+### B. Notifikasi Jatuh Tempo (`GET /api/v1/library/my-notifications`)
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": 14,
+      "name": "Pengingat H-3 Jatuh Tempo — PINJAM/2026/0121",
+      "notification_type": "due_h3",
+      "loan_id": 121,
+      "reservation_id": null,
+      "due_date": "2026-12-04",
+      "remaining_days": 3,
+      "is_read": false,
+      "message": "Pinjaman PINJAM/2026/0121 akan jatuh tempo dalam 3 hari (2026-12-04)."
+    }
+  ]
+}
+```
 
-### 5.3 Pengembalian Buku & Perhitungan Denda Otomatis (`POST /api/v1/library/loans/{id}/returns`)
-- **Request (`library_staff`):**
-  ```json
-  {
-    "copy_ids": [10],
-    "note": "Kondisi buku baik"
-  }
-  ```
-- Apabila dikembalikan melewati `due_date`, backend otomatis menghitung `overdue_days`, `fine_amount`, `total_fine_amount`, dan mengatur `fine_status: "unpaid"`.
-- Pelunasan denda dilakukan oleh petugas melalui `POST /api/v1/library/loans/{id}/pay-fine` (mengubah `fine_status` menjadi `"paid"` dan `fine_paid: true`).
+### C. Invoice Denda & Pembayaran Parsial (`GET /api/v1/library/fines/my-invoices`)
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": 8,
+      "name": "FINE-INV/2026/0008",
+      "loan_id": 116,
+      "borrower_type": "student",
+      "issued_date": "2026-11-26",
+      "total_estimated_loss": 0.0,
+      "total_assessed_amount": 4000.0,
+      "paid_amount": 4000.0,
+      "balance_amount": 0.0,
+      "state": "paid",
+      "invoice_pdf_url": "/api/v1/library/fines/invoices/8/pdf",
+      "payments": [
+        {
+          "id": 5,
+          "receipt_number": "FINE-RCP/2026/0005",
+          "payment_date": "2026-11-27 06:48:32",
+          "amount": 4000.0,
+          "payment_method": "cash",
+          "reference": "TUNAI-001",
+          "receipt_pdf_url": "/api/v1/library/fines/payments/5/receipt.pdf"
+        }
+      ]
+    }
+  ]
+}
+```
 
-### 5.4 Reservasi Buku & Antrean FIFO (`POST /api/v1/library/reservations`)
-- **Request:**
-  ```json
-  {
-    "book_id": 1,
-    "note": "Mohon info jika stok sudah kembali"
-  }
-  ```
-- **Response (`201 Created`):**
-  ```json
-  {
-    "success": true,
-    "data": {
-      "id": 5,
-      "name": "RSV/2026/0005",
-      "borrower_user_id": 15,
-      "partner_id": 24,
-      "borrower_name": "Ahmad Siswa",
-      "book_id": 1,
-      "book_title": "Dasar Pemrograman",
-      "available_copies": 0,
-      "queue_position": 1,
-      "reserved_at": "2026-11-22T14:35:00Z",
-      "expiry_date": "2026-11-25",
-      "fulfilled_loan_id": null,
-      "state": "pending",
-      "note": "Mohon info jika stok sudah kembali"
+### D. Laporan Periode & Snapshot (`GET /api/v1/library/reports/summary?date_from=2026-11-01&date_to=2026-11-30`)
+```json
+{
+  "success": true,
+  "data": {
+    "period_start": "2026-11-01",
+    "period_end": "2026-11-30",
+    "transaction_count": 1,
+    "revenue": 8000.0,
+    "student_activity": [
+      {
+        "partner_id": 88,
+        "name": "Siswa Contoh",
+        "borrower_type": "student",
+        "total_loans": 1,
+        "lost_or_damaged_books": 1,
+        "lost_books": 0,
+        "minor_damage_books": 1,
+        "major_damage_books": 0,
+        "assessed_fines": 20000.0,
+        "paid_fines": 8000.0,
+        "outstanding_fines": 0.0
+      }
+    ],
+    "teacher_activity": [],
+    "staff_activity": [],
+    "operational": {
+      "period_requested_loans": 1,
+      "period_checked_out_loans": 1,
+      "period_returned_loans": 1,
+      "current_snapshot": {
+        "is_snapshot": true,
+        "snapshot_as_of": "2026-11-28",
+        "active_borrowed_loans": 0,
+        "pending_approvals": 0
+      }
+    },
+    "inventory_condition": {
+      "is_snapshot": true,
+      "snapshot_as_of": "2026-11-28",
+      "total_titles": 10,
+      "total_copies": 25,
+      "by_condition": { "good": 23, "minor_damage": 1, "damaged": 1 },
+      "by_state": { "available": 23, "borrowed": 0, "repair": 1, "lost": 1 }
+    },
+    "incidents_report": {
+      "period_start": "2026-11-01",
+      "period_end": "2026-11-30",
+      "total_incidents": 1,
+      "damage_minor_count": 1,
+      "damage_major_count": 0,
+      "lost_count": 0,
+      "total_estimated_loss": 30000.0,
+      "total_assessed_fine": 20000.0,
+      "items": [
+        {
+          "id": 3,
+          "name": "INC/2026/0003",
+          "incident_date": "2026-11-12 10:00:00",
+          "incident_type": "damage_minor",
+          "condition_before": "good",
+          "condition_after": "minor_damage",
+          "borrower_name": "Siswa Contoh",
+          "borrower_type": "student",
+          "estimated_loss_amount": 30000.0,
+          "assessed_fine_amount": 20000.0,
+          "state": "invoiced"
+        }
+      ]
+    },
+    "fines_report": {
+      "period_start": "2026-11-01",
+      "period_end": "2026-11-30",
+      "total_estimated_loss": 30000.0,
+      "total_assessed_amount": 20000.0,
+      "total_cash_received": 8000.0,
+      "total_receivable_balance": 0.0,
+      "invoice_count": 1,
+      "payment_receipt_count": 1,
+      "current_receivables_snapshot": {
+        "is_snapshot": true,
+        "snapshot_as_of": "2026-11-28",
+        "total_open_receivables": 0.0
+      }
     }
   }
-  ```
-- **Aturan Konsistensi Reservasi (P1):**
-  1. Satu peminjam tidak dapat membuat lebih dari satu reservasi aktif (`pending`/`approved`) untuk `book_id` yang sama (`422 VALIDATION_ERROR`).
-  2. `queue_position` dihitung otomatis secara FIFO (`reserved_at asc, id asc`).
-  3. `POST /api/v1/library/reservations/{id}/fulfill` hanya berhasil jika `available_copies > 0` **dan** reservasi tersebut berada pada urutan antrean pertama (`queue_position == 1`), lalu otomatis membuat transaksi `school.library.loan` berstatus `approved` (`fulfilled_loan_id`).
+}
+```
