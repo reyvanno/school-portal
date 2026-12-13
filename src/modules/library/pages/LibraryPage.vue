@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import BaseAlert from "@/components/common/BaseAlert.vue";
 import BaseButton from "@/components/common/BaseButton.vue";
 import BaseTabs from "@/components/common/BaseTabs.vue";
@@ -17,9 +18,28 @@ import {
 } from "../services/library.service";
 import { formatCurrency } from "../utils/library.formatters";
 
-const auth = useAuthStore();
+const TAB_ROUTES = {
+  catalog: "/library",
+  "my-loans": "/library/loans",
+  "my-reservations": "/library/reservations",
+  "my-fines": "/library/fines",
+  notifications: "/library/notifications",
+};
 
-const activeTab = ref("catalog");
+const auth = useAuthStore();
+const route = useRoute();
+const router = useRouter();
+
+const activeTab = computed({
+  get: () => route.meta?.libraryTab || "catalog",
+  set: (tab) => {
+    const targetPath = TAB_ROUTES[tab] || "/library";
+    if (route.path !== targetPath) {
+      router.push(targetPath);
+    }
+  },
+});
+
 const policy = ref(null);
 const policyError = ref("");
 const unreadCount = ref(0);

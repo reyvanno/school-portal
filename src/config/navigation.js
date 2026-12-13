@@ -31,9 +31,13 @@ export const navigation = [
   {
     label: "Perpustakaan",
     icon: "library",
-    path: "/library",
-    requiresAuth: true,
-    allowedRoles: ["student", "subject_teacher", "homeroom_teacher"],
+    children: [
+      { label: "Katalog Buku", icon: "library", path: "/library", requiresAuth: true, allowedRoles: ["student", "subject_teacher", "homeroom_teacher"] },
+      { label: "Pinjaman Saya", icon: "assignment", path: "/library/loans", requiresAuth: true, allowedRoles: ["student", "subject_teacher", "homeroom_teacher"] },
+      { label: "Reservasi FIFO", icon: "schedule", path: "/library/reservations", requiresAuth: true, allowedRoles: ["student", "subject_teacher", "homeroom_teacher"] },
+      { label: "Tagihan & Denda", icon: "bill", path: "/library/fines", requiresAuth: true, allowedRoles: ["student", "subject_teacher", "homeroom_teacher"] },
+      { label: "Notifikasi", icon: "report", path: "/library/notifications", requiresAuth: true, allowedRoles: ["student", "subject_teacher", "homeroom_teacher"] },
+    ],
   },
   {
     label: "Wali Kelas",
