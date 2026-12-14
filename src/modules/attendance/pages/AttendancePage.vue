@@ -11,6 +11,7 @@ import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { userFacingError } from "@/utils/user-facing-error";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
+import { getAllAcademicYears } from "@/services/academic-reference.service";
 import {
   getMyAttendance,
   getMyAttendanceRecap,
@@ -22,10 +23,19 @@ const metadata = ref(null);
 const attendanceLoading = ref(false);
 const attendanceError = ref("");
 const currentPage = ref(1);
-const selectedDate = ref("");
 const perPage = 20;
-let attendanceRequestId = 0;
 
+const filterAcademicYearId = ref("");
+const filterSemesterId = ref("");
+const filterStatus = ref("");
+const filterDateFrom = ref("");
+const filterDateTo = ref("");
+const dateRangeError = ref("");
+
+let attendanceRequestId = 0;
+let attendanceController = null;
+
+const academicYears = ref([]);
 const semesters = ref([]);
 const selectedSemesterId = ref("");
 const semestersLoading = ref(false);
@@ -42,8 +52,24 @@ const statusLabels = {
   present: "Hadir",
   excused: "Izin",
   sick: "Sakit",
-  absent: "Tidak hadir",
+  absent: "Alfa",
 };
+
+const statusFilterOptions = [
+  { value: "", label: "Semua status" },
+  { value: "present", label: "Hadir" },
+  { value: "excused", label: "Izin" },
+  { value: "sick", label: "Sakit" },
+  { value: "absent", label: "Alfa" },
+];
+
+const academicYearFilterOptions = computed(() => [
+  { value: "", label: "Semua tahun ajaran" },
+  ...academicYears.value.map((year) => ({
+    value: String(year.id),
+    label: year.is_active ? `${year.name} (Aktif)` : year.name,
+  })),
+]);
 
 const semesterOptions = computed(() =>
   semesters.value.map((semester) => ({
@@ -52,13 +78,38 @@ const semesterOptions = computed(() =>
   })),
 );
 
+const historySemesterFilterOptions = computed(() => {
+  const selectedYear = filterAcademicYearId.value ? Number(filterAcademicYearId.value) : null;
+  const visible = selectedYear
+    ? semesters.value.filter((semester) => semester.academic_year_id === selectedYear)
+    : semesters.value;
+
+  return [
+    { value: "", label: "Semua semester" },
+    ...visible.map((semester) => ({
+      value: String(semester.id),
+      label: semesterLabel(semester),
+    })),
+  ];
+});
+
+const hasActiveHistoryFilter = computed(() =>
+  Boolean(
+    filterAcademicYearId.value ||
+    filterSemesterId.value ||
+    filterStatus.value ||
+    filterDateFrom.value ||
+    filterDateTo.value,
+  ),
+);
+
 const recapMetrics = computed(() => {
   if (!recap.value) return [];
   return [
     { key: "present", label: "Hadir", value: recap.value.present },
     { key: "excused", label: "Izin", value: recap.value.excused },
     { key: "sick", label: "Sakit", value: recap.value.sick },
-    { key: "absent", label: "Tidak hadir", value: recap.value.absent },
+    { key: "absent", label: "Alfa", value: recap.value.absent },
     { key: "unmarked", label: "Belum ditandai", value: recap.value.unmarked },
     { key: "total_sessions", label: "Total sesi", value: recap.value.total_sessions },
   ];
@@ -75,8 +126,10 @@ function semesterLabel(semester) {
 }
 
 function formatDate(value) {
-  if (!value) return "—";
-  const date = new Date(`${value}T00:00:00`);
+  if (!value || typeof value !== "string") return "—";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return value;
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
@@ -85,11 +138,28 @@ function formatDate(value) {
   }).format(date);
 }
 
+function formatTimeRange(record) {
+  if (record.start_time && record.end_time) {
+    return `${record.start_time} – ${record.end_time}`;
+  }
+  return record.start_time || record.end_time || "—";
+}
+
 function errorText(error, fallback) {
   return userFacingError(error, fallback);
 }
 
 async function fetchAttendance() {
+  if (filterDateFrom.value && filterDateTo.value && filterDateFrom.value > filterDateTo.value) {
+    dateRangeError.value = "Tanggal mulai tidak boleh lebih besar dari tanggal akhir.";
+    return;
+  }
+  dateRangeError.value = "";
+
+  attendanceController?.abort();
+  const controller = new AbortController();
+  attendanceController = controller;
+
   const activeRequestId = ++attendanceRequestId;
   attendanceLoading.value = true;
   attendanceError.value = "";
@@ -98,18 +168,39 @@ async function fetchAttendance() {
     const response = await getMyAttendance({
       page: currentPage.value,
       perPage,
-      ...(selectedDate.value ? { date: selectedDate.value } : {}),
+      ...(filterAcademicYearId.value ? { academicYearId: Number(filterAcademicYearId.value) } : {}),
+      ...(filterSemesterId.value ? { semesterId: Number(filterSemesterId.value) } : {}),
+      ...(filterStatus.value ? { status: filterStatus.value } : {}),
+      ...(filterDateFrom.value ? { dateFrom: filterDateFrom.value } : {}),
+      ...(filterDateTo.value ? { dateTo: filterDateTo.value } : {}),
+      signal: controller.signal,
     });
 
     if (activeRequestId !== attendanceRequestId) return;
     records.value = response.data;
     metadata.value = response.meta;
   } catch (error) {
-    if (activeRequestId !== attendanceRequestId) return;
+    if (error?.name === "CanceledError" || error?.name === "AbortError" || activeRequestId !== attendanceRequestId) {
+      return;
+    }
     console.error("Gagal memuat riwayat kehadiran:", error);
     attendanceError.value = errorText(error, "Terjadi kesalahan saat memuat riwayat kehadiran.");
   } finally {
     if (activeRequestId === attendanceRequestId) attendanceLoading.value = false;
+  }
+}
+
+async function fetchAcademicYearsList() {
+  try {
+    const rows = await getAllAcademicYears();
+    academicYears.value = [...rows].sort((a, b) => {
+      if (Boolean(a.is_active) !== Boolean(b.is_active)) {
+        return Number(Boolean(b.is_active)) - Number(Boolean(a.is_active));
+      }
+      return b.id - a.id;
+    });
+  } catch (error) {
+    console.error("Gagal memuat tahun ajaran untuk filter kehadiran:", error);
   }
 }
 
@@ -175,26 +266,50 @@ function changePage(page) {
   if (page !== currentPage.value) currentPage.value = page;
 }
 
-function applyDateFilter() {
-  currentPage.value = 1;
-  fetchAttendance();
+function applyHistoryFilters() {
+  if (currentPage.value !== 1) {
+    currentPage.value = 1;
+  } else {
+    fetchAttendance();
+  }
 }
 
-function clearDateFilter() {
-  if (!selectedDate.value) return;
-  selectedDate.value = "";
-  currentPage.value = 1;
-  fetchAttendance();
+function clearHistoryFilters() {
+  if (!hasActiveHistoryFilter.value && !dateRangeError.value) return;
+  filterAcademicYearId.value = "";
+  filterSemesterId.value = "";
+  filterStatus.value = "";
+  filterDateFrom.value = "";
+  filterDateTo.value = "";
+  dateRangeError.value = "";
+  applyHistoryFilters();
 }
+
+watch(filterAcademicYearId, () => {
+  if (filterSemesterId.value) {
+    const existsInYear = historySemesterFilterOptions.value.some(
+      (opt) => opt.value === filterSemesterId.value,
+    );
+    if (!existsInYear) filterSemesterId.value = "";
+  }
+  applyHistoryFilters();
+});
+
+watch([filterSemesterId, filterStatus], () => {
+  applyHistoryFilters();
+});
 
 watch(currentPage, fetchAttendance);
 watch(selectedSemesterId, fetchRecap);
+
 onMounted(() => {
   fetchAttendance();
   fetchSemesters();
+  fetchAcademicYearsList();
 });
 
 onBeforeUnmount(() => {
+  attendanceController?.abort();
   attendanceRequestId++;
   semestersRequestId++;
   recapRequestId++;
@@ -208,7 +323,7 @@ onBeforeUnmount(() => {
         <div>
           <span class="welcome-kicker">AKADEMIK</span>
           <h1>Kehadiran Saya</h1>
-          <p>Pantau riwayat dan rekap kehadiran berdasarkan semester.</p>
+          <p>Pantau rekap semester dan rincian riwayat kehadiran per sesi pelajaran.</p>
         </div>
       </header>
 
@@ -291,25 +406,67 @@ onBeforeUnmount(() => {
           <div class="attendance-page__card-heading">
             <div>
               <h2 class="attendance-page__card-title">Riwayat Kehadiran</h2>
-              <p class="attendance-page__card-description">Catatan kehadiran yang tercatat untuk akunmu.</p>
+              <p class="attendance-page__card-description">
+                Rincian kehadiran per sesi mata pelajaran beserta guru, kelas, dan jadwalnya.
+              </p>
             </div>
+            <span v-if="metadata && !attendanceError" class="attendance-page__total-pill">
+              {{ metadata.total }} catatan
+            </span>
           </div>
         </template>
 
         <div class="attendance-page__filters">
+          <div class="attendance-page__filter-field">
+            <span>Tahun ajaran</span>
+            <BaseSelect
+              v-model="filterAcademicYearId"
+              aria-label="Filter tahun ajaran"
+              :options="academicYearFilterOptions"
+            />
+          </div>
+
+          <div class="attendance-page__filter-field">
+            <span>Semester</span>
+            <BaseSelect
+              v-model="filterSemesterId"
+              aria-label="Filter semester riwayat"
+              :options="historySemesterFilterOptions"
+            />
+          </div>
+
+          <div class="attendance-page__filter-field">
+            <span>Status</span>
+            <BaseSelect
+              v-model="filterStatus"
+              aria-label="Filter status kehadiran"
+              :options="statusFilterOptions"
+            />
+          </div>
+
           <label class="attendance-page__date-filter">
-            <span>Filter tanggal</span>
-            <input v-model="selectedDate" type="date" @change="applyDateFilter">
+            <span>Dari tanggal</span>
+            <input v-model="filterDateFrom" type="date" @change="applyHistoryFilters">
           </label>
+
+          <label class="attendance-page__date-filter">
+            <span>Sampai tanggal</span>
+            <input v-model="filterDateTo" type="date" @change="applyHistoryFilters">
+          </label>
+
           <BaseButton
-            v-if="selectedDate"
+            v-if="hasActiveHistoryFilter"
             variant="outline"
             size="sm"
-            @click="clearDateFilter"
+            @click="clearHistoryFilters"
           >
-            Hapus filter
+            Reset filter
           </BaseButton>
         </div>
+
+        <BaseAlert v-if="dateRangeError" variant="warning" title="Rentang tanggal tidak valid">
+          {{ dateRangeError }}
+        </BaseAlert>
 
         <BaseAlert v-if="attendanceError" variant="danger" title="Riwayat gagal dimuat">
           <div class="attendance-page__error-content">
@@ -318,18 +475,14 @@ onBeforeUnmount(() => {
           </div>
         </BaseAlert>
 
-        <BaseAlert v-if="!attendanceError && !attendanceLoading && records.length" variant="info" title="Rincian sesi belum tersedia">
-          Catatan yang tersedia belum mencantumkan tanggal, mata pelajaran, pengajar, kelas, atau jam pelajaran.
-        </BaseAlert>
-
         <div v-if="attendanceLoading" class="attendance-page__loading" aria-label="Memuat riwayat kehadiran">
-          <BaseSkeleton variant="rounded" height="76px" :count="3" />
+          <BaseSkeleton variant="rounded" height="92px" :count="3" />
         </div>
 
         <BaseEmptyState
           v-else-if="!attendanceError && metadata && metadata.total === 0"
           title="Belum ada riwayat kehadiran"
-          :description="selectedDate ? 'Tidak ada catatan kehadiran pada tanggal tersebut.' : 'Belum ada catatan kehadiran untuk akunmu.'"
+          :description="hasActiveHistoryFilter ? 'Tidak ada catatan kehadiran yang sesuai dengan filter yang dipilih.' : 'Belum ada catatan kehadiran untuk akunmu.'"
         />
         <BaseEmptyState
           v-else-if="!attendanceError && metadata && records.length === 0"
@@ -339,13 +492,39 @@ onBeforeUnmount(() => {
 
         <div v-else-if="!attendanceError && metadata && records.length" class="attendance-list">
           <article v-for="record in records" :key="record.id" class="attendance-record">
-            <div class="attendance-record__main">
+            <div class="attendance-record__top">
+              <div class="attendance-record__headline">
+                <h3 class="attendance-record__subject">{{ record.subject_name ?? "—" }}</h3>
+                <p class="attendance-record__datetime">
+                  <span>{{ formatDate(record.date) }}</span>
+                  <span>·</span>
+                  <span v-if="record.slot_number">Jam ke-{{ record.slot_number }} ({{ formatTimeRange(record) }})</span>
+                  <span v-else>{{ formatTimeRange(record) }}</span>
+                </p>
+              </div>
               <span class="attendance-record__status" :class="`attendance-record__status--${record.status}`">
-              {{ statusLabels[record.status] || "Status belum tersedia" }}
+                {{ record.status_label || statusLabels[record.status] || "Status belum tersedia" }}
               </span>
-              <p class="attendance-record__session">Catatan kehadiran pribadi</p>
             </div>
-            <p v-if="record.reason" class="attendance-record__reason">{{ record.reason }}</p>
+
+            <dl class="attendance-record__meta">
+              <div>
+                <dt>Pengajar</dt>
+                <dd>{{ record.teacher_name ?? "—" }}</dd>
+              </div>
+              <div>
+                <dt>Kelas</dt>
+                <dd>{{ record.class_name ?? "—" }}</dd>
+              </div>
+              <div>
+                <dt>Semester</dt>
+                <dd>{{ record.semester_name ?? record.academic_year_name ?? "—" }}</dd>
+              </div>
+            </dl>
+
+            <p v-if="record.reason" class="attendance-record__reason">
+              <strong>Keterangan:</strong> {{ record.reason }}
+            </p>
           </article>
         </div>
 
@@ -362,55 +541,63 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.attendance-page { display: flex; flex-direction: column; gap: 24px; }
-.attendance-page__header h1 { margin: 8px 0 6px; color: #1b2c50; font: 800 24px 'Plus Jakarta Sans', sans-serif; }
+.attendance-page { display: flex; flex-direction: column; gap: 20px; }
+.attendance-page__header { padding: 0 0 18px; border-bottom: 1px solid #dfe7ed; }
+.attendance-page__header h1 { margin: 8px 0 6px; color: #1b2c50; font: 800 clamp(27px,3vw,34px) 'Plus Jakarta Sans', sans-serif; letter-spacing: -.04em; }
 .attendance-page__header p, .attendance-page__card-description { margin: 0; color: #697b9a; font-size: 13px; }
-.attendance-page__card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.attendance-page__card-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .attendance-page__card-title { margin: 0 0 5px; color: #1e2d4a; font: 700 16px 'Plus Jakarta Sans', sans-serif; }
 .attendance-page__semester-control { width: min(100%, 260px); flex: 0 0 260px; }
+.attendance-page__total-pill { padding: 5px 10px; border-radius: 999px; background: #f1f5fb; color: #344563; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .attendance-page__error-content { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.attendance-page__loading, .attendance-list { display: grid; gap: 12px; }
-.attendance-recap { display: grid; gap: 18px; }
-.attendance-recap__period { display: flex; justify-content: space-between; gap: 12px; color: #697b9a; font-size: 12px; }
-.attendance-recap__period strong { color: #344563; font-weight: 700; text-align: right; }
+.attendance-page__loading { display: grid; gap: 12px; }
+
+.attendance-recap { display: grid; grid-template-columns: minmax(180px,.7fr) minmax(0,1.3fr); align-items: stretch; gap: 18px; }
+.attendance-recap__period { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 18px; border: 1px solid #e1e8ed; border-radius: 12px; background: #f7fafc; color: #697b9a; font-size: 12px; }
+.attendance-recap__period strong { color: #344563; font-weight: 700; }
 .attendance-recap__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.attendance-metric { display: flex; flex-direction: column; gap: 9px; padding: 16px; border: 1px solid #e9edf4; border-radius: 12px; background: #fff; }
+.attendance-metric { display: flex; flex-direction: column; justify-content: space-between; gap: 9px; min-height: 94px; padding: 14px 16px; border: 1px solid #e9edf4; border-radius: 12px; background: #fff; }
 .attendance-metric span { color: #697b9a; font-size: 12px; }
 .attendance-metric strong { color: #1e2d4a; font: 800 25px 'Plus Jakarta Sans', sans-serif; }
 .attendance-metric--present strong { color: #067647; }
 .attendance-metric--excused strong { color: #175cd3; }
 .attendance-metric--sick strong { color: #b54708; }
 .attendance-metric--absent strong { color: #b42318; }
-.attendance-page__filters { display: flex; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
-.attendance-page__date-filter { display: flex; flex-direction: column; gap: 7px; width: min(100%, 260px); color: #344563; font-size: 12px; font-weight: 600; }
+
+.attendance-page__filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
+.attendance-page__filter-field, .attendance-page__date-filter { display: flex; flex-direction: column; gap: 6px; min-width: 160px; flex: 1 1 170px; color: #344563; font-size: 12px; font-weight: 600; }
 .attendance-page__date-filter input { min-height: 40px; padding: 8px 11px; border: 1px solid #d9e0eb; border-radius: 9px; color: #344563; background: #fff; font: inherit; }
-.attendance-record { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 16px; border: 1px solid #e9edf4; border-radius: 10px; background: #fff; }
-.attendance-record__main { display: flex; align-items: center; gap: 12px; }
-.attendance-record__status { padding: 5px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+
+.attendance-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.attendance-record { display: grid; gap: 12px; padding: 16px; border: 1px solid #e6ecf3; border-radius: 12px; background: #fff; }
+.attendance-record__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.attendance-record__headline { min-width: 0; }
+.attendance-record__subject { margin: 0 0 4px; color: #1e2d4a; font: 700 14px 'Plus Jakarta Sans', sans-serif; }
+.attendance-record__datetime { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; color: #697b9a; font-size: 12px; }
+.attendance-record__status { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
 .attendance-record__status--present { color: #067647; background: #ecfdf3; }
 .attendance-record__status--excused { color: #175cd3; background: #eff8ff; }
 .attendance-record__status--sick { color: #b54708; background: #fffaeb; }
 .attendance-record__status--absent { color: #b42318; background: #fef3f2; }
-.attendance-record__session, .attendance-record__reason { margin: 0; color: #475467; font-size: 13px; }
-.attendance-record__reason { max-width: 50%; color: #697b9a; text-align: right; overflow-wrap: anywhere; }
-@media (max-width: 720px) {
-  .attendance-page__card-heading { flex-direction: column; }
+
+.attendance-record__meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding-top: 10px; border-top: 1px solid #eef2f6; }
+.attendance-record__meta dt { margin: 0 0 3px; color: #8994a7; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.attendance-record__meta dd { margin: 0; color: #263654; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+
+.attendance-record__reason { margin: 0; padding: 9px 11px; border-radius: 8px; background: #f8fafc; color: #475467; font-size: 12px; overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+  .attendance-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .attendance-page__card-heading { flex-direction: column; align-items: stretch; }
   .attendance-page__semester-control { width: 100%; flex-basis: auto; }
+  .attendance-recap { grid-template-columns: 1fr; }
   .attendance-recap__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 560px) {
-  .attendance-page__error-content, .attendance-record, .attendance-recap__period { align-items: flex-start; flex-direction: column; }
-  .attendance-record__reason { max-width: 100%; text-align: left; }
+  .attendance-page__error-content, .attendance-record__top { align-items: flex-start; flex-direction: column; }
+  .attendance-record__meta { grid-template-columns: 1fr; }
   .attendance-page__filters { align-items: stretch; flex-direction: column; }
 }
-.attendance-page { gap: 20px; }
-.attendance-page__header { padding: 0 0 18px; border-bottom: 1px solid #dfe7ed; }
-.attendance-page__header h1 { font-size: clamp(27px,3vw,34px); letter-spacing: -.04em; }
-.attendance-page__card-heading { align-items: center; }
-.attendance-recap { grid-template-columns: minmax(180px,.7fr) minmax(0,1.3fr); align-items: stretch; }
-.attendance-recap__period { flex-direction: column; justify-content: center; padding: 18px; border: 1px solid #e1e8ed; border-radius: 12px; background: #f7fafc; }
-.attendance-recap__grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
-.attendance-metric { min-height: 94px; justify-content: space-between; padding: 14px 16px; }
-.attendance-list { grid-template-columns: repeat(2,minmax(0,1fr)); }
-@media (max-width: 760px) { .attendance-recap { grid-template-columns: 1fr; } .attendance-list { grid-template-columns: 1fr; } }
 </style>

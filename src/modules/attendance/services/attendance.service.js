@@ -56,6 +56,14 @@ function isTeachingAttendanceSession(session, { includeRecords = false } = {}) {
   );
 }
 
+function isNullableString(value) {
+  return value === undefined || value === null || typeof value === "string";
+}
+
+function isNullablePositiveInteger(value) {
+  return value === undefined || value === null || isInteger(value, 1);
+}
+
 function assertAttendanceListResponse(payload) {
   if (payload?.success !== true || !Array.isArray(payload.data) || !payload.meta ||
       typeof payload.meta !== "object" || !isInteger(payload.meta.page) ||
@@ -68,7 +76,24 @@ function assertAttendanceListResponse(payload) {
     isInteger(record.student_id) && isInteger(record.enrollment_id) &&
     attendanceStatuses.has(record.status) &&
     (record.reason === null || typeof record.reason === "string") &&
-    (record.marked_by_id === null || isInteger(record.marked_by_id)));
+    (record.marked_by_id === null || isInteger(record.marked_by_id)) &&
+    (record.date === undefined || record.date === null || isDate(record.date)) &&
+    isNullablePositiveInteger(record.slot_id) &&
+    isNullablePositiveInteger(record.slot_number) &&
+    isNullablePositiveInteger(record.subject_id) &&
+    isNullableString(record.subject_name) &&
+    isNullablePositiveInteger(record.teacher_id) &&
+    isNullableString(record.teacher_name) &&
+    isNullablePositiveInteger(record.class_id) &&
+    isNullableString(record.class_name) &&
+    isNullableString(record.start_time) &&
+    isNullableString(record.end_time) &&
+    isNullableString(record.status_label) &&
+    isNullablePositiveInteger(record.academic_year_id) &&
+    isNullableString(record.academic_year_name) &&
+    isNullablePositiveInteger(record.semester_id) &&
+    isNullableString(record.semester_name) &&
+    isNullablePositiveInteger(record.exception_id));
 
   if (!validRecords) throw new Error("Format data riwayat kehadiran tidak sesuai kontrak.");
   return payload;
@@ -87,15 +112,55 @@ function assertAttendanceRecapResponse(payload) {
   return payload;
 }
 
-/** Riwayat kehadiran dari sesi siswa yang sedang aktif. */
-export async function getMyAttendance({ date, page = 1, perPage = 20 } = {}) {
-  if (!isInteger(page, 1) || !isInteger(perPage, 1) || perPage > 100 ||
-      (date !== undefined && !isDate(date))) {
+/** Riwayat kehadiran dari sesi siswa yang sedang aktif (mendukung filter P3). */
+export async function getMyAttendance({
+  date,
+  dateFrom,
+  dateTo,
+  academicYearId,
+  semesterId,
+  status,
+  page = 1,
+  perPage = 20,
+  signal,
+} = {}) {
+  const yearId = academicYearId !== undefined && academicYearId !== null && academicYearId !== ""
+    ? Number(academicYearId)
+    : undefined;
+  const semId = semesterId !== undefined && semesterId !== null && semesterId !== ""
+    ? Number(semesterId)
+    : undefined;
+
+  if (
+    !isInteger(page, 1) ||
+    !isInteger(perPage, 1) ||
+    perPage > 100 ||
+    (date !== undefined && date !== "" && !isDate(date)) ||
+    (dateFrom !== undefined && dateFrom !== "" && !isDate(dateFrom)) ||
+    (dateTo !== undefined && dateTo !== "" && !isDate(dateTo)) ||
+    (yearId !== undefined && !isInteger(yearId, 1)) ||
+    (semId !== undefined && !isInteger(semId, 1)) ||
+    (status !== undefined && status !== "" && !attendanceStatuses.has(status))
+  ) {
     throw new Error("Parameter riwayat kehadiran tidak sesuai kontrak.");
   }
+
+  if (dateFrom && dateTo && dateFrom > dateTo) {
+    throw new Error("Tanggal awal tidak boleh lebih besar daripada tanggal akhir.");
+  }
+
   const params = { page, per_page: perPage };
-  if (date !== undefined) params.date = date;
-  const response = await api.get(MY_ATTENDANCE_ENDPOINT, { params });
+  if (date) params.date = date;
+  if (dateFrom) params.date_from = dateFrom;
+  if (dateTo) params.date_to = dateTo;
+  if (yearId !== undefined) params.academic_year_id = yearId;
+  if (semId !== undefined) params.semester_id = semId;
+  if (status) params.status = status;
+
+  const response = await api.get(MY_ATTENDANCE_ENDPOINT, {
+    params,
+    ...(signal ? { signal } : {}),
+  });
   return assertAttendanceListResponse(response.data);
 }
 

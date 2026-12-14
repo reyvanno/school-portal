@@ -20,4 +20,12 @@ api.interceptors.response.use(
   },
 )
 
+export function resolveApiUrl(path) {
+  if (!path || typeof path !== 'string') return ''
+  if (/^https?:\/\//i.test(path)) return path
+  const base = (api.defaults.baseURL || '').replace(/\/+$/, '')
+  if (!base || path.startsWith(`${base}/`) || path === base) return path
+  return `${base}${path.startsWith('/') ? path : `/${path}`}`
+}
+
 export default api

@@ -1,56 +1,50 @@
 openapi: 3.0.3
 info:
   title: Dokumentasi API Sistem Manajemen SMK — Odoo 19 dan Vue.js
-  version: 2.4.0
-  description: >-
-    DOKUMEN KONTRAK API (RANCANGAN, BELUM OTOMATIS BERJALAN).
+  version: 2.8.0-academy.p1p2p3.1
+  description: |-
+    KONTRAK API UTAMA FRONTEND — Academy P1–P3 sudah terdeploy dan tervalidasi pada staging 8070. Operasi berstatus design atau historical_not_active tetap merupakan rancangan atau referensi historis; bukan jaminan endpoint aktif.
 
+    SCOPE PENGEMBANGAN AKTIF 20 NOVEMBER 2026: school_academy, administrasi akademik sekolah, Tagihan Sekolah berbasis item, dan API Academy untuk frontend/backend. E-commerce, kantin, koperasi, dan school_commerce tidak lagi berada dalam roadmap aktif. Operasi domain lama tetap tercantum sebagai kontrak historis/kompatibilitas; keberadaannya bukan instruksi untuk mengembangkan atau mengaktifkan modul tersebut. Penghapusan operasi memerlukan keputusan migrasi konsumen terpisah. Backend Odoo 19 Community dan frontend Vue.js berbagi basis data Odoo yang terintegrasi.
 
-    SCOPE PENGEMBANGAN AKTIF 20 NOVEMBER 2026: school_academy, administrasi akademik sekolah, Tagihan Sekolah berbasis
-    item, dan API Academy untuk frontend/backend. E-commerce, kantin, koperasi, dan school_commerce tidak lagi berada
-    dalam roadmap aktif. Operasi domain lama tetap tercantum sebagai kontrak historis/kompatibilitas; keberadaannya
-    bukan instruksi untuk mengembangkan atau mengaktifkan modul tersebut. Penghapusan operasi memerlukan keputusan
-    migrasi konsumen terpisah. Backend Odoo 19 Community dan frontend Vue.js berbagi basis data Odoo yang terintegrasi.
+    ATURAN UMUM: Endpoint menggunakan awalan /api/v1 dan pertukaran data JSON. Respons sukses menggunakan success dan data, dengan meta untuk halaman daftar. Respons gagal menggunakan success=false serta error yang memuat code, message, dan details bila diperlukan. Parameter halaman adalah page dan per_page. Nominal uang berupa angka rupiah. NIS/NISN berupa teks agar angka nol di depan tidak hilang. Tanggal menggunakan YYYY-MM-DD dan waktu menggunakan ISO 8601.
 
+    AUTENTIKASI: Menggunakan sesi Odoo melalui cookie session_id. Cookie harus diatur dengan HttpOnly dan Secure pada HTTPS, serta SameSite yang sesuai. Vue.js dan API sebaiknya berada pada origin yang sama melalui reverse proxy. Semua operasi yang mengubah data wajib memiliki perlindungan CSRF sesuai implementasi controller Odoo 19. Tidak menggunakan JWT.
 
-    ATURAN UMUM: Endpoint menggunakan awalan /api/v1 dan pertukaran data JSON. Respons sukses menggunakan success dan
-    data, dengan meta untuk halaman daftar. Respons gagal menggunakan success=false serta error yang memuat code,
-    message, dan details bila diperlukan. Parameter halaman adalah page dan per_page. Nominal uang berupa angka rupiah.
-    NIS/NISN berupa teks agar angka nol di depan tidak hilang. Tanggal menggunakan YYYY-MM-DD dan waktu menggunakan ISO
-    8601.
+    OTORISASI: Penanda x-roles dan x-data-scope menjelaskan role dan cakupan data. Backend wajib menerapkannya menggunakan grup Odoo, ACL, record rules, dan validasi kepemilikan atau penugasan. Menyembunyikan menu di frontend tidak menggantikan pemeriksaan izin backend.
 
+    IMPLEMENTASI: API menggunakan controller khusus Odoo. Academy P1–P3 di bawah telah terdeploy; status per operasi membedakan implementasi, rancangan, dan histori. Kontrak bukan bukti seluruh endpoint lintas addon tersedia. Model pada schema menjelaskan kontrak JSON, bukan otomatis model database. Backend wajib memvalidasi setiap field yang boleh dibuat atau diubah. ID, status, harga, stok, role, dan waktu pencatatan tidak boleh diubah sembarangan. Hindari sudo() tanpa pemeriksaan izin yang eksplisit.
 
-    AUTENTIKASI: Menggunakan sesi Odoo melalui cookie session_id. Cookie harus diatur dengan HttpOnly dan Secure pada
-    HTTPS, serta SameSite yang sesuai. Vue.js dan API sebaiknya berada pada origin yang sama melalui reverse proxy.
-    Semua operasi yang mengubah data wajib memiliki perlindungan CSRF sesuai implementasi controller Odoo 19. Tidak
-    menggunakan JWT.
+    RIWAYAT KONTRAK: perubahan nama majors menjadi departments, summary absensi menjadi recap, dan penyimpanan import menggunakan /imports/{batch_id}/commit tetap dicatat untuk kompatibilitas. Perubahan domain kantin/koperasi pada versi lama tidak termasuk pekerjaan pengembangan aktif.
 
+    TAHAP PENGEMBANGAN: x-phase pada operasi lama adalah metadata historis dan tidak menetapkan roadmap aktif. Semua endpoint Academy harus diuji sebelum dinyatakan siap digunakan.
 
-    OTORISASI: Penanda x-roles dan x-data-scope menjelaskan role dan cakupan data. Backend wajib menerapkannya
-    menggunakan grup Odoo, ACL, record rules, dan validasi kepemilikan atau penugasan. Menyembunyikan menu di frontend
-    tidak menggantikan pemeriksaan izin backend.
+    DEPLOYMENT ACADEMY P1–P3: school_academy 19.0.1.14.0, kontrak 2.8.0-academy.p1p2p3.1, PostgreSQL 16.16, Library existing 19.0.1.1.0. P1 melengkapi biodata siswa/guru dan upload/replace foto JPG/PNG privat maksimal 5 MiB dengan ownership, CSRF, validasi konten, dan ClamAV fail-closed. P2 menyediakan jadwal satu tahun ajaran berdasarkan histori enrollment/penugasan, filter academic_year_id, pengecualian dan pagination; mode jadwal lama tetap kompatibel. P3 melengkapi detail riwayat kehadiran siswa berdasarkan relasi sesi historis, nullable untuk relasi legacy yang tidak lengkap, tanpa mengubah agregasi recap. P4 dan P5 belum termasuk deployment ini.
 
+    AKSES STAGING: Gunakan HTTPS ngrok pada daftar servers; upstream Odoo 8070. Basic Auth existing di proxy ngrok tetap wajib, diikuti autentikasi cookie session_id Odoo dan CSRF untuk mutasi. Basic Auth tidak menggantikan login Odoo. Kredensial disampaikan melalui saluran existing, tidak ditanam dalam dokumen. URL lokal 8070 untuk pemeriksaan lokal; cookie Secure tetap dipertahankan.
 
-    IMPLEMENTASI: Semua endpoint /api/v1 adalah controller khusus yang perlu dibuat oleh developer Odoo. Model pada
-    schema menjelaskan kontrak JSON, bukan otomatis model database. Backend wajib memvalidasi setiap field yang boleh
-    dibuat atau diubah. ID, status, harga, stok, role, dan waktu pencatatan tidak boleh diubah sembarangan. Hindari
-    sudo() tanpa pemeriksaan izin yang eksplisit.
-
-
-    RIWAYAT KONTRAK: perubahan nama majors menjadi departments, summary absensi menjadi recap, dan penyimpanan import
-    menggunakan /imports/{batch_id}/commit tetap dicatat untuk kompatibilitas. Perubahan domain kantin/koperasi pada
-    versi lama tidak termasuk pekerjaan pengembangan aktif.
-
-
-    TAHAP PENGEMBANGAN: x-phase pada operasi lama adalah metadata historis dan tidak menetapkan roadmap aktif. Semua
-    endpoint Academy harus diuji sebelum dinyatakan siap digunakan.
+    KEPEMILIKAN KONTRAK LIBRARY: Subset Library legacy dalam dokumen ini dipertahankan untuk kompatibilitas historis. Kontrak Library existing yang authoritative tetap openapi-library.yaml 2.1.0; perubahan P1–P3 tidak mengubah kontrak Library atau Koperasi.
   contact:
     name: Tim Pengembang Sistem SMK
+  x-contract-family: academy-cumulative-p1-p2-p3
+  x-module-version: 19.0.1.14.0
+  x-baseline: Kumulatif dari P1–P2 19.0.1.13.0; menggantikan kontrak frontend utama 2.5.0 setelah deployment
+    P1–P3 19.0.1.14.0.
+  x-implementation-status: deployed_staging
 servers:
-  - url: http://localhost:8069
-    description: Server Odoo lokal untuk pengembangan; hanya berfungsi setelah controller dibuat
+  - url: https://sizing-prodigy-canister.ngrok-free.dev
+    description: "Staging aktif: HTTPS ngrok existing menuju Odoo 8070. Wajib Basic Auth proxy existing, sesi Odoo
+      session_id, dan CSRF untuk mutasi."
+    x-basic-auth-required: true
+  - url: http://127.0.0.1:8070
+    description: Odoo staging lokal (loopback). Untuk pemeriksaan lokal; kebijakan cookie Secure tetap berlaku.
+      Frontend menggunakan HTTPS ngrok.
   - url: /
-    description: Alamat yang sama untuk Vue.js dan API melalui reverse proxy (direkomendasikan)
+    description: Origin yang sama untuk Vue.js dan API melalui reverse proxy yang diarahkan ke staging 8070.
+  - url: http://localhost:8069
+    description: Referensi historis kontrak 2.5.0; environment terpisah, bukan server Academy staging. Jangan
+      gunakan untuk integrasi staging.
+    x-historical: true
 tags:
   - name: Autentikasi
     description: Login, logout, dan profil pengguna
@@ -72,8 +66,8 @@ tags:
     description: Informasi dan pemeriksaan operasional API
   - name: Commerce
     description: Fondasi gerai dan penugasan petugas School Commerce
-x-phase2-design-warning: Dua puluh operasi dengan x-implementation-status=design adalah rancangan Fase 2, belum tersedia
-  pada clone atau staging. Operasi lain mempertahankan kontrak runtime Fase 1.
+x-phase2-design-warning: Dua puluh operasi dengan x-implementation-status=design adalah rancangan Fase 2,
+  belum tersedia pada clone atau staging. Operasi lain mempertahankan kontrak runtime Fase 1.
 paths:
   /api/v1/auth/login:
     post:
@@ -82,10 +76,10 @@ paths:
       summary: Masuk dan buat sesi Odoo
       operationId: post_api_v1_auth_login
       x-phase: MVP
-      description: Odoo mengatur cookie session_id melalui header Set-Cookie, bukan mengirim token dalam JSON. Untuk akun
-        siswa, isi login dengan NISN tepat 10 digit; NIS bukan username. Untuk akun guru di staging, isi login dengan
-        NIP 18 digit; NUPTK bukan username. Implementasikan controller yang sesuai dengan Odoo 19 dan pembatasan
-        percobaan login.
+      description: Odoo mengatur cookie session_id melalui header Set-Cookie, bukan mengirim token dalam JSON. Untuk
+        akun siswa, isi login dengan NISN tepat 10 digit; NIS bukan username. Untuk akun guru di staging, isi
+        login dengan NIP 18 digit; NUPTK bukan username. Implementasikan controller yang sesuai dengan Odoo 19
+        dan pembatasan percobaan login.
       requestBody:
         required: true
         content:
@@ -399,6 +393,7 @@ paths:
       x-phase: MVP
       x-roles:
         - system_admin
+        - academic_admin
       x-data-scope: all
       parameters:
         - name: page
@@ -485,6 +480,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      description: " Admin Academy dapat mengelola identitas Academy/petugas terverifikasi; tidak memperoleh hak
+        teknis Odoo dan tidak dapat mengubah akun administrator."
   /api/v1/accounts/provision:
     post:
       tags:
@@ -492,12 +489,15 @@ paths:
       summary: Provisioning akun lama untuk identitas yang belum tertaut
       operationId: post_api_v1_accounts_provision
       x-phase: MVP
-      description: Akun siswa/guru baru dibuat otomatis ketika biodata dibuat. Endpoint ini tetap tersedia untuk identitas
-        lama tanpa akun; akun yang sudah tertaut dilewati tanpa duplikasi. Login siswa memakai NISN, guru memakai NIP di
-        staging. NUPTK tetap biodata guru dan tidak menjadi login staging. Kebijakan password awal ditentukan oleh
-        konfigurasi lingkungan; respons tidak memuat password.
+      description: Akun siswa/guru baru dibuat otomatis ketika biodata dibuat. Endpoint ini tetap tersedia untuk
+        identitas lama tanpa akun; akun yang sudah tertaut dilewati tanpa duplikasi. Login siswa memakai NISN,
+        guru memakai NIP di staging. NUPTK tetap biodata guru dan tidak menjadi login staging. Kebijakan
+        password awal ditentukan oleh konfigurasi lingkungan; respons tidak memuat password. Admin Academy
+        dapat mengelola identitas Academy/petugas terverifikasi; tidak memperoleh hak teknis Odoo dan tidak
+        dapat mengubah akun administrator.
       x-roles:
         - system_admin
+        - academic_admin
       requestBody:
         required: true
         content:
@@ -576,6 +576,7 @@ paths:
       operationId: get_api_v1_accounts_id_credential_slip
       x-roles:
         - system_admin
+        - academic_admin
       parameters:
         - name: id
           in: path
@@ -603,16 +604,21 @@ paths:
           $ref: "#/components/responses/AcademyForbidden"
         "404":
           $ref: "#/components/responses/AcademyNotFound"
+      description: " Admin Academy dapat mengelola identitas Academy/petugas terverifikasi; tidak memperoleh hak
+        teknis Odoo dan tidak dapat mengubah akun administrator."
   /api/v1/accounts/{id}/credential-slip/claim:
     post:
       tags:
         - Akun Pengguna
       summary: Ambil slip kredensial satu kali
       operationId: post_api_v1_accounts_id_credential_slip_claim
-      description: Password muncul hanya pada respons ini. Pengambilan diaudit; slip kedaluwarsa setelah 24 jam dan tidak
-        dapat diambil ulang. Gunakan cookie sesi dan CSRF Odoo.
+      description: Password muncul hanya pada respons ini. Pengambilan diaudit; slip kedaluwarsa setelah 24 jam dan
+        tidak dapat diambil ulang. Gunakan cookie sesi dan CSRF Odoo. Admin Academy dapat mengelola identitas
+        Academy/petugas terverifikasi; tidak memperoleh hak teknis Odoo dan tidak dapat mengubah akun
+        administrator.
       x-roles:
         - system_admin
+        - academic_admin
       parameters:
         - name: id
           in: path
@@ -650,10 +656,13 @@ paths:
         - Akun Pengguna
       summary: Terbitkan ulang password sementara
       operationId: post_api_v1_accounts_id_credential_slip_reissue
-      description: Mengganti password akun aktif siswa/guru dan membatalkan slip lama secara atomik. Respons hanya memuat
-        status slip baru. Gunakan cookie sesi dan CSRF Odoo.
+      description: Mengganti password akun aktif siswa/guru dan membatalkan slip lama secara atomik. Respons hanya
+        memuat status slip baru. Gunakan cookie sesi dan CSRF Odoo. Admin Academy dapat mengelola identitas
+        Academy/petugas terverifikasi; tidak memperoleh hak teknis Odoo dan tidak dapat mengubah akun
+        administrator.
       x-roles:
         - system_admin
+        - academic_admin
       parameters:
         - name: id
           in: path
@@ -694,6 +703,7 @@ paths:
       x-phase: MVP
       x-roles:
         - system_admin
+        - academic_admin
       parameters:
         - name: id
           in: path
@@ -769,6 +779,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      description: " Admin Academy dapat mengelola identitas Academy/petugas terverifikasi; tidak memperoleh hak
+        teknis Odoo dan tidak dapat mengubah akun administrator."
   /api/v1/accounts/{id}/roles:
     put:
       tags:
@@ -778,6 +790,7 @@ paths:
       x-phase: MVP
       x-roles:
         - system_admin
+        - academic_admin
       parameters:
         - name: id
           in: path
@@ -861,15 +874,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      description: " Admin Academy dapat mengelola identitas Academy/petugas terverifikasi; tidak memperoleh hak
+        teknis Odoo dan tidak dapat mengubah akun administrator."
   /api/v1/academy/students:
     get:
       tags:
         - Akademik
       summary: Daftar Siswa
-      description: Student hanya melihat biodata siswa yang terhubung ke akun login. Subject teacher dan homeroom teacher
-        melihat siswa pada enrollment yang memberi akses melalui penugasan mengajar atau wali kelas. Academic admin dan
-        system admin melihat seluruh record siswa aktif menurut hak akses ORM. Daftar mengikuti cakupan role pengguna
-        yang sedang login dan dipaginasi setelah pencarian nama.
+      description: Student hanya melihat biodata siswa yang terhubung ke akun login. Subject teacher dan homeroom
+        teacher melihat siswa pada enrollment yang memberi akses melalui penugasan mengajar atau wali kelas.
+        Academic admin dan system admin melihat seluruh record siswa aktif menurut hak akses ORM. Daftar
+        mengikuti cakupan role pengguna yang sedang login dan dipaginasi setelah pencarian nama.
       operationId: get_api_v1_academy_students
       x-phase: MVP
       x-roles:
@@ -923,9 +938,9 @@ paths:
           description: Filter beririsan dengan izin pengguna; ID valid di luar scope menghasilkan daftar kosong.
       responses:
         "200":
-          description: Berhasil. data berisi siswa pada halaman ini; meta.page dan meta.per_page menunjukkan halaman yang diminta.
-            meta.total menghitung seluruh siswa yang cocok dengan role dan search sebelum pagination, bukan panjang
-            data; meta.total_pages dihitung dari total dan per_page.
+          description: Berhasil. data berisi siswa pada halaman ini; meta.page dan meta.per_page menunjukkan halaman
+            yang diminta. meta.total menghitung seluruh siswa yang cocok dengan role dan search sebelum
+            pagination, bukan panjang data; meta.total_pages dihitung dari total dan per_page.
           content:
             application/json:
               schema:
@@ -993,15 +1008,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
     post:
       tags:
         - Akademik
       summary: Buat Siswa
       operationId: post_api_v1_academy_students
       x-phase: MVP
-      description: Membuat biodata siswa dan akun res.users aktif secara atomik. NISN wajib unik, tepat 10 digit, dan menjadi
-        login; NIS tetap identitas akademik terpisah. Kegagalan akun membatalkan pembuatan biodata. Respons memuat
-        user_id dan has_login_account tanpa password. Kebijakan password awal bergantung pada konfigurasi lingkungan.
+      description: Membuat biodata siswa dan akun res.users aktif secara atomik. NISN wajib unik, tepat 10 digit,
+        dan menjadi login; NIS tetap identitas akademik terpisah. Kegagalan akun membatalkan pembuatan
+        biodata. Respons memuat user_id dan has_login_account tanpa password. Kebijakan password awal
+        bergantung pada konfigurasi lingkungan.
       x-roles:
         - system_admin
         - academic_admin
@@ -1075,6 +1093,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
   /api/v1/academy/students/{id}:
     get:
       tags:
@@ -1159,13 +1179,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
     patch:
       tags:
         - Akademik
       summary: Perbarui Siswa
       operationId: patch_api_v1_academy_students_id
-      description: NISN yang menjadi login akun otomatis tidak dapat diganti melalui PATCH; perlu prosedur migrasi akun
-        terotorisasi. Data lama tanpa akun tetap dapat diperbaiki menurut izin admin.
+      description: NISN yang menjadi login akun otomatis tidak dapat diganti melalui PATCH; perlu prosedur migrasi
+        akun terotorisasi. Data lama tanpa akun tetap dapat diperbaiki menurut izin admin.
       x-phase: MVP
       x-roles:
         - system_admin
@@ -1246,6 +1268,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
   /api/v1/academy/teachers:
     get:
       tags:
@@ -1344,15 +1368,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
     post:
       tags:
         - Akademik
       summary: Buat Guru
       operationId: post_api_v1_academy_teachers
       x-phase: MVP
-      description: Membuat biodata guru dan akun res.users aktif secara atomik. Pada staging, NIP unik 18 digit wajib tersedia
-        dan menjadi login. NUPTK tetap biodata guru, bukan fallback login staging. Kegagalan akun membatalkan pembuatan
-        biodata. Respons tidak memuat password; kebijakan password awal bergantung pada konfigurasi lingkungan.
+      description: Membuat biodata guru dan akun res.users aktif secara atomik. Pada staging, NIP unik 18 digit
+        wajib tersedia dan menjadi login. NUPTK tetap biodata guru, bukan fallback login staging. Kegagalan
+        akun membatalkan pembuatan biodata. Respons tidak memuat password; kebijakan password awal bergantung
+        pada konfigurasi lingkungan.
       x-roles:
         - system_admin
         - academic_admin
@@ -1426,6 +1453,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
   /api/v1/academy/teachers/{id}:
     get:
       tags:
@@ -1509,13 +1538,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
     patch:
       tags:
         - Akademik
       summary: Perbarui Guru
       operationId: patch_api_v1_academy_teachers_id
-      description: NIP yang menjadi login akun otomatis tidak dapat diganti melalui PATCH; perlu prosedur migrasi akun
-        terotorisasi. Data lama tanpa akun tetap dapat diperbaiki menurut izin admin.
+      description: NIP yang menjadi login akun otomatis tidak dapat diganti melalui PATCH; perlu prosedur migrasi
+        akun terotorisasi. Data lama tanpa akun tetap dapat diperbaiki menurut izin admin.
       x-phase: MVP
       x-roles:
         - system_admin
@@ -1596,6 +1627,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
   /api/v1/academy/departments:
     get:
       tags:
@@ -1701,8 +1734,8 @@ paths:
       summary: Buat Jurusan
       operationId: post_api_v1_academy_departments
       x-phase: MVP
-      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau menolak ID
-        dan field hasil perhitungan.
+      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau
+        menolak ID dan field hasil perhitungan.
       x-roles:
         - system_admin
         - academic_admin
@@ -2050,8 +2083,8 @@ paths:
       summary: Buat Kelas
       operationId: post_api_v1_academy_classes
       x-phase: MVP
-      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau menolak ID
-        dan field hasil perhitungan.
+      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau
+        menolak ID dan field hasil perhitungan.
       x-roles:
         - system_admin
         - academic_admin
@@ -2399,8 +2432,8 @@ paths:
       summary: Buat Tahun Ajaran
       operationId: post_api_v1_academy_academic_years
       x-phase: MVP
-      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau menolak ID
-        dan field hasil perhitungan.
+      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau
+        menolak ID dan field hasil perhitungan.
       x-roles:
         - system_admin
         - academic_admin
@@ -2742,21 +2775,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-      description: Untuk siswa tanpa role guru/staf/admin, daftar semester dibatasi overlap enrollment sah milik sesi sampai
-        hari ini menurut timezone pengguna/sekolah, terurut date_start, date_end, id. Termasuk histori enrolled,
-        transferred, completed; withdrawn hanya bila terdapat bukti konfirmasi lifecycle. Draft/future enrollment dan
-        gap tidak menjadi dasar akses. Tidak ada enrollment menghasilkan data kosong. Domain berlaku sebelum search,
-        search_count dan pagination. Admin/guru/staf mempertahankan precedence existing. ID di luar scope menghasilkan
-        404. Field/parameter tidak berubah. Label Semester 1 dst dihitung frontend dari seluruh halaman; bukan field
-        master.
+      description: Untuk siswa tanpa role guru/staf/admin, daftar semester dibatasi overlap enrollment sah milik
+        sesi sampai hari ini menurut timezone pengguna/sekolah, terurut date_start, date_end, id. Termasuk
+        histori enrolled, transferred, completed; withdrawn hanya bila terdapat bukti konfirmasi lifecycle.
+        Draft/future enrollment dan gap tidak menjadi dasar akses. Tidak ada enrollment menghasilkan data
+        kosong. Domain berlaku sebelum search, search_count dan pagination. Admin/guru/staf mempertahankan
+        precedence existing. ID di luar scope menghasilkan 404. Field/parameter tidak berubah. Label Semester
+        1 dst dihitung frontend dari seluruh halaman; bukan field master.
     post:
       tags:
         - Akademik
       summary: Buat Semester
       operationId: post_api_v1_academy_semesters
       x-phase: MVP
-      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau menolak ID
-        dan field hasil perhitungan.
+      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau
+        menolak ID dan field hasil perhitungan.
       x-roles:
         - system_admin
         - academic_admin
@@ -2914,13 +2947,13 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-      description: Untuk siswa tanpa role guru/staf/admin, daftar semester dibatasi overlap enrollment sah milik sesi sampai
-        hari ini menurut timezone pengguna/sekolah, terurut date_start, date_end, id. Termasuk histori enrolled,
-        transferred, completed; withdrawn hanya bila terdapat bukti konfirmasi lifecycle. Draft/future enrollment dan
-        gap tidak menjadi dasar akses. Tidak ada enrollment menghasilkan data kosong. Domain berlaku sebelum search,
-        search_count dan pagination. Admin/guru/staf mempertahankan precedence existing. ID di luar scope menghasilkan
-        404. Field/parameter tidak berubah. Label Semester 1 dst dihitung frontend dari seluruh halaman; bukan field
-        master.
+      description: Untuk siswa tanpa role guru/staf/admin, daftar semester dibatasi overlap enrollment sah milik
+        sesi sampai hari ini menurut timezone pengguna/sekolah, terurut date_start, date_end, id. Termasuk
+        histori enrolled, transferred, completed; withdrawn hanya bila terdapat bukti konfirmasi lifecycle.
+        Draft/future enrollment dan gap tidak menjadi dasar akses. Tidak ada enrollment menghasilkan data
+        kosong. Domain berlaku sebelum search, search_count dan pagination. Admin/guru/staf mempertahankan
+        precedence existing. ID di luar scope menghasilkan 404. Field/parameter tidak berubah. Label Semester
+        1 dst dihitung frontend dari seluruh halaman; bukan field master.
     patch:
       tags:
         - Akademik
@@ -3111,8 +3144,8 @@ paths:
       summary: Buat Mata Pelajaran
       operationId: post_api_v1_academy_subjects
       x-phase: MVP
-      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau menolak ID
-        dan field hasil perhitungan.
+      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau
+        menolak ID dan field hasil perhitungan.
       x-roles:
         - system_admin
         - academic_admin
@@ -3483,8 +3516,8 @@ paths:
       summary: Buat Penugasan Mengajar
       operationId: post_api_v1_academy_teaching_assignments
       x-phase: MVP
-      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau menolak ID
-        dan field hasil perhitungan.
+      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau
+        menolak ID dan field hasil perhitungan.
       x-roles:
         - system_admin
         - academic_admin
@@ -3830,8 +3863,8 @@ paths:
       summary: Buat Penugasan Wali Kelas
       operationId: post_api_v1_academy_homeroom_assignments
       x-phase: MVP
-      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau menolak ID
-        dan field hasil perhitungan.
+      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau
+        menolak ID dan field hasil perhitungan.
       x-roles:
         - system_admin
         - academic_admin
@@ -4201,8 +4234,8 @@ paths:
       summary: Buat Penempatan Siswa
       operationId: post_api_v1_academy_class_enrollments
       x-phase: MVP
-      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau menolak ID
-        dan field hasil perhitungan.
+      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau
+        menolak ID dan field hasil perhitungan.
       x-roles:
         - system_admin
         - academic_admin
@@ -4480,8 +4513,9 @@ paths:
           schema:
             type: integer
             minimum: 1
-          description: "Semester penilaian: grading_semester_id lalu semester_id. Scope audience tetap berlaku; filter sebelum
-            pagination. Siswa hanya dapat memilih semester enrollment sah; di luar scope 404, input tidak valid 422."
+          description: "Semester penilaian: grading_semester_id lalu semester_id. Scope audience tetap berlaku; filter
+            sebelum pagination. Siswa hanya dapat memilih semester enrollment sah; di luar scope 404, input
+            tidak valid 422."
         - name: academic_year_id
           in: query
           schema:
@@ -4582,8 +4616,8 @@ paths:
       summary: Buat Tugas
       operationId: post_api_v1_academy_assignments
       x-phase: MVP
-      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau menolak ID
-        dan field hasil perhitungan.
+      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau
+        menolak ID dan field hasil perhitungan.
       x-roles:
         - system_admin
         - academic_admin
@@ -4835,6 +4869,9 @@ paths:
       tags:
         - Akademik
       summary: Daftar Nilai
+      description: Nilai pengumpulan tugas (school.assignment.submission), bukan buku nilai semester. Siswa hanya
+        membaca nilai tugas graded miliknya pada tugas published/closed. Untuk buku nilai approved/locked per
+        semester gunakan GET /api/v2/academy/gradebooks.
       operationId: get_api_v1_academy_grades
       x-phase: MVP
       x-roles:
@@ -4935,8 +4972,8 @@ paths:
       summary: Buat Nilai
       operationId: post_api_v1_academy_grades
       x-phase: MVP
-      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau menolak ID
-        dan field hasil perhitungan.
+      description: Isi permintaan hanya boleh memuat field yang diizinkan untuk pembuatan. Backend mengabaikan atau
+        menolak ID dan field hasil perhitungan.
       x-roles:
         - system_admin
         - academic_admin
@@ -5500,8 +5537,9 @@ paths:
       summary: Validasi Excel tanpa menyimpan siswa
       operationId: post_api_v1_academy_students_imports_preview
       x-phase: MVP
-      description: NIS/NISN harus diperlakukan sebagai teks. Periksa duplikasi dan referensi kelas. Kembalikan batch_id
-        sementara. Tahun ajaran masa depan boleh dipilih; tanggal efektif penempatan mengikuti awal tahun ajaran itu.
+      description: NIS/NISN harus diperlakukan sebagai teks. Periksa duplikasi dan referensi kelas. Kembalikan
+        batch_id sementara. Tahun ajaran masa depan boleh dipilih; tanggal efektif penempatan mengikuti awal
+        tahun ajaran itu.
       x-roles:
         - system_admin
         - academic_admin
@@ -5519,8 +5557,8 @@ paths:
                   type: integer
                 class_id:
                   type: integer
-                  description: Kelas default untuk seluruh baris. Jika diisi, kolom class_code boleh tidak ada; bila ada, nilainya harus
-                    sama dengan kelas default.
+                  description: Kelas default untuk seluruh baris. Jika diisi, kolom class_code boleh tidak ada; bila ada,
+                    nilainya harus sama dengan kelas default.
               required:
                 - file
       responses:
@@ -5594,11 +5632,11 @@ paths:
       summary: Simpan batch impor yang tervalidasi
       operationId: post_api_v1_academy_students_imports_batch_id_commit
       x-phase: MVP
-      description: Lakukan validasi ulang saat penyimpanan. Setiap baris memerlukan NISN unik 10 digit. Akun aktif dibuat
-        bersama biodata dalam transaksi atomik; hasil commit tidak memuat password. Mekanisme penyampaian password awal
-        mengikuti konfigurasi lingkungan. batch_id bersifat sementara dan hanya dapat digunakan oleh admin yang
-        mengunggahnya. Untuk tahun ajaran masa depan, commit hanya menyimpan biodata; admin membuat dan mengaktifkan
-        enrollment terpisah pada atau setelah tanggal efektif.
+      description: Lakukan validasi ulang saat penyimpanan. Setiap baris memerlukan NISN unik 10 digit. Akun aktif
+        dibuat bersama biodata dalam transaksi atomik; hasil commit tidak memuat password. Mekanisme
+        penyampaian password awal mengikuti konfigurasi lingkungan. batch_id bersifat sementara dan hanya
+        dapat digunakan oleh admin yang mengunggahnya. Untuk tahun ajaran masa depan, commit hanya menyimpan
+        biodata; admin membuat dan mengaktifkan enrollment terpisah pada atau setelah tanggal efektif.
       x-roles:
         - system_admin
         - academic_admin
@@ -5856,9 +5894,10 @@ paths:
         - method: GET
           path: /api/v1/academy/attendance/sessions
       x-migration-notes: Daftar canonical hanya sesi guru pengampu atau admin; bukan grant daftar semua sesi kelas wali.
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis. Daftar
-        canonical hanya sesi guru pengampu atau admin; bukan grant daftar semua sesi kelas wali."
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. Daftar canonical hanya sesi guru pengampu atau admin; bukan grant daftar
+        semua sesi kelas wali."
     post:
       tags:
         - Absensi
@@ -5947,9 +5986,10 @@ paths:
         - method: POST
           path: /api/v1/academy/attendance/sessions
       x-migration-notes: Canonical memakai slot_id dan date serta validasi occurrence, bukan payload legacy langsung.
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis.
-        Canonical memakai slot_id dan date serta validasi occurrence, bukan payload legacy langsung."
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. Canonical memakai slot_id dan date serta validasi occurrence, bukan payload
+        legacy langsung."
   /api/v1/attendance/sessions/{id}:
     get:
       tags:
@@ -6040,9 +6080,10 @@ paths:
         - method: GET
           path: /api/v1/academy/attendance/sessions/{session_id}
       x-migration-notes: ID session canonical harus diperoleh dari API canonical; tidak ada jaminan pemetaan ID layanan lama.
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis. ID
-        session canonical harus diperoleh dari API canonical; tidak ada jaminan pemetaan ID layanan lama."
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. ID session canonical harus diperoleh dari API canonical; tidak ada jaminan
+        pemetaan ID layanan lama."
   /api/v1/attendance/sessions/{id}/students:
     get:
       tags:
@@ -6144,10 +6185,12 @@ paths:
       x-runtime-verified: false
       x-replacement-coverage: none
       x-canonical-replacements: []
-      x-migration-notes: Roster seluruh siswa eligible/unmarked belum tersedia. Detail canonical hanya memuat record yang sudah ditandai.
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis. Roster
-        seluruh siswa eligible/unmarked belum tersedia. Detail canonical hanya memuat record yang sudah ditandai."
+      x-migration-notes: Roster seluruh siswa eligible/unmarked belum tersedia. Detail canonical hanya memuat record
+        yang sudah ditandai.
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. Roster seluruh siswa eligible/unmarked belum tersedia. Detail canonical
+        hanya memuat record yang sudah ditandai."
   /api/v1/attendance/sessions/{id}/records:
     put:
       tags:
@@ -6155,9 +6198,10 @@ paths:
       summary: Simpan absensi sesi secara idempotent
       operationId: put_api_v1_attendance_sessions_id_records
       x-phase: MVP
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis. Body
-        canonical records student_id/status/reason dan scope pengampu harus diikuti."
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. Body canonical records student_id/status/reason dan scope pengampu harus
+        diikuti."
       x-roles:
         - academic_admin
         - subject_teacher
@@ -6367,10 +6411,12 @@ paths:
       x-runtime-verified: false
       x-replacement-coverage: none
       x-canonical-replacements: []
-      x-migration-notes: Tidak ada endpoint submit atau seal canonical. State submitted pada model bukan jaminan kunci penulisan.
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis. Tidak
-        ada endpoint submit atau seal canonical. State submitted pada model bukan jaminan kunci penulisan."
+      x-migration-notes: Tidak ada endpoint submit atau seal canonical. State submitted pada model bukan jaminan
+        kunci penulisan.
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. Tidak ada endpoint submit atau seal canonical. State submitted pada model
+        bukan jaminan kunci penulisan."
   /api/v1/attendance/records:
     get:
       tags:
@@ -6474,9 +6520,10 @@ paths:
       x-replacement-coverage: none
       x-canonical-replacements: []
       x-migration-notes: Tidak ada daftar record lintas sesi pengganti yang ekuivalen. Detail sesi dan self/my berbeda scope.
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis. Tidak
-        ada daftar record lintas sesi pengganti yang ekuivalen. Detail sesi dan self/my berbeda scope."
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. Tidak ada daftar record lintas sesi pengganti yang ekuivalen. Detail sesi
+        dan self/my berbeda scope."
   /api/v1/attendance/records/{id}/corrections:
     post:
       tags:
@@ -6584,9 +6631,10 @@ paths:
       x-replacement-coverage: none
       x-canonical-replacements: []
       x-migration-notes: PUT records canonical memiliki audit perubahan, bukan workflow pengajuan/approval koreksi legacy.
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis. PUT
-        records canonical memiliki audit perubahan, bukan workflow pengajuan/approval koreksi legacy."
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. PUT records canonical memiliki audit perubahan, bukan workflow
+        pengajuan/approval koreksi legacy."
   /api/v1/attendance/corrections/{id}/approve:
     post:
       tags:
@@ -6672,9 +6720,9 @@ paths:
       x-replacement-coverage: none
       x-canonical-replacements: []
       x-migration-notes: Approval koreksi legacy belum diimplementasikan pada canonical.
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis.
-        Approval koreksi legacy belum diimplementasikan pada canonical."
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. Approval koreksi legacy belum diimplementasikan pada canonical."
   /api/v1/attendance/corrections/{id}/reject:
     post:
       tags:
@@ -6760,9 +6808,9 @@ paths:
       x-replacement-coverage: none
       x-canonical-replacements: []
       x-migration-notes: Penolakan koreksi legacy belum diimplementasikan pada canonical.
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis.
-        Penolakan koreksi legacy belum diimplementasikan pada canonical."
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. Penolakan koreksi legacy belum diimplementasikan pada canonical."
   /api/v1/attendance/my:
     get:
       tags:
@@ -6861,9 +6909,9 @@ paths:
         - method: GET
           path: /api/v1/academy/attendance/my
       x-migration-notes: Gunakan identitas siswa dari sesi dan query date/page/per_page canonical.
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis.
-        Gunakan identitas siswa dari sesi dan query date/page/per_page canonical."
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. Gunakan identitas siswa dari sesi dan query date/page/per_page canonical."
   /api/v1/attendance/recap:
     get:
       tags:
@@ -6871,10 +6919,10 @@ paths:
       summary: Rekap absensi per pertemuan
       operationId: get_api_v1_attendance_recap
       x-phase: MVP
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis. Untuk
-        siswa: my/recap dengan semester_id. Untuk wali/admin: homeroom/recap dengan class_id dan semester_id; scope
-        berbeda."
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. Untuk siswa: my/recap dengan semester_id. Untuk wali/admin: homeroom/recap
+        dengan class_id dan semester_id; scope berbeda."
       x-roles:
         - academic_admin
         - subject_teacher
@@ -6964,8 +7012,8 @@ paths:
           path: /api/v1/academy/attendance/my/recap
         - method: GET
           path: /api/v1/academy/attendance/homeroom/recap
-      x-migration-notes: "Untuk siswa: my/recap dengan semester_id. Untuk wali/admin: homeroom/recap dengan class_id dan
-        semester_id; scope berbeda."
+      x-migration-notes: "Untuk siswa: my/recap dengan semester_id. Untuk wali/admin: homeroom/recap dengan class_id
+        dan semester_id; scope berbeda."
   /api/v1/attendance/sessions/{id}/audit:
     get:
       tags:
@@ -7073,9 +7121,10 @@ paths:
       x-replacement-coverage: none
       x-canonical-replacements: []
       x-migration-notes: Audit ORM existing tidak sama dengan endpoint audit sesi publik; belum ada pengganti REST ekuivalen.
-      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
-        historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis. Audit
-        ORM existing tidak sama dengan endpoint audit sesi publik; belum ada pengganti REST ekuivalen."
+      description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0.
+        Respons/schema/role historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime.
+        Tidak ada alias otomatis. Audit ORM existing tidak sama dengan endpoint audit sesi publik; belum ada
+        pengganti REST ekuivalen."
   /api/v1/library/books:
     get:
       tags:
@@ -7876,8 +7925,8 @@ paths:
       summary: Ajukan peminjaman buku
       operationId: post_api_v1_library_loans
       x-phase: MVP
-      description: Identitas peminjam diambil dari sesi login. Petugas hanya boleh memproses atas nama orang lain jika
-        memiliki izin khusus.
+      description: Identitas peminjam diambil dari sesi login. Petugas hanya boleh memproses atas nama orang lain
+        jika memiliki izin khusus.
       x-roles:
         - student
         - subject_teacher
@@ -8677,8 +8726,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
     post:
       tags:
         - Koperasi
@@ -8758,8 +8807,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/cooperative/products/{id}:
     get:
       tags:
@@ -8844,8 +8893,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
     patch:
       tags:
         - Koperasi
@@ -8931,8 +8980,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/cooperative/categories:
     get:
       tags:
@@ -9032,8 +9081,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
     post:
       tags:
         - Koperasi
@@ -9113,8 +9162,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/cooperative/stock-moves:
     get:
       tags:
@@ -9211,8 +9260,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
     post:
       tags:
         - Koperasi
@@ -9310,8 +9359,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/menus:
     get:
       tags:
@@ -9411,8 +9460,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
     post:
       tags:
         - Kantin
@@ -9492,8 +9541,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/menus/{id}:
     get:
       tags:
@@ -9578,8 +9627,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
     patch:
       tags:
         - Kantin
@@ -9665,8 +9714,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/categories:
     get:
       tags:
@@ -9766,8 +9815,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
     post:
       tags:
         - Kantin
@@ -9847,8 +9896,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/stock-moves:
     get:
       tags:
@@ -9945,8 +9994,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
     post:
       tags:
         - Kantin
@@ -10045,8 +10094,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/cooperative/sales:
     get:
       tags:
@@ -10143,16 +10192,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
     post:
       tags:
         - Koperasi
       summary: Buat draf transaksi kasir
       operationId: post_api_v1_cooperative_sales
       x-phase: MVP
-      description: Harga dan total selalu dihitung oleh backend, bukan mengikuti nilai dari frontend. Route lama belum aktif
-        di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias aman untuk operasi ini.
+      description: Harga dan total selalu dihitung oleh backend, bukan mengikuti nilai dari frontend. Route lama
+        belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias aman
+        untuk operasi ini.
       x-roles:
         - cooperative_staff
       requestBody:
@@ -10323,8 +10373,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/cooperative/sales/{id}/pay:
     post:
       tags:
@@ -10332,9 +10382,9 @@ paths:
       summary: Konfirmasi pembayaran dan kurangi stok dalam satu transaksi
       operationId: post_api_v1_cooperative_sales_id_pay
       x-phase: MVP
-      description: Pemrosesan berulang tidak boleh mengurangi stok dua kali. Penandaan QRIS secara manual bukan bukti
-        pembayaran terverifikasi. Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase
-        C/D; belum ada alias aman untuk operasi ini.
+      description: Pemrosesan berulang tidak boleh mengurangi stok dua kali. Penandaan QRIS secara manual bukan
+        bukti pembayaran terverifikasi. Route lama belum aktif di staging. Migrasi ke /api/v1/commerce
+        direncanakan pada Fase C/D; belum ada alias aman untuk operasi ini.
       x-roles:
         - cooperative_staff
       parameters:
@@ -10506,8 +10556,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/cooperative/reports/summary:
     get:
       tags:
@@ -10593,8 +10643,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/sales:
     get:
       tags:
@@ -10691,16 +10741,17 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
     post:
       tags:
         - Kantin
       summary: Buat draf transaksi kasir
       operationId: post_api_v1_canteen_sales
       x-phase: MVP
-      description: Harga dan total selalu dihitung oleh backend, bukan mengikuti nilai dari frontend. Route lama belum aktif
-        di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias aman untuk operasi ini.
+      description: Harga dan total selalu dihitung oleh backend, bukan mengikuti nilai dari frontend. Route lama
+        belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias aman
+        untuk operasi ini.
       x-roles:
         - canteen_staff
       requestBody:
@@ -10871,8 +10922,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/sales/{id}/pay:
     post:
       tags:
@@ -10880,9 +10931,9 @@ paths:
       summary: Konfirmasi pembayaran dan kurangi stok dalam satu transaksi
       operationId: post_api_v1_canteen_sales_id_pay
       x-phase: MVP
-      description: Pemrosesan berulang tidak boleh mengurangi stok dua kali. Penandaan QRIS secara manual bukan bukti
-        pembayaran terverifikasi. Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase
-        C/D; belum ada alias aman untuk operasi ini.
+      description: Pemrosesan berulang tidak boleh mengurangi stok dua kali. Penandaan QRIS secara manual bukan
+        bukti pembayaran terverifikasi. Route lama belum aktif di staging. Migrasi ke /api/v1/commerce
+        direncanakan pada Fase C/D; belum ada alias aman untuk operasi ini.
       x-roles:
         - canteen_staff
       parameters:
@@ -11054,8 +11105,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/reports/summary:
     get:
       tags:
@@ -11141,8 +11192,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/cooperative/sales/{id}/refund:
     post:
       tags:
@@ -11238,8 +11289,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/orders:
     post:
       tags:
@@ -11247,9 +11298,9 @@ paths:
       summary: Siswa membuat pesanan
       operationId: post_api_v1_canteen_orders
       x-phase: Fase 2
-      description: Identitas siswa diambil dari sesi login. Stok harus dicadangkan saat pesanan diterima. Route lama belum
-        aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias aman untuk operasi
-        ini.
+      description: Identitas siswa diambil dari sesi login. Stok harus dicadangkan saat pesanan diterima. Route lama
+        belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias aman
+        untuk operasi ini.
       x-roles:
         - student
       requestBody:
@@ -11434,8 +11485,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/my-orders:
     get:
       tags:
@@ -11527,8 +11578,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/orders/{id}/accept:
     post:
       tags:
@@ -11609,8 +11660,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/orders/{id}/prepare:
     post:
       tags:
@@ -11691,8 +11742,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/orders/{id}/ready:
     post:
       tags:
@@ -11773,8 +11824,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/orders/{id}/complete:
     post:
       tags:
@@ -11855,8 +11906,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/canteen/orders/{id}/cancel:
     post:
       tags:
@@ -11938,8 +11989,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
-      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
-        aman untuk operasi ini.
+      description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum
+        ada alias aman untuk operasi ini.
   /api/v1/system/health:
     get:
       tags:
@@ -12508,27 +12559,55 @@ paths:
               - teaching
               - homeroom
             default: teaching
-          description: teaching adalah default; bagi guru hanya sesi yang benar-benar diajar, termasuk guru pengganti efektif.
-            homeroom hanya untuk wali kelas dengan penugasan yang berlaku hari ini dan pada tanggal jadwal.
+          description: teaching adalah default; bagi guru hanya sesi yang benar-benar diajar, termasuk guru pengganti
+            efektif. homeroom hanya untuk wali kelas dengan penugasan yang berlaku hari ini dan pada tanggal
+            jadwal.
         - name: class_id
           in: query
           required: false
           schema:
             type: integer
             minimum: 1
-          description: Wajib hanya untuk view=homeroom; divalidasi terhadap rombel binaan efektif. Ditolak pada view default,
-            termasuk untuk siswa.
+          description: Wajib hanya untuk view=homeroom; divalidasi terhadap rombel binaan efektif. Ditolak pada view
+            default, termasuk untuk siswa.
         - name: scope
           in: query
           required: false
           schema:
             type: string
-          description: today, week, semester
+            enum:
+              - today
+              - week
+              - semester
+              - year
+          description: Default week; defaults to year when academic_year_id is supplied.
         - name: date
           in: query
           required: false
           schema:
             type: string
+            format: date
+        - name: academic_year_id
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+          description: Authorized own enrollment/teaching history only. Unknown or unauthorized year returns the same 404.
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
       responses:
         "200":
           description: Berhasil
@@ -12539,6 +12618,7 @@ paths:
                 required:
                   - success
                   - data
+                  - meta
                 properties:
                   success:
                     type: boolean
@@ -12549,8 +12629,7 @@ paths:
                     items:
                       $ref: "#/components/schemas/ScheduleOccurrence"
                   meta:
-                    type: object
-                    additionalProperties: true
+                    $ref: "#/components/schemas/SchedulePersonalMeta"
         "400":
           description: HTTP 400
           content:
@@ -12588,6 +12667,18 @@ paths:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
       x-csrf-required: false
+      description: Personal dated projection of existing weekly slots, clipped by enrollment, teaching assignment,
+        semester and academic-year periods. No attendance/session records are created. Known cancelled dates
+        are non-teaching cancellation records; no national holiday source is inferred. Annual scope requires
+        academic_year_id and prohibits date; maximum year span 732 inclusive days. With academic_year_id only,
+        scope defaults to year. Explicit academic_year_id, page or per_page opts into pagination and enriched
+        rows; otherwise today/week/semester retain legacy shapes. Past dated history survives current
+        archival; future dates require active teachers/assignments. Homeroom access still requires a current
+        valid assignment. Unknown/duplicate parameters are rejected. Self identity comes exclusively from the
+        authenticated session.
+      x-annual-item-schema: "#/components/schemas/ScheduleAnnualOccurrence"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
   /api/v1/academy/assignments/{assignment_id}/submit:
     post:
       tags:
@@ -15085,9 +15176,12 @@ paths:
       deprecated: true
       x-roles:
         - system_admin
+        - academic_admin
       x-implementation-status: source-disabled; staging-unverified
-      description: Endpoint kompatibilitas yang selalu menolak provisioning dengan 422 setelah sesi admin dan payload JSON
-        valid. Tidak membuat atau mengubah akun. Commerce dibatalkan.
+      description: Endpoint kompatibilitas yang selalu menolak provisioning dengan 422 setelah sesi admin dan
+        payload JSON valid. Tidak membuat atau mengubah akun. Commerce dibatalkan. Admin Academy dapat
+        mengelola identitas Academy/petugas terverifikasi; tidak memperoleh hak teknis Odoo dan tidak dapat
+        mengubah akun administrator.
       requestBody:
         required: true
         content:
@@ -15987,9 +16081,15 @@ paths:
         - homeroom_teacher
       x-data-scope: self
       x-csrf-required: false
-      description: Identitas diambil dari sesi Odoo. Siswa melihat kelas menurut enrollment efektif pada tanggal jadwal; guru
-        melihat sesi yang diajar atau digantikan secara sah. view=homeroom memerlukan wali kelas aktif untuk class_id
-        yang diminta. Ruangan berasal dari slot jadwal yang sama dan bernilai null untuk slot lama tanpa ruangan.
+      description: Personal dated projection of existing weekly slots, clipped by enrollment, teaching assignment,
+        semester and academic-year periods. No attendance/session records are created. Known cancelled dates
+        are non-teaching cancellation records; no national holiday source is inferred. Annual scope requires
+        academic_year_id and prohibits date; maximum year span 732 inclusive days. With academic_year_id only,
+        scope defaults to year. Explicit academic_year_id, page or per_page opts into pagination and enriched
+        rows; otherwise today/week/semester retain legacy shapes. Past dated history survives current
+        archival; future dates require active teachers/assignments. Homeroom access still requires a current
+        valid assignment. Unknown/duplicate parameters are rejected. Self identity comes exclusively from the
+        authenticated session.
       parameters:
         - name: view
           in: query
@@ -16016,12 +16116,35 @@ paths:
               - today
               - week
               - semester
+              - year
+          description: Default week; defaults to year when academic_year_id is supplied.
         - name: date
           in: query
           required: false
           schema:
             type: string
             format: date
+        - name: academic_year_id
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+          description: Authorized own enrollment/teaching history only. Unknown or unauthorized year returns the same 404.
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
       responses:
         "200":
           description: Jadwal yang berhak dilihat
@@ -16043,8 +16166,7 @@ paths:
                     items:
                       $ref: "#/components/schemas/ScheduleOccurrenceV2"
                   meta:
-                    type: object
-                    additionalProperties: true
+                    $ref: "#/components/schemas/SchedulePersonalMeta"
         "400":
           description: HTTP 400
           content:
@@ -16081,6 +16203,9 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
+      x-annual-item-schema: "#/components/schemas/ScheduleAnnualOccurrence"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
   /api/v2/academy/teacher-competencies:
     get:
       tags:
@@ -18021,8 +18146,8 @@ paths:
         - system_admin
       x-data-scope: assigned
       x-csrf-required: false
-      description: Diimplementasikan dan diuji pada clone terisolasi; belum tersedia pada staging. Filter semester_id memilih
-        semester penilaian tanpa memperluas audience historis.
+      description: Diimplementasikan dan diuji pada clone terisolasi; belum tersedia pada staging. Filter
+        semester_id memilih semester penilaian tanpa memperluas audience historis.
       parameters:
         - name: page
           in: query
@@ -18041,8 +18166,9 @@ paths:
           schema:
             type: integer
             minimum: 1
-          description: "Semester penilaian: grading_semester_id lalu semester_id. Scope audience tetap berlaku; filter sebelum
-            pagination. Siswa hanya dapat memilih semester enrollment sah; di luar scope 404, input tidak valid 422."
+          description: "Semester penilaian: grading_semester_id lalu semester_id. Scope audience tetap berlaku; filter
+            sebelum pagination. Siswa hanya dapat memilih semester enrollment sah; di luar scope 404, input
+            tidak valid 422."
         - name: academic_year_id
           in: query
           schema:
@@ -18154,8 +18280,8 @@ paths:
                   type: integer
                   minimum: 1
                 semester_id:
-                  description: Wajib untuk penugasan sepanjang tahun; tanggal tugas dan tenggat harus berada dalam semester ini. Opsional
-                    untuk penugasan yang sudah terikat semester.
+                  description: Wajib untuk penugasan sepanjang tahun; tanggal tugas dan tenggat harus berada dalam semester ini.
+                    Opsional untuk penugasan yang sudah terikat semester.
                   type: integer
                   minimum: 1
                 title:
@@ -18362,7 +18488,8 @@ paths:
         - system_admin
       x-data-scope: assigned
       x-csrf-required: true
-      description: Hanya draft tanpa submission/histori, dalam teaching assignment efektif. Aktivitas terbit tidak dihapus.
+      description: Hanya draft tanpa submission/histori, dalam teaching assignment efektif. Aktivitas terbit tidak
+        dihapus.
       parameters:
         - name: assignment_id
           in: path
@@ -18580,9 +18707,9 @@ paths:
         - system_admin
       x-data-scope: assigned_teaching_or_current_homeroom_enrollment
       x-csrf-required: false
-      description: Guru pengampu melihat submission tugasnya. Wali kelas melihat submission siswa dengan enrollment yang masih
-        efektif di kelas binaannya. Akses wali kelas hanya baca; perluasan izin ini telah diuji pada database tes dan
-        belum dideploy ke staging.
+      description: Guru pengampu melihat submission tugasnya. Wali kelas melihat submission siswa dengan enrollment
+        yang masih efektif di kelas binaannya. Akses wali kelas hanya baca; perluasan izin ini telah diuji
+        pada database tes dan belum dideploy ke staging.
       parameters:
         - name: assignment_id
           in: path
@@ -18997,9 +19124,13 @@ paths:
         - homeroom_teacher
         - academic_admin
         - system_admin
-      x-data-scope: assigned
+      x-data-scope: own/assigned_classes/homeroom_class/all
       x-csrf-required: false
-      description: Diimplementasikan dan diuji pada clone terisolasi; belum tersedia pada staging.
+      description: Siswa membaca buku nilai approved/locked miliknya pada semester dalam histori akademik yang sah,
+        tanpa menunggu rapor published. Draft/submitted tetap tersembunyi; detail di luar scope menghasilkan
+        404. Filter dan pagination diterapkan setelah scope akses. Locked melindungi perubahan nilai dan tidak
+        menghalangi pembacaan yang berhak. Nilai resmi legacy tanpa policy V2 tetap mengembalikan final_score
+        aktual, termasuk 0. Hak guru, wali dan admin serta workflow rapor tetap mengikuti aturan existing.
       parameters:
         - name: page
           in: query
@@ -19125,9 +19256,13 @@ paths:
         - homeroom_teacher
         - academic_admin
         - system_admin
-      x-data-scope: assigned
+      x-data-scope: own/assigned_classes/homeroom_class/all
       x-csrf-required: false
-      description: Diimplementasikan dan diuji pada clone terisolasi; belum tersedia pada staging.
+      description: Siswa membaca buku nilai approved/locked miliknya pada semester dalam histori akademik yang sah,
+        tanpa menunggu rapor published. Draft/submitted tetap tersembunyi; detail di luar scope menghasilkan
+        404. Filter dan pagination diterapkan setelah scope akses. Locked melindungi perubahan nilai dan tidak
+        menghalangi pembacaan yang berhak. Nilai resmi legacy tanpa policy V2 tetap mengembalikan final_score
+        aktual, termasuk 0. Hak guru, wali dan admin serta workflow rapor tetap mengikuti aturan existing.
       parameters:
         - name: gradebook_id
           in: path
@@ -19587,8 +19722,8 @@ paths:
         - system_admin
       x-data-scope: assigned
       x-csrf-required: false
-      description: Snapshot publikasi immutable, pagination pada snapshot. Legacy tanpa snapshot menghasilkan array kosong;
-        tidak ada backfill. Izin sama dengan detail rapor V2.
+      description: Snapshot publikasi immutable, pagination pada snapshot. Legacy tanpa snapshot menghasilkan array
+        kosong; tidak ada backfill. Izin sama dengan detail rapor V2.
       parameters:
         - name: report_id
           in: path
@@ -20719,6 +20854,39 @@ paths:
             type: integer
             minimum: 1
             maximum: 100
+        - name: date_from
+          in: query
+          description: Inclusive session date boundary.
+          schema:
+            type: string
+            format: date
+        - name: date_to
+          in: query
+          description: Inclusive session date boundary.
+          schema:
+            type: string
+            format: date
+        - name: academic_year_id
+          in: query
+          description: Historical session slot relation; not the current enrollment.
+          schema:
+            type: integer
+            minimum: 1
+        - name: semester_id
+          in: query
+          description: Historical session slot relation; not the current enrollment.
+          schema:
+            type: integer
+            minimum: 1
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - present
+              - excused
+              - sick
+              - absent
       responses:
         "200":
           description: Absensi siswa dari sesi login
@@ -20732,6 +20900,19 @@ paths:
           $ref: "#/components/responses/AcademyForbidden"
         "422":
           $ref: "#/components/responses/AcademyValidationError"
+      description: Own recorded lesson attendance. Historical context follows record.session_id and its versioned
+        slot; teacher comes from the session (including substitute), never the current student class or
+        current timetable. Missing legacy relations yield null; no invented fallback. Labels/names are current
+        display labels of referenced historical entities, not immutable name snapshots. reason is the existing
+        student-visible attendance explanation; internal audit/reopen/exception notes are excluded. Times use
+        school-local Asia/Jakarta wall clock; 24:00 is a valid end of day. slot_number is the weekly
+        lesson-slot number, not a sequential meeting count. Recap includes eligible unmarked sessions; history
+        contains marked records only. Existing id-desc ordering and pagination metadata are retained. Filters
+        are intersected (AND). date_from/date_to are inclusive; reversed ranges, unknown/duplicate/empty
+        parameters and invalid enums/positive integers return 422. Well-formed unknown or nonmatching
+        year/semester IDs return an empty page. Supplied identity parameters are rejected; student identity
+        always comes from the Odoo session. No changes to attendance writes or recap aggregation.
+      x-deployed-module-version: 19.0.1.14.0
   /api/v1/academy/attendance/my/recap:
     get:
       tags:
@@ -20762,6 +20943,7 @@ paths:
           $ref: "#/components/responses/AcademyNotFound"
         "422":
           $ref: "#/components/responses/AcademyValidationError"
+      x-deployed-module-version: 19.0.1.14.0
   /api/v1/academy/attendance/homeroom/recap:
     get:
       tags:
@@ -20811,9 +20993,10 @@ paths:
         - odooSession: []
       x-roles:
         - student
-      description: "Khusus siswa pemilik: submission dicari dari assignment dan student_id.user_id milik sesi. Guru/admin
-        tanpa submission miliknya tidak menggunakan route ini (404); gunakan GET /api/v2/academy/submissions/{id}/files
-        untuk membaca karya yang diizinkan. Sesi Odoo wajib; file privat dan immutable per revisi."
+      description: "Khusus siswa pemilik: submission dicari dari assignment dan student_id.user_id milik sesi.
+        Guru/admin tanpa submission miliknya tidak menggunakan route ini (404); gunakan GET
+        /api/v2/academy/submissions/{id}/files untuk membaca karya yang diizinkan. Sesi Odoo wajib; file
+        privat dan immutable per revisi."
       parameters:
         - name: id
           in: path
@@ -20883,10 +21066,11 @@ paths:
         - odooSession: []
       x-roles:
         - student
-      description: Multipart existing dengan sesi dan CSRF. Struktur dokumen diverifikasi dalam worker berbatas waktu; konten
-        aktif, macro, encrypted, external links/embedded OLE ditolak. Scanner ClamAV wajib clean sebelum transaksi
-        revisi/attachment dibuat. Scanner unavailable/reject atau konfigurasi batas tidak valid menghasilkan 422 tanpa
-        revisi baru. Default 5 file, 10 MiB/file, 25 MiB total; cap konfigurasi 20 file/25 MiB per file/100 MiB total.
+      description: Multipart existing dengan sesi dan CSRF. Struktur dokumen diverifikasi dalam worker berbatas
+        waktu; konten aktif, macro, encrypted, external links/embedded OLE ditolak. Scanner ClamAV wajib clean
+        sebelum transaksi revisi/attachment dibuat. Scanner unavailable/reject atau konfigurasi batas tidak
+        valid menghasilkan 422 tanpa revisi baru. Default 5 file, 10 MiB/file, 25 MiB total; cap konfigurasi
+        20 file/25 MiB per file/100 MiB total.
       parameters:
         - name: id
           in: path
@@ -20945,8 +21129,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "413":
-          description: Batas request Odoo/proxy dapat menolak body sebelum controller. Format bergantung proxy; bukan envelope
-            JSON yang dijamin.
+          description: Batas request Odoo/proxy dapat menolak body sebelum controller. Format bergantung proxy; bukan
+            envelope JSON yang dijamin.
         "422":
           description: Validasi gagal
           content:
@@ -20976,8 +21160,8 @@ paths:
                   items:
                     type: string
                     format: binary
-                  description: Ulangi field files; batas default 5, dapat diubah melalui parameter server. Batas byte dijelaskan pada
-                    operasi.
+                  description: Ulangi field files; batas default 5, dapat diubah melalui parameter server. Batas byte dijelaskan
+                    pada operasi.
                 content:
                   type: string
                   maxLength: 20000
@@ -21000,8 +21184,9 @@ paths:
         - subject_teacher
         - academic_admin
         - system_admin
-      description: Sesi Odoo wajib. Siswa pemilik, guru pengampu efektif, atau admin. Wali kelas tanpa penugasan pengampu
-        tidak memperoleh file. File immutable dan privat per revisi. JSON text-only existing tetap tersedia.
+      description: Sesi Odoo wajib. Siswa pemilik, guru pengampu efektif, atau admin. Wali kelas tanpa penugasan
+        pengampu tidak memperoleh file. File immutable dan privat per revisi. JSON text-only existing tetap
+        tersedia.
       parameters:
         - name: id
           in: path
@@ -21075,9 +21260,9 @@ paths:
         - subject_teacher
         - academic_admin
         - system_admin
-      description: "Hanya pemilik, pengampu efektif, atau admin sesuai sesi. Clean-only dengan digest bytes: legacy tanpa
-        verdict atau digest tidak cocok menghasilkan 403. Token attachment tidak menggantikan scope sesi. File/revisi
-        historis tidak ditulis ulang."
+      description: "Hanya pemilik, pengampu efektif, atau admin sesuai sesi. Clean-only dengan digest bytes: legacy
+        tanpa verdict atau digest tidak cocok menghasilkan 403. Token attachment tidak menggantikan scope
+        sesi. File/revisi historis tidak ditulis ulang."
       parameters:
         - name: id
           in: path
@@ -21698,7 +21883,8 @@ paths:
         - system_admin
       x-data-scope: assigned
       x-csrf-required: false
-      description: Riwayat koreksi existing termasuk legacy. Izin sama dengan detail rapor V2; tidak ada backfill snapshot.
+      description: Riwayat koreksi existing termasuk legacy. Izin sama dengan detail rapor V2; tidak ada backfill
+        snapshot.
       parameters:
         - name: report_id
           in: path
@@ -21766,6 +21952,769 @@ paths:
           $ref: "#/components/responses/AcademyConflict"
         "422":
           $ref: "#/components/responses/AcademyValidationError"
+  /api/v1/library/borrowers:
+    get:
+      operationId: getAcademyLibraryBorrowers
+      summary: Cari peminjam master Academy tanpa replikasi identitas
+      description: Petugas hanya menerima identitas minimal dan foto. Transaksi siswa baru memerlukan active=true
+        dan state=enrolled. Riwayat lulus/nonaktif tetap tersedia via eligible=all. Tidak memberi akses nilai,
+        rapor, kontak wali atau alamat.
+      x-roles:
+        - library_staff
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum:
+              - student
+              - teacher
+              - staff
+        - name: eligible
+          in: query
+          schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+              - all
+            default: "true"
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: class_id
+          in: query
+          schema:
+            type: integer
+        - name: major_id
+          in: query
+          schema:
+            type: integer
+        - name: academic_year_id
+          in: query
+          schema:
+            type: integer
+        - name: semester_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Berhasil; record ledger asal tetap authoritative.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LibraryBorrower"
+                  meta:
+                    $ref: "#/components/schemas/IntegrationMeta"
+                required:
+                  - success
+                  - data
+                  - meta
+                additionalProperties: false
+        default:
+          description: 400/401/403/404/409/422/500 sesuai validasi, sesi, kepemilikan dan status transaksi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationError"
+  /api/v1/library/borrower-options:
+    get:
+      operationId: getLibraryAcademicFilterOptions
+      summary: Pilihan filter akademik minimal untuk petugas Library
+      x-roles:
+        - library_staff
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum:
+              - class
+              - major
+              - year
+              - semester
+          required: true
+      responses:
+        "200":
+          description: Berhasil; record ledger asal tetap authoritative.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LibraryBorrowerOption"
+                  meta:
+                    $ref: "#/components/schemas/IntegrationMeta"
+                required:
+                  - success
+                  - data
+                  - meta
+                additionalProperties: false
+        default:
+          description: 400/401/403/404/409/422/500 sesuai validasi, sesi, kepemilikan dan status transaksi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationError"
+  /api/v1/library/borrowers/{borrower_id}/photo:
+    get:
+      operationId: getLibraryBorrowerPhoto
+      summary: Foto peminjam sesuai kewenangan petugas
+      x-roles:
+        - library_staff
+      parameters:
+        - name: borrower_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Foto privat; Cache-Control no-store.
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: 400/401/403/404/409/422/500 sesuai validasi, sesi, kepemilikan dan status transaksi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationError"
+  /api/v1/academy/finance/obligations:
+    get:
+      operationId: getIntegratedStudentObligations
+      summary: Daftar kewajiban siswa dari ledger Academy, SPP legacy dan Library
+      description: Proyeksi langsung, bukan duplikasi tagihan. Siswa hanya melihat kewajiban sendiri; guru/staf
+        tidak masuk sebagai kewajiban siswa. Tagihan estimasi tanpa assessed amount tidak ditampilkan.
+      x-roles:
+        - academic_admin
+        - finance_staff
+        - student
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: student_id
+          in: query
+          schema:
+            type: integer
+        - name: source
+          in: query
+          schema:
+            type: string
+            enum:
+              - academy
+              - spp
+              - library
+      responses:
+        "200":
+          description: Berhasil; record ledger asal tetap authoritative.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/IntegratedObligation"
+                  meta:
+                    $ref: "#/components/schemas/IntegrationMeta"
+                required:
+                  - success
+                  - data
+                  - meta
+                additionalProperties: false
+        default:
+          description: 400/401/403/404/409/422/500 sesuai validasi, sesi, kepemilikan dan status transaksi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationError"
+  /api/v1/academy/finance/obligations/{obligation_id}:
+    get:
+      operationId: getIntegratedStudentObligation
+      summary: Detail sumber, rincian kewajiban dan histori pembayaran
+      x-roles:
+        - academic_admin
+        - finance_staff
+        - student
+      parameters:
+        - name: obligation_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Berhasil; record ledger asal tetap authoritative.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/IntegratedObligation"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        default:
+          description: 400/401/403/404/409/422/500 sesuai validasi, sesi, kepemilikan dan status transaksi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationError"
+  /api/v1/academy/finance/obligations/{obligation_id}/payments:
+    post:
+      operationId: payIntegratedStudentObligation
+      summary: Catat pembayaran pada satu ledger asal
+      description: CSRF wajib. Idempotency-Key header atau idempotency_key body wajib dan harus konsisten. Satu
+        kunci disimpan per upaya pembayaran dan dipakai ulang saat retry; kunci baru untuk cicilan berbeda.
+        Academy fee memerlukan alokasi eksplisit. cash/bank_transfer untuk Academy/SPP; qris/other tambahan
+        hanya Library. Refund/reversal tidak diubah.
+      x-roles:
+        - academic_admin
+        - finance_staff
+      parameters:
+        - name: obligation_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 200
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: number
+                  exclusiveMinimum: true
+                  minimum: 0
+                method:
+                  type: string
+                  enum:
+                    - cash
+                    - bank_transfer
+                    - qris
+                    - other
+                reference:
+                  type: string
+                idempotency_key:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                allocations:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      line_id:
+                        type: integer
+                      amount:
+                        type: number
+                    required:
+                      - line_id
+                      - amount
+                    additionalProperties: false
+              required:
+                - amount
+                - method
+                - reference
+              additionalProperties: false
+      responses:
+        "200":
+          description: Berhasil; record ledger asal tetap authoritative.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: object
+                    properties:
+                      payment:
+                        $ref: "#/components/schemas/IntegratedPayment"
+                      obligation:
+                        $ref: "#/components/schemas/IntegratedObligation"
+                    required:
+                      - payment
+                      - obligation
+                    additionalProperties: false
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: JSON request tidak valid; penolakan CSRF oleh framework sebelum controller dapat mengembalikan
+            HTML.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationError"
+            text/html:
+              schema:
+                type: string
+        default:
+          description: 400/401/403/404/409/422/500 sesuai validasi, sesi, kepemilikan dan status transaksi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationError"
+  /api/v1/academy/finance/obligations/{obligation_id}/pdf:
+    get:
+      operationId: downloadIntegratedInvoicePdf
+      summary: PDF tagihan dari sumber yang berwenang
+      x-roles:
+        - academic_admin
+        - finance_staff
+        - student
+      parameters:
+        - name: obligation_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: PDF asli setelah validasi izin dan kepemilikan.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: 400/401/403/404/409/422/500 sesuai validasi, sesi, kepemilikan dan status transaksi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationError"
+  /api/v1/academy/finance/obligations/{obligation_id}/payments/{payment_id}/receipt.pdf:
+    get:
+      operationId: downloadIntegratedPaymentReceipt
+      summary: PDF kuitansi pembayaran asli, tanpa membuat kuitansi duplikat
+      x-roles:
+        - academic_admin
+        - finance_staff
+        - student
+      parameters:
+        - name: obligation_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: payment_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: PDF asli setelah validasi izin dan kepemilikan.
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: 400/401/403/404/409/422/500 sesuai validasi, sesi, kepemilikan dan status transaksi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IntegrationError"
+  /api/v1/academy/students/{id}/photo:
+    get:
+      operationId: get_academy_student_profile_photo
+      tags:
+        - Academy
+      security:
+        - odooSession: []
+      x-roles:
+        - system_admin
+        - academic_admin
+        - subject_teacher
+        - homeroom_teacher
+        - student
+      description: Sesi dan scope resource profil existing wajib. PNG/JPEG clean saja. Foto legacy belum
+        terverifikasi403; belum ada foto404. Cache-Control private,no-store; Vary Cookie; nosniff; tidak
+        menerima access_token.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: v
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Versi refresh UI; tidak memberikan izin.
+      responses:
+        "200":
+          description: Foto raster privat
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+            X-Content-Type-Options:
+              schema:
+                type: string
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
+  /api/v1/academy/teachers/{id}/photo:
+    get:
+      operationId: get_academy_teacher_profile_photo
+      tags:
+        - Academy
+      security:
+        - odooSession: []
+      x-roles:
+        - system_admin
+        - academic_admin
+        - subject_teacher
+        - homeroom_teacher
+      description: Sesi dan scope resource profil existing wajib. PNG/JPEG clean saja. Foto legacy belum
+        terverifikasi403; belum ada foto404. Cache-Control private,no-store; Vary Cookie; nosniff; tidak
+        menerima access_token.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: v
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Versi refresh UI; tidak memberikan izin.
+      responses:
+        "200":
+          description: Foto raster privat
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+            X-Content-Type-Options:
+              schema:
+                type: string
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
+  /api/v1/academy/profile/photo:
+    post:
+      operationId: post_academy_own_profile_photo
+      tags:
+        - Academy
+      security:
+        - odooSession: []
+      x-roles:
+        - student
+        - subject_teacher
+        - homeroom_teacher
+        - academic_admin
+        - system_admin
+      x-csrf-required: true
+      description: Tepat satu profil siswa/guru aktif diturunkan dari UID sesi dan harus lolos scope baca resource
+        existing. Admin hanya dapat memakai endpoint ini jika mempunyai profil sendiri yang sesuai. Tidak
+        menerima ID target atau field biodata. Tepat satu file photo JPG/JPEG(image/jpeg) atau PNG(image/png),
+        maksimal5242880bytes,16juta pixel,8192px per sisi,non-animated. Worker15detik memvalidasi dan
+        menormalisasi maksimal1920px,metadata dibuang. Raw dan hasil normalisasi wajib clean ClamAV existing
+        (timeout30detik,fail-closed). Native partner image_1920 dan turunannya diperbarui atomik,attachment
+        tetap privat. Replace200; bukan create identitas. Scanner/format/MIME/ukuran invalid422; tidak membuat
+        perubahan jika ditolak. Admin mengelola foto target lain melalui widget backend existing atau
+        action_scan_academy_photo untuk legacy; endpoint ini tidak mengizinkan target pengguna lain.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - photo
+                - csrf_token
+              properties:
+                photo:
+                  type: string
+                  format: binary
+                  description: Satu JPG/JPEG/PNG, maksimal5MiB.
+                csrf_token:
+                  type: string
+                  writeOnly: true
+      responses:
+        "200":
+          description: DTO profil pemilik sesudah penggantian, dengan photo_url/photo_version baru.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    oneOf:
+                      - allOf:
+                          - $ref: "#/components/schemas/Student"
+                          - type: object
+                            required:
+                              - nis
+                      - allOf:
+                          - $ref: "#/components/schemas/Teacher"
+                          - type: object
+                            required:
+                              - active
+        "400":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: Body terlalu besar dapat ditolak framework/proxy sebelum controller; envelope tidak dijamin.
+        "422":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Error JSON Academy; status menentukan auth,scope,konflik atau validasi.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      x-implementation-status: implemented
+      x-deployed-module-version: 19.0.1.14.0
 components:
   responses:
     AcademyBadRequest:
@@ -21809,8 +22758,8 @@ components:
       type: apiKey
       in: cookie
       name: session_id
-      description: Cookie sesi Odoo dikirim otomatis oleh browser. Jangan membacanya menggunakan JavaScript. Perlindungan CSRF
-        tetap wajib untuk operasi yang mengubah data.
+      description: Cookie sesi Odoo dikirim otomatis oleh browser. Jangan membacanya menggunakan JavaScript.
+        Perlindungan CSRF tetap wajib untuk operasi yang mengubah data.
   schemas:
     Phase2LearningAssignment:
       type: object
@@ -21828,8 +22777,8 @@ components:
           type: integer
           minimum: 1
         semester_id:
-          description: Semester penilaian dari grading_semester_id, lalu semester load. False hanya pada tugas legacy sepanjang
-            tahun yang belum dipetakan; tugas baru sepanjang tahun wajib memilih semester.
+          description: Semester penilaian dari grading_semester_id, lalu semester load. False hanya pada tugas legacy
+            sepanjang tahun yang belum dipetakan; tugas baru sepanjang tahun wajib memilih semester.
           oneOf:
             - type: integer
               minimum: 1
@@ -22117,8 +23066,11 @@ components:
             - approved
             - locked
         score_is_complete:
+          description: Kelengkapan skor menurut model existing, termasuk buku nilai legacy tanpa policy V2.
           type: boolean
         final_score:
+          description: Nilai model existing; approved/locked mengembalikan nilai resmi tersimpan, termasuk 0. Nilai
+            belum lengkap yang belum resmi dapat null.
           type: number
           nullable: true
         components:
@@ -22249,8 +23201,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/HomeroomReviewEvent"
-          description: Audit internal hanya wali efektif/admin. Siswa menerima array kosong dan hanya homeroom_notes resmi saat
-            rapor published/locked; draft note lama tidak diekspos.
+          description: Audit internal hanya wali efektif/admin. Siswa menerima array kosong dan hanya homeroom_notes
+            resmi saat rapor published/locked; draft note lama tidak diekspos.
       required:
         - id
         - enrollment_id
@@ -22461,8 +23413,8 @@ components:
         send_activation:
           type: boolean
           example: false
-          description: Kompatibilitas alur lama; true dapat mengirim email reset bila alamat tersedia. Pengiriman kredensial awal
-            mengikuti konfigurasi lingkungan dan tidak mengubah bentuk respons.
+          description: Kompatibilitas alur lama; true dapat mengirim email reset bila alamat tersedia. Pengiriman
+            kredensial awal mengikuti konfigurasi lingkungan dan tidak mengubah bentuk respons.
       required:
         - user_type
         - record_ids
@@ -22671,6 +23623,47 @@ components:
             - active
             - inactive
           description: Status akun login terkait; terpisah dari status akademik siswa.
+        profile_details_visible:
+          type: boolean
+          description: Biodata rinci hanya pemilik atau admin. Guru dalam scope siswa menerima field rinci null.
+        birth_place:
+          type: string
+          nullable: true
+        birth_date:
+          type: string
+          format: date
+          nullable: true
+        religion:
+          type: string
+          nullable: true
+          enum:
+            - islam
+            - kristen
+            - katolik
+            - hindu
+            - buddha
+            - konghucu
+            - null
+        email:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        address:
+          $ref: "#/components/schemas/AcademyProfileAddress"
+        photo_url:
+          type: string
+          nullable: true
+          description: URL relatif same-origin terautentikasi. null bila belum ada foto clean; tidak memuat attachment
+            token publik.
+        photo_version:
+          type: string
+          nullable: true
+          pattern: ^[0-9a-f]{64}$
+          description: Versi bytes foto clean untuk refresh UI; bukan access token.
+        academic_info:
+          $ref: "#/components/schemas/StudentProfileAcademicInfo"
       required:
         - id
         - nis
@@ -22706,6 +23699,54 @@ components:
         active:
           type: boolean
           example: true
+        profile_details_visible:
+          type: boolean
+          description: Biodata rinci hanya pemilik atau admin. Guru dalam scope siswa menerima field rinci null.
+        birth_place:
+          type: string
+          nullable: true
+        birth_date:
+          type: string
+          format: date
+          nullable: true
+        religion:
+          type: string
+          nullable: true
+          enum:
+            - islam
+            - kristen
+            - katolik
+            - hindu
+            - buddha
+            - konghucu
+            - null
+        email:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        address:
+          $ref: "#/components/schemas/AcademyProfileAddress"
+        photo_url:
+          type: string
+          nullable: true
+          description: URL relatif same-origin terautentikasi. null bila belum ada foto clean; tidak memuat attachment
+            token publik.
+        photo_version:
+          type: string
+          nullable: true
+          pattern: ^[0-9a-f]{64}$
+          description: Versi bytes foto clean untuk refresh UI; bukan access token.
+        gender:
+          type: string
+          nullable: true
+          enum:
+            - male
+            - female
+            - null
+        academic_info:
+          $ref: "#/components/schemas/TeacherProfileAcademicInfo"
       required:
         - id
         - name
@@ -23444,6 +24485,43 @@ components:
           type: string
           enum:
             - inactive
+        religion:
+          type: string
+          nullable: true
+          enum:
+            - islam
+            - kristen
+            - katolik
+            - hindu
+            - buddha
+            - konghucu
+            - null
+        email:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        street:
+          type: string
+          nullable: true
+        street2:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        zip:
+          type: string
+          nullable: true
+        state_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        country_id:
+          type: integer
+          minimum: 1
+          nullable: true
       required:
         - nis
         - nisn
@@ -23474,6 +24552,43 @@ components:
           format: date
         birth_place:
           type: string
+        religion:
+          type: string
+          nullable: true
+          enum:
+            - islam
+            - kristen
+            - katolik
+            - hindu
+            - buddha
+            - konghucu
+            - null
+        email:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        street:
+          type: string
+          nullable: true
+        street2:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        zip:
+          type: string
+          nullable: true
+        state_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        country_id:
+          type: integer
+          minimum: 1
+          nullable: true
     CreateTeacherRequest:
       type: object
       additionalProperties: false
@@ -23492,6 +24607,57 @@ components:
         active:
           type: boolean
           example: true
+        religion:
+          type: string
+          nullable: true
+          enum:
+            - islam
+            - kristen
+            - katolik
+            - hindu
+            - buddha
+            - konghucu
+            - null
+        email:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        street:
+          type: string
+          nullable: true
+        street2:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        zip:
+          type: string
+          nullable: true
+        state_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        country_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        gender:
+          type: string
+          nullable: true
+          enum:
+            - male
+            - female
+            - null
+        birth_place:
+          type: string
+          nullable: true
+        birth_date:
+          type: string
+          nullable: true
+          format: date
       required:
         - name
       description: Pada staging, NIP unik 18 digit wajib dan menjadi login; NUPTK hanya biodata. Skema request tetap
@@ -23512,6 +24678,57 @@ components:
         active:
           type: boolean
           example: true
+        religion:
+          type: string
+          nullable: true
+          enum:
+            - islam
+            - kristen
+            - katolik
+            - hindu
+            - buddha
+            - konghucu
+            - null
+        email:
+          type: string
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+        street:
+          type: string
+          nullable: true
+        street2:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        zip:
+          type: string
+          nullable: true
+        state_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        country_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        gender:
+          type: string
+          nullable: true
+          enum:
+            - male
+            - female
+            - null
+        birth_place:
+          type: string
+          nullable: true
+        birth_date:
+          type: string
+          nullable: true
+          format: date
     CreateDepartmentRequest:
       type: object
       additionalProperties: false
@@ -23788,8 +25005,8 @@ components:
         date_start:
           type: string
           format: date
-          description: Tanggal efektif dalam tahun ajaran; bila kosong backend memakai tanggal saat ini dan dapat menolak tahun
-            ajaran yang tidak mencakup tanggal itu.
+          description: Tanggal efektif dalam tahun ajaran; bila kosong backend memakai tanggal saat ini dan dapat
+            menolak tahun ajaran yang tidak mencakup tanggal itu.
         date_end:
           type: string
           format: date
@@ -23830,8 +25047,8 @@ components:
             - active
             - completed
             - cancelled
-          description: "Transisi bergantung state: draft ke active/cancelled; active ke completed; status sama dapat dikirim
-            ulang. Penempatan aktif tidak dapat dibatalkan lewat API ini."
+          description: "Transisi bergantung state: draft ke active/cancelled; active ke completed; status sama dapat
+            dikirim ulang. Penempatan aktif tidak dapat dibatalkan lewat API ini."
     CreateAssignmentRequest:
       type: object
       additionalProperties: false
@@ -24141,6 +25358,60 @@ components:
             - scheduled
             - cancelled
             - substitute
+        academic_year_name:
+          type: string
+        semester_name:
+          type: string
+        semester_type:
+          type: string
+          enum:
+            - ganjil
+            - genap
+        slot_id:
+          type: integer
+        occurrence_key:
+          type: string
+        record_type:
+          type: string
+          enum:
+            - dated_occurrence
+            - cancellation
+        is_teaching_session:
+          type: boolean
+        exception_id:
+          type: integer
+          nullable: true
+        exception_reason:
+          type: string
+          nullable: true
+          description: Only academic/system administrators; null for self-service actors.
+        room_id:
+          type: integer
+          nullable: true
+        room_name:
+          type: string
+          nullable: true
+        recurrence:
+          type: object
+          required:
+            - slot_id
+            - weekday
+            - valid_from
+            - valid_to
+          additionalProperties: false
+          properties:
+            slot_id:
+              type: integer
+            weekday:
+              type: integer
+              minimum: 0
+              maximum: 6
+            valid_from:
+              type: string
+              format: date
+            valid_to:
+              type: string
+              format: date
       required:
         - id
         - teaching_assignment_id
@@ -25412,7 +26683,7 @@ components:
         data:
           type: array
           items:
-            $ref: "#/components/schemas/AcademyAttendanceRecord"
+            $ref: "#/components/schemas/AcademyAttendanceHistoryRecord"
         meta:
           $ref: "#/components/schemas/AcademyAttendancePageMeta"
     AcademyAttendanceRecap:
@@ -25834,5 +27105,560 @@ components:
         - old_letter
         - new_letter
       additionalProperties: false
+    IntegrationError:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+          required:
+            - code
+            - message
+          additionalProperties: false
+      required:
+        - success
+        - error
+      additionalProperties: false
+    IntegrationMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+        per_page:
+          type: integer
+        total:
+          type: integer
+        total_pages:
+          type: integer
+      required:
+        - page
+        - per_page
+        - total
+        - total_pages
+      additionalProperties: false
+    LibraryBorrower:
+      type: object
+      properties:
+        id:
+          type: integer
+        kind:
+          type: string
+          enum:
+            - student
+            - teacher
+            - staff
+        name:
+          type: string
+        student_id:
+          type: integer
+          nullable: true
+        teacher_id:
+          type: integer
+          nullable: true
+        partner_id:
+          type: integer
+        user_id:
+          type: integer
+          nullable: true
+        nis:
+          type: string
+          nullable: true
+        nisn:
+          type: string
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        eligible:
+          type: boolean
+        class_id:
+          type: integer
+          nullable: true
+        major_id:
+          type: integer
+          nullable: true
+        academic_year_id:
+          type: integer
+          nullable: true
+        photo_url:
+          type: string
+      required:
+        - id
+        - kind
+        - name
+        - student_id
+        - teacher_id
+        - partner_id
+        - user_id
+        - nis
+        - nisn
+        - status
+        - eligible
+        - class_id
+        - major_id
+        - academic_year_id
+        - photo_url
+      additionalProperties: false
+    LibraryBorrowerOption:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        kind:
+          type: string
+          enum:
+            - class
+            - major
+            - year
+            - semester
+      required:
+        - id
+        - name
+        - kind
+      additionalProperties: false
+    IntegratedPayment:
+      type: object
+      properties:
+        id:
+          type: integer
+        source:
+          type: string
+          enum:
+            - academy
+            - spp
+            - library
+        amount:
+          type: number
+        state:
+          type: string
+          enum:
+            - posted
+            - reversed
+        method:
+          type: string
+        reference:
+          type: string
+          nullable: true
+        idempotency_key:
+          type: string
+          nullable: true
+        recorded_by_id:
+          type: integer
+        receipt_number:
+          type: string
+        receipt_pdf_url:
+          type: string
+      required:
+        - id
+        - source
+        - amount
+        - state
+        - method
+        - reference
+        - idempotency_key
+        - recorded_by_id
+        - receipt_number
+        - receipt_pdf_url
+      additionalProperties: false
+    IntegratedLine:
+      type: object
+      properties:
+        id:
+          type: integer
+        description:
+          type: string
+        charge_type:
+          type: string
+        assessed_amount:
+          type: number
+        estimated_loss_amount:
+          type: number
+          nullable: true
+      required:
+        - id
+        - description
+        - assessed_amount
+        - estimated_loss_amount
+      additionalProperties: false
+    IntegratedObligation:
+      type: object
+      properties:
+        id:
+          type: integer
+        source:
+          type: string
+          enum:
+            - academy
+            - spp
+            - library
+        source_id:
+          type: integer
+        source_reference:
+          type: string
+        student_id:
+          type: integer
+        library_loan_id:
+          type: integer
+          nullable: true
+        amount:
+          type: number
+        paid_amount:
+          type: number
+        balance_amount:
+          type: number
+        status:
+          type: string
+          enum:
+            - unpaid
+            - partial
+            - paid
+            - cancelled
+        invoice_pdf_url:
+          type: string
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/IntegratedPayment"
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/IntegratedLine"
+      required:
+        - id
+        - source
+        - source_id
+        - source_reference
+        - student_id
+        - library_loan_id
+        - amount
+        - paid_amount
+        - balance_amount
+        - status
+        - invoice_pdf_url
+      additionalProperties: false
+    AcademyProfileAddress:
+      type: object
+      nullable: true
+      additionalProperties: false
+      required:
+        - street
+        - street2
+        - city
+        - zip
+        - state_id
+        - state_name
+        - country_id
+        - country_name
+      properties:
+        street:
+          type: string
+          nullable: true
+        street2:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        zip:
+          type: string
+          nullable: true
+        state_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        state_name:
+          type: string
+          nullable: true
+        country_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        country_name:
+          type: string
+          nullable: true
+    StudentProfileAcademicInfo:
+      type: object
+      additionalProperties: false
+      required:
+        - enrollment_id
+        - academic_year_id
+        - academic_year_name
+        - department_name
+      properties:
+        enrollment_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        academic_year_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        academic_year_name:
+          type: string
+          nullable: true
+        department_name:
+          type: string
+          nullable: true
+    TeacherProfileAcademicInfo:
+      type: object
+      additionalProperties: false
+      required:
+        - specialization
+        - teaching_assignments
+      properties:
+        specialization:
+          type: string
+          nullable: true
+        teaching_assignments:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - id
+              - class_id
+              - class_name
+              - subject_id
+              - subject_name
+              - academic_year_id
+              - semester_id
+              - active
+            properties:
+              id:
+                type: integer
+              class_id:
+                type: integer
+              class_name:
+                type: string
+              subject_id:
+                type: integer
+              subject_name:
+                type: string
+              academic_year_id:
+                type: integer
+              semester_id:
+                type: integer
+                minimum: 1
+                nullable: true
+              active:
+                type: boolean
+    ScheduleAnnualOccurrence:
+      allOf:
+        - $ref: "#/components/schemas/ScheduleOccurrence"
+        - type: object
+          required:
+            - academic_year_name
+            - semester_name
+            - semester_type
+            - slot_id
+            - occurrence_key
+            - record_type
+            - is_teaching_session
+            - exception_id
+            - exception_reason
+            - room_id
+            - room_name
+            - recurrence
+    SchedulePersonalMeta:
+      type: object
+      required:
+        - start
+        - end
+        - total
+        - timezone
+      additionalProperties: false
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        total:
+          type: integer
+          minimum: 0
+        timezone:
+          type: string
+          enum:
+            - Asia/Jakarta
+        page:
+          type: integer
+          minimum: 1
+        per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total_pages:
+          type: integer
+          minimum: 0
+        scope:
+          type: string
+          enum:
+            - today
+            - week
+            - semester
+            - year
+        academic_year_id:
+          type: integer
+          nullable: true
+        academic_year_name:
+          type: string
+          nullable: true
+        representation:
+          type: string
+          enum:
+            - dated_occurrences
+        order:
+          type: string
+          enum:
+            - date,start_time,id
+    AcademyAttendanceHistoryRecord:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - session_id
+        - student_id
+        - enrollment_id
+        - status
+        - reason
+        - marked_by_id
+        - date
+        - slot_id
+        - subject_id
+        - subject_name
+        - teacher_id
+        - teacher_name
+        - class_id
+        - class_name
+        - slot_number
+        - start_time
+        - end_time
+        - status_label
+        - academic_year_id
+        - academic_year_name
+        - semester_id
+        - semester_name
+        - exception_id
+      properties:
+        id:
+          type: integer
+        session_id:
+          type: integer
+          nullable: true
+        student_id:
+          type: integer
+          nullable: true
+        enrollment_id:
+          type: integer
+          nullable: true
+        status:
+          type: string
+          enum:
+            - present
+            - excused
+            - sick
+            - absent
+        reason:
+          type: string
+          nullable: true
+        marked_by_id:
+          type: integer
+          nullable: true
+        date:
+          type: string
+          format: date
+          nullable: true
+        slot_id:
+          type: integer
+          nullable: true
+        subject_id:
+          type: integer
+          nullable: true
+        subject_name:
+          type: string
+          nullable: true
+        teacher_id:
+          type: integer
+          nullable: true
+        teacher_name:
+          type: string
+          nullable: true
+        class_id:
+          type: integer
+          nullable: true
+        class_name:
+          type: string
+          nullable: true
+        slot_number:
+          type: integer
+          minimum: 1
+          nullable: true
+        start_time:
+          type: string
+          pattern: ^(?:[01][0-9]|2[0-3]):[0-5][0-9]$
+          nullable: true
+        end_time:
+          type: string
+          pattern: ^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$
+          nullable: true
+        status_label:
+          type: string
+          nullable: true
+        academic_year_id:
+          type: integer
+          nullable: true
+        academic_year_name:
+          type: string
+          nullable: true
+        semester_id:
+          type: integer
+          nullable: true
+        semester_name:
+          type: string
+          nullable: true
+        exception_id:
+          type: integer
+          nullable: true
+      description: Own recorded lesson attendance. Historical context follows record.session_id and its versioned
+        slot; teacher comes from the session (including substitute), never the current student class or
+        current timetable. Missing legacy relations yield null; no invented fallback. Labels/names are current
+        display labels of referenced historical entities, not immutable name snapshots. reason is the existing
+        student-visible attendance explanation; internal audit/reopen/exception notes are excluded. Times use
+        school-local Asia/Jakarta wall clock; 24:00 is a valid end of day. slot_number is the weekly
+        lesson-slot number, not a sequential meeting count. Recap includes eligible unmarked sessions; history
+        contains marked records only. Existing id-desc ordering and pagination metadata are retained.
 security:
   - odooSession: []
+x-staging-deployment:
+  status: DEPLOYMENT_PASS_FRONTEND_WRITES_RELEASED
+  verified_at: 2026-12-13T14:58:00.801321+00:00
+  academy_module_version: 19.0.1.14.0
+  openapi_version: 2.8.0-academy.p1p2p3.1
+  library_module_version: 19.0.1.1.0
+  postgresql_version: "16.16"
+  odoo_port: 8070
+  public_url: https://sizing-prodigy-canister.ngrok-free.dev
+  implemented_priorities:
+    - P1
+    - P2
+    - P3
+  undeployed_priorities:
+    - P4
+    - P5
+  local_smoke_pass: true
+  public_smoke_pass: true
+  public_basic_auth_verified: true
+  frontend_writes_released: true
+  compatibility: Kontrak historis, operasi design, dan subset addon lain dipertahankan tanpa dinyatakan
+    terdeploy oleh rilis Academy ini.
