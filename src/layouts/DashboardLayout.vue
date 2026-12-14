@@ -1,6 +1,6 @@
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth.store'
 import { useToastStore } from '../stores/toast.store'
@@ -69,6 +69,12 @@ function openSidebar() {
 function closeSidebar() {
   sidebarOpen.value = false
 }
+
+onMounted(() => {
+  if (auth.isAuthenticated) {
+    auth.loadProfilePhoto()
+  }
+})
 
 async function handleLogout() {
   try {

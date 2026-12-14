@@ -203,6 +203,10 @@ async function loadProfile() {
       return;
     }
 
+    if (current === requestId) {
+      auth.setProfilePhoto(profile.value?.photo_url, profile.value?.photo_version);
+    }
+
     const hasEmbeddedAssignments =
       Array.isArray(profile.value?.academic_info?.teaching_assignments) &&
       profile.value.academic_info.teaching_assignments.length > 0;
@@ -248,6 +252,7 @@ async function handlePhotoSelected(event) {
     const updatedProfile = await uploadMyProfilePhoto(file);
     profile.value = updatedProfile;
     photoLoadFailed.value = false;
+    auth.setProfilePhoto(updatedProfile?.photo_url, updatedProfile?.photo_version);
     toast.success("Foto profil berhasil diperbarui.");
   } catch (error) {
     console.error("Gagal mengunggah foto profil:", error);

@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
+import api from "@/api/client";
 
 import {
   getCurrentUser,
@@ -41,8 +42,47 @@ export const useAuthStore = defineStore("auth", () => {
   const user = ref(null);
   const checked = ref(false);
   const loading = ref(false);
+  const profilePhotoUrl = ref("");
+  const profilePhotoVersion = ref("");
+  let photoLoadedForUserId = null;
 
   const isAuthenticated = computed(() => Boolean(user.value));
+
+  function setProfilePhoto(url, version = "") {
+    profilePhotoUrl.value = typeof url === "string" ? url : "";
+    profilePhotoVersion.value = typeof version === "string" ? version : "";
+    if (user.value?.id) photoLoadedForUserId = user.value.id;
+  }
+
+  function resetProfilePhoto() {
+    profilePhotoUrl.value = "";
+    profilePhotoVersion.value = "";
+    photoLoadedForUserId = null;
+  }
+
+  async function loadProfilePhoto() {
+    const currentUser = user.value;
+    if (!currentUser?.id || photoLoadedForUserId === currentUser.id) return;
+    const isStudent = Boolean(currentUser.student_id) && !currentUser.teacher_id;
+    const isTeacher = Boolean(currentUser.teacher_id) && !currentUser.student_id;
+    if (!isStudent && !isTeacher) {
+      photoLoadedForUserId = currentUser.id;
+      return;
+    }
+    photoLoadedForUserId = currentUser.id;
+    try {
+      const endpoint = isStudent
+        ? `/api/v1/academy/students/${currentUser.student_id}`
+        : `/api/v1/academy/teachers/${currentUser.teacher_id}`;
+      const response = await api.get(endpoint);
+      if (user.value?.id !== currentUser.id) return;
+      const data = response.data?.data;
+      profilePhotoUrl.value = typeof data?.photo_url === "string" ? data.photo_url : "";
+      profilePhotoVersion.value = typeof data?.photo_version === "string" ? data.photo_version : "";
+    } catch {
+      // Abaikan bila detail profil tidak dapat dimuat di latar belakang
+    }
+  }
 
   /** Mengecek apakah pengguna memiliki role dengan nama yang diberikan. */
   function hasRole(role) {
@@ -74,6 +114,7 @@ export const useAuthStore = defineStore("auth", () => {
     loading.value = true;
     user.value = null;
     checked.value = false;
+    resetProfilePhoto();
 
     try {
       await loginRequest(login, password);
@@ -142,6 +183,7 @@ export const useAuthStore = defineStore("auth", () => {
       user.value = null;
       checked.value = true;
       loading.value = false;
+      resetProfilePhoto();
     }
   }
 
@@ -151,6 +193,7 @@ export const useAuthStore = defineStore("auth", () => {
   function clearSession() {
     user.value = null;
     checked.value = true;
+    resetProfilePhoto();
   }
 
   if (typeof window !== "undefined") {
@@ -161,9 +204,13 @@ export const useAuthStore = defineStore("auth", () => {
     user,
     checked,
     loading,
+    profilePhotoUrl,
+    profilePhotoVersion,
     isAuthenticated,
     hasRole,
     hasPermission,
+    setProfilePhoto,
+    loadProfilePhoto,
     login,
     ensureSession,
     logout,

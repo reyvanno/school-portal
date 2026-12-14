@@ -26,9 +26,11 @@ async function loadOptions() {
   try {
     const [assignmentRows, semesterRows] = await Promise.all([getAllHomeroomAssignments(), getAllHomeroomSemesters()]);
     if (current !== optionsId) return;
-    assignments.value = assignmentRows; semesters.value = semesterRows;
-    if (!assignments.value.some((item) => String(item.id) === selectedAssignmentId.value)) selectedAssignmentId.value = assignmentRows[0] ? String(assignmentRows[0].id) : "";
-    const first = semesterRows.find((item) => Number(item.academic_year_id) === Number(assignment.value?.academic_year_id));
+    assignments.value = [...assignmentRows].sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)) || b.id - a.id);
+    semesters.value = [...semesterRows].sort((a, b) => Number(Boolean(b.is_active)) - Number(Boolean(a.is_active)) || b.id - a.id);
+    if (!assignments.value.some((item) => String(item.id) === selectedAssignmentId.value)) selectedAssignmentId.value = assignments.value[0] ? String(assignments.value[0].id) : "";
+    const matching = semesters.value.filter((item) => Number(item.academic_year_id) === Number(assignment.value?.academic_year_id));
+    const first = matching.find((item) => item.is_active === true) || matching[0];
     if (!semesterChoices.value.some((item) => String(item.id) === selectedSemesterId.value)) selectedSemesterId.value = first ? String(first.id) : "";
   } catch (cause) { if (current !== optionsId) return; console.error("Gagal memuat filter monitoring nilai wali kelas:", cause); error.value = userFacingError(cause, "Pilihan kelas dan semester belum dapat dimuat."); }
   finally { if (current === optionsId) loadingOptions.value = false; }
@@ -45,6 +47,13 @@ async function load() {
   } catch (cause) { if (current !== requestId) return; console.error("Gagal memuat monitoring gradebook wali kelas:", cause); error.value = userFacingError(cause, "Ringkasan nilai belum dapat dimuat."); }
   finally { if (current === requestId) loading.value = false; }
 }
+watch(selectedAssignmentId, () => {
+  page.value = 1;
+  if (!semesterChoices.value.some((item) => String(item.id) === selectedSemesterId.value)) {
+    const preferred = semesterChoices.value.find((item) => item.is_active === true) || semesterChoices.value[0];
+    selectedSemesterId.value = preferred ? String(preferred.id) : "";
+  }
+});
 watch([selectedAssignmentId, selectedSemesterId, page], load);
 loadOptions();
 onBeforeUnmount(() => { requestId++; optionsId++; });

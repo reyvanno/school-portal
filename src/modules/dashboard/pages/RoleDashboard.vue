@@ -11,7 +11,8 @@ import { userFacingError } from "@/utils/user-facing-error";
 import { getDashboardSchedule } from "../services/dashboard.service";
 import { getLearningAssignments } from "@/modules/assignments/services/assignments.service";
 import { getMyFeeBills } from "@/modules/finance/services/finance.service";
-import { getTeachingAttendanceSessions } from "@/modules/attendance/services/attendance.service";
+import { getMyAttendanceRecap, getStudentSemesters, getTeachingAttendanceSessions } from "@/modules/attendance/services/attendance.service";
+import { getStudentDetail } from "@/modules/students/services/students.service";
 
 const props = defineProps({
   audience: {
@@ -51,7 +52,10 @@ const billsError = ref("");
 const attendanceSessionCount = ref(null);
 const attendanceSessionsLoading = ref(true);
 const attendanceSessionsError = ref("");
-const activeRequests = { schedule: 0, assignments: 0, bills: 0, attendanceSessions: 0 };
+const studentProfile = ref(null);
+const attendanceRecap = ref(null);
+const attendanceRecapLoading = ref(false);
+const activeRequests = { schedule: 0, assignments: 0, bills: 0, attendanceSessions: 0, studentExtras: 0 };
 
 const greeting = computed(() => isStudent.value ? "Selamat datang kembali" : "Selamat beraktivitas");
 const dashboardTitle = computed(() => isStudent.value ? "Dashboard Siswa" : "Dashboard Guru");
@@ -169,11 +173,69 @@ function assignmentStateLabel(state) {
   return { draft: "Draft", published: "Dipublikasikan", closed: "Ditutup" }[state] || "Tugas";
 }
 
+const latestBill = computed(() => bills.value[0] || null);
+
+const attendancePercent = computed(() => {
+  const r = attendanceRecap.value;
+  if (!r) return null;
+  const marked = (r.present || 0) + (r.excused || 0) + (r.sick || 0) + (r.absent || 0);
+  const denom = marked > 0 ? marked : (r.total_sessions || 0);
+  if (!denom) return null;
+  return Math.round(((r.present || 0) / denom) * 100);
+});
+
+const donutDashOffset = computed(() => {
+  const pct = attendancePercent.value ?? 0;
+  const circumference = 2 * Math.PI * 38;
+  return circumference * (1 - pct / 100);
+});
+
+const studentIdentityLine = computed(() => {
+  if (!isStudent.value || !studentProfile.value) return "";
+  const parts = [];
+  if (studentProfile.value.class_name) parts.push(`Kelas ${studentProfile.value.class_name}`);
+  if (studentProfile.value.nis) parts.push(`NIS: ${studentProfile.value.nis}`);
+  if (studentProfile.value.academic_info?.academic_year_name) {
+    parts.push(`TA ${studentProfile.value.academic_info.academic_year_name}`);
+  }
+  return parts.join(" · ");
+});
+
+async function loadStudentExtras() {
+  const request = ++activeRequests.studentExtras;
+  attendanceRecapLoading.value = true;
+  try {
+    if (user.value?.student_id) {
+      getStudentDetail(user.value.student_id)
+        .then((data) => {
+          if (request === activeRequests.studentExtras) studentProfile.value = data;
+        })
+        .catch(() => {});
+    }
+    const semRes = await getStudentSemesters({ page: 1, perPage: 100 });
+    if (request !== activeRequests.studentExtras) return;
+    const list = Array.isArray(semRes?.data) ? semRes.data : [];
+    const activeSem = list.find((s) => s.is_active === true) || list[0];
+    if (activeSem?.id) {
+      const recapRes = await getMyAttendanceRecap(activeSem.id);
+      if (request === activeRequests.studentExtras) attendanceRecap.value = recapRes.data;
+    }
+  } catch {
+    // Biarkan ringkasan presensi kosong bila belum tersedia
+  } finally {
+    if (request === activeRequests.studentExtras) attendanceRecapLoading.value = false;
+  }
+}
+
 onMounted(() => {
   loadSchedule();
   loadAssignments();
-  if (isStudent.value) loadBills();
-  else loadAttendanceSessions();
+  if (isStudent.value) {
+    loadBills();
+    loadStudentExtras();
+  } else {
+    loadAttendanceSessions();
+  }
 });
 onBeforeUnmount(() => {
   Object.keys(activeRequests).forEach((key) => { activeRequests[key] += 1; });
@@ -187,13 +249,48 @@ onBeforeUnmount(() => {
         <div class="role-dashboard__hero-copy">
           <span class="welcome-kicker">SCHOOL PORTAL · {{ dashboardTitle.toUpperCase() }}</span>
           <h2>{{ greeting }}, {{ displayName }} <span aria-hidden="true">👋</span></h2>
-          <p>Semua informasi akademik yang relevan dengan akunmu, dalam satu tempat.</p>
+          <p v-if="studentIdentityLine" class="role-dashboard__identity-line">{{ studentIdentityLine }}</p>
+          <p v-else>Semua informasi akademik yang relevan dengan akunmu, dalam satu tempat.</p>
           <div class="role-dashboard__meta">
             <span>{{ today }}</span>
             <span class="role-dashboard__role">{{ roleLabel }}</span>
           </div>
         </div>
         <div class="role-dashboard__hero-mark" aria-hidden="true"><strong>SP</strong><span>✦</span></div>
+      </section>
+
+      <section v-if="isStudent" class="role-dashboard__kpi-strip" aria-label="Ringkasan cepat siswa">
+        <RouterLink class="role-dashboard__kpi-card" :to="{ name: 'finance-bills' }">
+          <span class="role-dashboard__kpi-icon role-dashboard__kpi-icon--green" aria-hidden="true">Rp</span>
+          <div>
+            <small>Status SPP</small>
+            <strong v-if="!billsLoading && latestBill">{{ billStatusLabel(latestBill.payment_status) }}</strong>
+            <strong v-else-if="billsLoading">···</strong>
+            <strong v-else>Belum ada tagihan</strong>
+            <span v-if="latestBill">{{ formatBillPeriod(latestBill) }}</span>
+          </div>
+        </RouterLink>
+
+        <RouterLink class="role-dashboard__kpi-card" to="/attendance">
+          <span class="role-dashboard__kpi-icon role-dashboard__kpi-icon--teal" aria-hidden="true">%</span>
+          <div>
+            <small>Presensi</small>
+            <strong v-if="!attendanceRecapLoading && attendancePercent !== null">{{ attendancePercent }}%</strong>
+            <strong v-else-if="attendanceRecapLoading">···</strong>
+            <strong v-else>—</strong>
+            <span v-if="attendanceRecap">Hadir: {{ attendanceRecap.present }}, Izin: {{ attendanceRecap.excused }}, Sakit: {{ attendanceRecap.sick }}</span>
+          </div>
+        </RouterLink>
+
+        <RouterLink class="role-dashboard__kpi-card" to="/assignments">
+          <span class="role-dashboard__kpi-icon role-dashboard__kpi-icon--blue" aria-hidden="true">T</span>
+          <div>
+            <small>Tugas Pembelajaran</small>
+            <strong v-if="!assignmentsLoading">{{ assignments.length }} Tugas</strong>
+            <strong v-else>···</strong>
+            <span>Lihat daftar &amp; tenggat tugas</span>
+          </div>
+        </RouterLink>
       </section>
 
       <section class="role-dashboard__section role-dashboard__section--assignments">
@@ -212,6 +309,39 @@ onBeforeUnmount(() => {
             <span class="role-dashboard__activity-copy"><strong>{{ assignment.title }}</strong><small>{{ assignment.due_at ? `Tenggat ${formatDateTime(assignment.due_at)}` : "Tenggat belum tersedia" }}</small></span>
             <span class="role-dashboard__activity-state" :class="`is-${assignment.state}`">{{ isStudent ? "Tersedia" : assignmentStateLabel(assignment.state) }}</span>
           </RouterLink>
+        </div>
+      </section>
+
+      <section v-if="isStudent" class="role-dashboard__section role-dashboard__section--attendance">
+        <div class="role-dashboard__section-heading">
+          <div><h2>Kehadiran &amp; Presensi</h2><p>Ringkasan kehadiran semester aktif pada akunmu.</p></div>
+          <RouterLink class="role-dashboard__text-link" to="/attendance">Lihat rincian <span aria-hidden="true">↗</span></RouterLink>
+        </div>
+        <div v-if="attendanceRecapLoading" class="role-dashboard__schedule-loading"><BaseSkeleton variant="rounded" height="100px" :count="1" /></div>
+        <BaseEmptyState v-else-if="!attendanceRecap" title="Rekap belum tersedia" description="Belum ada data rekap presensi untuk semester aktif." size="sm" />
+        <div v-else class="role-dashboard__attendance-card">
+          <div class="role-dashboard__donut">
+            <svg viewBox="0 0 96 96" aria-hidden="true">
+              <circle cx="48" cy="48" r="38" fill="none" stroke="#e9eef5" stroke-width="10" />
+              <circle
+                cx="48" cy="48" r="38" fill="none" stroke="#16a34a" stroke-width="10"
+                stroke-linecap="round"
+                :stroke-dasharray="2 * Math.PI * 38"
+                :stroke-dashoffset="donutDashOffset"
+                transform="rotate(-90 48 48)"
+              />
+            </svg>
+            <div class="role-dashboard__donut-label">
+              <strong>{{ attendancePercent ?? 0 }}%</strong>
+              <span>Hadir</span>
+            </div>
+          </div>
+          <div class="role-dashboard__attendance-stats">
+            <div><strong class="is-present">{{ attendanceRecap.present }}</strong><span>Hadir</span></div>
+            <div><strong class="is-excused">{{ attendanceRecap.excused }}</strong><span>Izin</span></div>
+            <div><strong class="is-sick">{{ attendanceRecap.sick }}</strong><span>Sakit</span></div>
+            <div><strong class="is-absent">{{ attendanceRecap.absent }}</strong><span>Alfa</span></div>
+          </div>
         </div>
       </section>
 
@@ -332,10 +462,19 @@ onBeforeUnmount(() => {
 @media(max-width:420px){.role-dashboard__hero-mark{display:none}.role-dashboard__section-heading{flex-direction:column}.role-dashboard__text-link{white-space:normal}}
 .role-dashboard__activity-list{display:grid;gap:9px}.role-dashboard__activity-item{display:flex;align-items:center;gap:12px;min-width:0;padding:13px 15px;border:1px solid #e9edf4;border-radius:12px;background:#fff;text-decoration:none;transition:border-color .16s,transform .16s}.role-dashboard__activity-item:hover{transform:translateY(-1px);border-color:#cbd8f2}.role-dashboard__activity-mark{display:grid;width:35px;height:35px;flex:0 0 35px;place-items:center;border-radius:10px;background:#eaf0ff;color:#315fe8;font-size:12px;font-weight:800}.role-dashboard__activity-mark--gold{background:#fff3d8;color:#9f6d0c}.role-dashboard__activity-copy{display:grid;gap:5px;min-width:0;flex:1}.role-dashboard__activity-copy strong{overflow:hidden;color:#263654;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.role-dashboard__activity-copy small{color:#8995a8;font-size:9px;line-height:1.5}.role-dashboard__activity-state{padding:5px 8px;border-radius:20px;background:#edf1f6;color:#63718a;font-size:8px;font-weight:750;text-transform:capitalize;white-space:nowrap}.role-dashboard__activity-state.is-published,.role-dashboard__activity-state.is-paid{background:#e4f6ec;color:#148157}.role-dashboard__activity-state.is-draft,.role-dashboard__activity-state.is-unpaid{background:#fff2d8;color:#9c6e10}.role-dashboard__activity-state.is-closed,.role-dashboard__activity-state.is-cancelled{background:#f1f2f4;color:#727d8c}.role-dashboard__activity-state.is-partial{background:#eaf0ff;color:#315fe8}
 @media(max-width:600px){.role-dashboard__activity-item{align-items:flex-start;padding:12px}.role-dashboard__activity-state{margin-left:auto}.role-dashboard__activity-copy strong{white-space:normal}}
-.role-dashboard.role-dashboard--student{grid-template-areas:"hero hero" "schedule assignments" "schedule bills" "shortcuts shortcuts";grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr)}
+.role-dashboard.role-dashboard--student{grid-template-areas:"hero hero" "kpi kpi" "schedule assignments" "attendance bills" "shortcuts shortcuts";grid-template-columns:minmax(0,1.2fr) minmax(270px,.8fr)}
 .role-dashboard.role-dashboard--teacher{grid-template-areas:"hero hero" "schedule assignments" "shortcuts shortcuts";grid-template-columns:minmax(0,1.15fr) minmax(270px,.85fr)}
-.role-dashboard__hero{grid-area:hero}.role-dashboard__section--schedule{grid-area:schedule}.role-dashboard__section--assignments{grid-area:assignments}.role-dashboard__section--bills{grid-area:bills}.role-dashboard__section--shortcuts{grid-area:shortcuts}
-@media(max-width:760px){.role-dashboard.role-dashboard--student,.role-dashboard.role-dashboard--teacher{grid-template-areas:"hero" "schedule" "assignments" "bills" "shortcuts";grid-template-columns:minmax(0,1fr)}}
+.role-dashboard__hero{grid-area:hero}.role-dashboard__kpi-strip{grid-area:kpi;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.role-dashboard__section--schedule{grid-area:schedule}.role-dashboard__section--assignments{grid-area:assignments}.role-dashboard__section--attendance{grid-area:attendance}.role-dashboard__section--bills{grid-area:bills}.role-dashboard__section--shortcuts{grid-area:shortcuts}
+.role-dashboard__identity-line{font-weight:600;color:#3d5377 !important}
+.role-dashboard__kpi-card{display:flex;align-items:center;gap:14px;padding:16px 18px;border:1px solid #e6ecf3;border-radius:14px;background:#fff;text-decoration:none;transition:transform .16s,box-shadow .16s}.role-dashboard__kpi-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgb(30 45 74 / 6%)}
+.role-dashboard__kpi-card small{display:block;color:#748198;font-size:11px;font-weight:600}.role-dashboard__kpi-card strong{display:block;margin:3px 0 2px;color:#1b2c50;font:800 18px 'Plus Jakarta Sans',sans-serif}.role-dashboard__kpi-card span:not(.role-dashboard__kpi-icon){display:block;color:#8995a8;font-size:10px}
+.role-dashboard__kpi-icon{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:12px;font-weight:800;font-size:16px}
+.role-dashboard__kpi-icon--green{background:#e4f7ed;color:#15803d}.role-dashboard__kpi-icon--teal{background:#e0f7f4;color:#0f766e}.role-dashboard__kpi-icon--blue{background:#eaf0ff;color:#1d4ed8}
+.role-dashboard__attendance-card{display:flex;align-items:center;gap:20px;padding:18px;border:1px solid #e9edf4;border-radius:14px;background:#fff}
+.role-dashboard__donut{position:relative;width:96px;height:96px;flex:0 0 96px}.role-dashboard__donut svg{width:100%;height:100%}.role-dashboard__donut-label{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.role-dashboard__donut-label strong{color:#15803d;font:800 18px 'Plus Jakarta Sans',sans-serif}.role-dashboard__donut-label span{color:#697b9a;font-size:10px;font-weight:600}
+.role-dashboard__attendance-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;flex:1;text-align:center}.role-dashboard__attendance-stats strong{display:block;font:800 18px 'Plus Jakarta Sans',sans-serif}.role-dashboard__attendance-stats span{color:#697b9a;font-size:11px}
+.role-dashboard__attendance-stats .is-present{color:#067647}.role-dashboard__attendance-stats .is-excused{color:#175cd3}.role-dashboard__attendance-stats .is-sick{color:#b54708}.role-dashboard__attendance-stats .is-absent{color:#b42318}
+@media(max-width:760px){.role-dashboard.role-dashboard--student,.role-dashboard.role-dashboard--teacher{grid-template-areas:"hero" "kpi" "schedule" "assignments" "attendance" "bills" "shortcuts";grid-template-columns:minmax(0,1fr)}.role-dashboard__kpi-strip{grid-template-columns:1fr}.role-dashboard__attendance-card{flex-direction:column}}
 .role-dashboard__hero { position: relative; isolation: isolate; }
 .role-dashboard__hero::after { position: absolute; z-index: -1; right: -34px; bottom: -90px; width: 250px; height: 250px; border: 1px solid #dce8ef; border-radius: 50%; content: ''; }
 .role-dashboard__section-heading { padding-bottom: 12px; border-bottom: 1px solid #edf1f4; }

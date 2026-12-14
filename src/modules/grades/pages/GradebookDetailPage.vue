@@ -27,7 +27,19 @@ const savingComponentId = ref(null);
 const loading = ref(false);
 const errorMessage = ref("");
 let requestId = 0;
-const formatScore = (value) => value === null ? "—" : new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(value);
+const formatScore = (value) => value === null || value === undefined ? "—" : new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(value);
+function formatDateTime(value) {
+  if (!value || Number.isNaN(Date.parse(value))) return "—";
+  return new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(new Date(value));
+}
+function componentTeacherLabel(component) {
+  if (component?.teacher_name) return component.teacher_name;
+  if (Array.isArray(component?.sources) && component.sources.length) {
+    const names = [...new Set(component.sources.map((s) => s.graded_by_name || s.teacher_name).filter(Boolean))];
+    if (names.length) return names.join(", ");
+  }
+  return gradebook.value?.teacher_name || "—";
+}
 function componentScoreIsSet(component) {
   return typeof component.score_is_set === "boolean" ? component.score_is_set : component.score !== null;
 }
@@ -111,14 +123,24 @@ onBeforeUnmount(() => { requestId += 1; });
       <template v-else-if="gradebook">
         <BaseAlert v-if="mutationError" variant="danger" title="Pembaruan nilai gagal">{{ mutationError }}</BaseAlert>
         <div class="summary-grid">
-          <BaseCard><span class="summary-label">Mata pelajaran</span><strong>{{ gradebook.subject_name || subjectLabel(gradebook.subject_id) }}</strong><small>{{ semesterLabel(gradebook.semester_id) }}<template v-if="gradebook.academic_year_id"> · {{ academicYearLabel(gradebook.academic_year_id) }}</template></small><small v-if="gradebook.student_name">{{ gradebook.student_name }}<template v-if="gradebook.class_name"> · {{ gradebook.class_name }}</template></small></BaseCard>
+          <BaseCard><span class="summary-label">Mata pelajaran</span><strong>{{ gradebook.subject_name || subjectLabel(gradebook.subject_id) }}</strong><small>{{ gradebook.semester_name || semesterLabel(gradebook.semester_id) }}<template v-if="gradebook.academic_year_name || gradebook.academic_year_id"> · {{ gradebook.academic_year_name || academicYearLabel(gradebook.academic_year_id) }}</template></small><small v-if="gradebook.student_name">{{ gradebook.student_name }}<template v-if="gradebook.class_name"> · {{ gradebook.class_name }}</template></small></BaseCard>
           <BaseCard><span class="summary-label">Nilai akhir</span><strong>{{ formatScore(gradebook.final_score) }}</strong><small>{{ gradebook.score_is_complete ? "Nilai lengkap" : "Nilai belum lengkap" }}</small></BaseCard>
-          <BaseCard><span class="summary-label">Status nilai</span><strong class="summary-state">{{ gradebook.state === 'draft' ? 'Dalam proses' : gradebook.state === 'locked' ? 'Dikunci' : gradebook.state === 'approved' ? 'Disetujui' : gradebook.state === 'submitted' ? 'Menunggu pemeriksaan' : 'Informasi belum tersedia' }}</strong><small>{{ gradebook.score_is_complete ? "Seluruh komponen telah terisi" : "Masih ada komponen yang belum lengkap" }}</small></BaseCard>
+          <BaseCard><span class="summary-label">Status nilai</span><strong class="summary-state">{{ gradebook.state === 'draft' ? 'Dalam proses' : gradebook.state === 'locked' ? 'Dikunci' : gradebook.state === 'approved' ? 'Disetujui' : gradebook.state === 'submitted' ? 'Menunggu pemeriksaan' : 'Informasi belum tersedia' }}</strong><small>{{ gradebook.is_locked ? "Nilai terkunci" : (gradebook.score_is_complete ? "Seluruh komponen telah terisi" : "Masih ada komponen yang belum lengkap") }}</small></BaseCard>
         </div>
         <BaseCard>
           <template #header><div><h2>Komponen Penilaian</h2><p class="muted">Bobot dan nilai untuk mata pelajaran ini.</p></div></template>
           <BaseEmptyState v-if="gradebook.components.length === 0" title="Belum ada komponen nilai" description="Belum ada komponen penilaian untuk mata pelajaran ini." />
-          <div v-else class="table-wrap"><table><thead><tr><th>Komponen</th><th>Nama Guru</th><th>Nilai</th><th>Bobot</th><th>Nilai berbobot</th><th v-if="isTeacher && gradebook.state === 'draft'">Pembaruan manual</th></tr></thead><tbody><tr v-for="component in gradebook.components" :key="component.component_id"><td><strong>{{ component.component_name || component.component_code || "Komponen penilaian" }}</strong><small v-if="component.component_code" class="component-code">{{ component.component_code }}</small></td><td>Informasi guru belum tersedia</td><td>{{ formatComponentScore(component) }}</td><td>{{ formatScore(component.weight) }}%</td><td><strong>{{ formatComponentScore({ score: component.weighted_score, score_is_set: component.score_is_set }) }}</strong></td><td v-if="isTeacher && gradebook.state === 'draft'"><form v-if="component.source_type === 'manual'" class="component-edit-form" @submit.prevent="saveComponent(component)"><label>Nilai<input v-model="componentForms[component.component_id].score" type="number" min="0" step="any" required /><small>Nilai maksimum mengikuti ketentuan penilaian mata pelajaran.</small></label><label>Alasan<input v-model="componentForms[component.component_id].reason" required /></label><BaseButton type="submit" size="sm" :disabled="savingComponentId !== null || isUnchanged(component)" :loading="savingComponentId === component.component_id">Simpan</BaseButton></form><span v-else>Nilai tugas dikelola pada penilaian tugas.</span></td></tr></tbody></table></div>
+          <div v-else class="table-wrap"><table><thead><tr><th>Komponen</th><th>Nama Guru</th><th>Nilai</th><th>Bobot</th><th>Nilai berbobot</th><th v-if="isTeacher && gradebook.state === 'draft'">Pembaruan manual</th></tr></thead><tbody><tr v-for="component in gradebook.components" :key="component.component_id"><td><strong>{{ component.component_name || component.component_code || "Komponen penilaian" }}</strong><small v-if="component.component_code" class="component-code">{{ component.component_code }}</small></td><td>{{ componentTeacherLabel(component) }}</td><td>{{ formatComponentScore(component) }}</td><td>{{ formatScore(component.weight) }}%</td><td><strong>{{ formatComponentScore({ score: component.weighted_score, score_is_set: component.score_is_set }) }}</strong></td><td v-if="isTeacher && gradebook.state === 'draft'"><form v-if="component.source_type === 'manual'" class="component-edit-form" @submit.prevent="saveComponent(component)"><label>Nilai<input v-model="componentForms[component.component_id].score" type="number" min="0" step="any" required /><small>Nilai maksimum mengikuti ketentuan penilaian mata pelajaran.</small></label><label>Alasan<input v-model="componentForms[component.component_id].reason" required /></label><BaseButton type="submit" size="sm" :disabled="savingComponentId !== null || isUnchanged(component)" :loading="savingComponentId === component.component_id">Simpan</BaseButton></form><span v-else>Nilai tugas dikelola pada penilaian tugas.</span></td></tr></tbody></table></div>
+        </BaseCard>
+        <BaseCard v-if="Array.isArray(gradebook.change_history) && gradebook.change_history.length">
+          <template #header><div><h2>Riwayat Perubahan Nilai</h2><p class="muted">Catatan audit perubahan nilai komponen pada buku nilai ini.</p></div></template>
+          <ul class="history-list">
+            <li v-for="(ev, idx) in gradebook.change_history" :key="idx">
+              <strong>{{ formatScore(ev.old_score) }} → {{ formatScore(ev.new_score) }}</strong>
+              <span>{{ ev.reason || "Pembaruan nilai" }}</span>
+              <small>{{ formatDateTime(ev.changed_at) }}</small>
+            </li>
+          </ul>
         </BaseCard>
       </template>
     </section>
@@ -135,6 +157,9 @@ onBeforeUnmount(() => { requestId += 1; });
 .detail-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
 .detail-grid > * { min-height: 90px; padding: 15px; border: 1px solid #e1e8ed; border-radius: 11px; background: #fff; }
 .table-wrap { border: 1px solid #e1e8ed; border-radius: 12px; }
+.history-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.history-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 11px 14px; border: 1px solid #e9edf4; border-radius: 10px; font-size: 12px; }
+.history-list small { color: #718096; }
 @media(max-width:760px){.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.detail-grid{grid-template-columns:1fr}}
 </style>

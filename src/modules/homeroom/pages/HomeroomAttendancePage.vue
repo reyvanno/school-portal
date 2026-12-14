@@ -23,9 +23,11 @@ async function loadOptions() {
   try {
     const [assignmentList, semesterList] = await Promise.all([getAllHomeroomAssignments(), getAllHomeroomSemesters()]);
     if (request !== optionsRequestId) return;
-    assignments.value = assignmentList; semesters.value = semesterList;
+    assignments.value = [...assignmentList].sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)) || b.id - a.id);
+    semesters.value = [...semesterList].sort((a, b) => Number(Boolean(b.is_active)) - Number(Boolean(a.is_active)) || b.id - a.id);
     if (!assignments.value.some((item) => String(item.id) === selectedAssignment.value)) selectedAssignment.value = assignments.value[0] ? String(assignments.value[0].id) : "";
-    const initialSem = semesters.value.find((item) => Number(item.academic_year_id) === Number(selectedAssignmentRecord.value?.academic_year_id));
+    const matchingSemesters = semesters.value.filter((item) => Number(item.academic_year_id) === Number(selectedAssignmentRecord.value?.academic_year_id));
+    const initialSem = matchingSemesters.find((item) => item.is_active === true) || matchingSemesters[0];
     if (!semesterOptions.value.some((item) => String(item.id) === selectedSemester.value)) selectedSemester.value = initialSem ? String(initialSem.id) : "";
   } catch (cause) { if (request !== optionsRequestId) return; console.error("Gagal memuat pilihan absensi kelas:", cause); error.value = userFacingError(cause, "Pilihan kelas atau semester belum dapat dimuat."); }
   finally { if (request === optionsRequestId) loadingOptions.value = false; }
@@ -52,6 +54,12 @@ async function loadRecap() {
   } catch (cause) { if (request !== requestId) return; console.error("Gagal memuat rekap absensi kelas:", cause); error.value = userFacingError(cause, "Rekap absensi belum dapat dimuat untuk kelas dan semester ini."); }
   finally { if (request === requestId) loading.value = false; }
 }
+watch(selectedAssignment, () => {
+  if (!semesterOptions.value.some((item) => String(item.id) === selectedSemester.value)) {
+    const preferred = semesterOptions.value.find((item) => item.is_active === true) || semesterOptions.value[0];
+    selectedSemester.value = preferred ? String(preferred.id) : "";
+  }
+});
 watch([selectedAssignment, selectedSemester], loadRecap);
 loadOptions(); onBeforeUnmount(() => { requestId++; optionsRequestId++; });
 </script>

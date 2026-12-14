@@ -26,10 +26,12 @@ async function load() {
   finally { if (request === requestId) loading.value = false; }
 }
 function searchChanged(value) { search.value = value; page.value = 1; clearTimeout(debounce); debounce = setTimeout(load, 300); }
+const enrollmentStatusLabels = { active: "Aktif", completed: "Selesai", cancelled: "Dibatalkan" };
 async function loadAssignments() {
   error.value = "";
   try {
-    assignments.value = await getAllHomeroomAssignments();
+    const rows = await getAllHomeroomAssignments();
+    assignments.value = [...rows].sort((a, b) => Number(Boolean(b.active)) - Number(Boolean(a.active)) || b.id - a.id);
     if (!assignments.value.some((item) => String(item.id) === selectedAssignmentId.value)) selectedAssignmentId.value = assignments.value[0] ? String(assignments.value[0].id) : "";
     if (!assignments.value.length) { students.value = []; meta.value = null; }
   } catch (cause) { console.error("Gagal memuat kelas binaan:", cause); error.value = userFacingError(cause, "Daftar kelas binaan belum dapat dimuat."); }
@@ -47,7 +49,7 @@ onBeforeUnmount(() => { requestId++; clearTimeout(debounce); });
       <div v-else-if="loading" class="skeletons"><BaseSkeleton variant="rounded" height="56px" :count="4" /></div>
       <BaseEmptyState v-else-if="!selectedAssignment" title="Pilih kelas binaan" description="Pilih kelas yang tersedia pada penugasan akun ini." />
       <BaseEmptyState v-else-if="meta?.total === 0" title="Siswa tidak ditemukan" description="Tidak ada siswa yang cocok dalam cakupan kelas dan tahun ajaran ini." />
-      <div v-else-if="meta" class="table-wrap"><table><thead><tr><th>Nama</th><th>NIS</th><th>NISN</th><th>Kelas</th><th>Status penempatan</th><th></th></tr></thead><tbody><tr v-for="student in students" :key="student.id"><td data-label="Nama"><strong>{{ student.name }}</strong></td><td data-label="NIS">{{ student.nis || "—" }}</td><td data-label="NISN">{{ student.nisn || "—" }}</td><td data-label="Kelas">{{ student.class_name || classLabel(selectedAssignment.class_id) }}</td><td data-label="Status penempatan">{{ student.enrollment_status || "Tidak ada penempatan pada tahun ini" }}</td><td><RouterLink :to="{ name: 'homeroom-student-detail', params: { id: student.id } }">Lihat biodata</RouterLink></td></tr></tbody></table></div>
+      <div v-else-if="meta" class="table-wrap"><table><thead><tr><th>Nama</th><th>NIS</th><th>NISN</th><th>Kelas</th><th>Status penempatan</th><th></th></tr></thead><tbody><tr v-for="student in students" :key="student.id"><td data-label="Nama"><strong>{{ student.name }}</strong></td><td data-label="NIS">{{ student.nis || "—" }}</td><td data-label="NISN">{{ student.nisn || "—" }}</td><td data-label="Kelas">{{ student.class_name || classLabel(selectedAssignment.class_id) }}</td><td data-label="Status penempatan">{{ enrollmentStatusLabels[student.enrollment_status] || student.enrollment_status || "Tidak ada penempatan pada tahun ini" }}</td><td><RouterLink :to="{ name: 'homeroom-student-detail', params: { id: student.id } }">Lihat biodata</RouterLink></td></tr></tbody></table></div>
       <BasePagination v-if="meta?.total > 0 && !error" :model-value="page" :total-items="meta.total" :per-page="meta.per_page" @page-change="page = $event" />
     </BaseCard>
   </main></DashboardLayout>

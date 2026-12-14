@@ -1,4 +1,4 @@
-import api from "@/api/client";
+import api, { resolveApiUrl } from "@/api/client";
 import { getCsrfToken } from "@/services/auth.service";
 
 const LEARNING_ASSIGNMENTS_ENDPOINT = "/api/v2/academy/learning-assignments";
@@ -215,6 +215,21 @@ export async function updateLearningAssignment(assignmentId, input) {
     if (!["homework", "quiz", "project", "practicum"].includes(input.assignment_type)) throw new Error("Jenis tugas tidak valid.");
     body.assignment_type = input.assignment_type;
   }
+  if (input.rubric !== undefined) {
+    body.rubric = input.rubric === null ? null : String(input.rubric);
+  }
+  if (input.min_words !== undefined) {
+    body.min_words = input.min_words === null || input.min_words === "" ? null : Number(input.min_words);
+  }
+  if (input.max_words !== undefined) {
+    body.max_words = input.max_words === null || input.max_words === "" ? null : Number(input.max_words);
+  }
+  if (input.external_links !== undefined) {
+    if (!Array.isArray(input.external_links)) throw new Error("Daftar tautan eksternal tidak valid.");
+    body.external_links = input.external_links
+      .filter((item) => item && typeof item.url === "string" && item.url.trim())
+      .map((item) => ({ title: String(item.title || item.url).trim(), url: item.url.trim() }));
+  }
   if (!isPositiveInteger(id) || !Object.keys(body).length) throw new Error("Perubahan tugas tidak valid.");
   const response = await api.patch(`${LEARNING_ASSIGNMENTS_ENDPOINT}/${id}`, body, await mutationConfig());
   if (response.data?.success !== true || !isAssignment(response.data.data)) throw new Error("Format tugas yang diperbarui tidak sesuai kontrak API.");
@@ -286,11 +301,15 @@ export async function getAssignmentSubmissions(assignmentId) {
   return { data: rows, meta: { ...first.meta } };
 }
 
-export async function gradeSubmission(submissionId, { score, feedback = null } = {}) {
+export async function gradeSubmission(submissionId, { score, feedback = null, reason } = {}) {
   const id = Number(submissionId);
   if (!isPositiveInteger(id) || typeof score !== "number" || !Number.isFinite(score) || score < 0 ||
       !(feedback === null || typeof feedback === "string")) throw new Error("Nilai atau feedback tidak valid.");
-  const response = await api.post(`${SUBMISSIONS_ENDPOINT}/${id}/grade`, { score, feedback }, await mutationConfig());
+  const payload = { score, feedback };
+  if (typeof reason === "string" && reason.trim()) {
+    payload.reason = reason.trim();
+  }
+  const response = await api.post(`${SUBMISSIONS_ENDPOINT}/${id}/grade`, payload, await mutationConfig());
   return assertSubmission(response.data);
 }
 
@@ -360,7 +379,7 @@ export async function uploadMySubmissionFiles(assignmentId, { files, content = "
   form.append("csrf_token", token);
   const response = await api.post(`/api/v2/academy/assignments/${id}/my-submission/files`, form, {
     params: { csrf_token: token },
-    headers: { "X-CSRF-Token": token },
+    headers: { "X-CSRF-Token": token, "Content-Type": undefined },
   });
   return assertSubmissionFileHistory(response.data);
 }
@@ -371,6 +390,78 @@ export async function downloadSubmissionFile(submissionId, revisionId, attachmen
     throw new Error("Berkas tidak tersedia untuk diunduh.");
   }
   return api.get(`${SUBMISSIONS_ENDPOINT}/${id}/revisions/${revision}/files/${fileId}`, { responseType: "blob" });
+}
+
+export function getSubmissionFilePreviewUrl(submissionId, revisionId, attachment) {
+  if (!attachment || attachment.scan_status !== "clean") return "";
+  if (typeof attachment.preview_url === "string" && attachment.preview_url) {
+    return resolveApiUrl(attachment.preview_url);
+  }
+  const mime = String(attachment.mimetype || "").toLowerCase();
+  const previewable = attachment.preview_supported === true || ["application/pdf", "image/jpeg", "image/png"].includes(mime);
+  if (!previewable) return "";
+  const id = Number(submissionId); const revision = Number(revisionId); const fileId = Number(attachment.id);
+  if (!isPositiveInteger(id) || !isPositiveInteger(revision) || !isPositiveInteger(fileId)) return "";
+  return resolveApiUrl(`${SUBMISSIONS_ENDPOINT}/${id}/revisions/${revision}/files/${fileId}/preview`);
+}
+
+/** P4 — Materi lampiran tugas guru (list, upload, delete, download, preview). */
+export async function getAssignmentMaterials(assignmentId) {
+  const id = Number(assignmentId);
+  if (!isPositiveInteger(id)) throw new Error("Detail tugas tidak dapat dibuka.");
+  const response = await api.get(`${LEARNING_ASSIGNMENTS_ENDPOINT}/${id}/materials`);
+  if (response.data?.success !== true || !Array.isArray(response.data.data)) {
+    throw new Error("Format daftar materi tugas tidak sesuai kontrak API.");
+  }
+  return response.data.data;
+}
+
+export async function uploadAssignmentMaterials(assignmentId, files) {
+  const id = Number(assignmentId);
+  if (!isPositiveInteger(id) || !Array.isArray(files) || files.length < 1 || !files.every(isSupportedSubmissionFile)) {
+    throw new Error("Pilih setidaknya satu berkas materi dengan format yang didukung.");
+  }
+  const token = await getCsrfToken();
+  const form = new FormData();
+  for (const file of files) form.append("files", file, file.name);
+  form.append("csrf_token", token);
+  const response = await api.post(`${LEARNING_ASSIGNMENTS_ENDPOINT}/${id}/materials`, form, {
+    params: { csrf_token: token },
+    headers: { "X-CSRF-Token": token, "Content-Type": undefined },
+  });
+  if (response.data?.success !== true || !Array.isArray(response.data.data)) {
+    throw new Error("Format hasil unggah materi tugas tidak sesuai kontrak API.");
+  }
+  return response.data.data;
+}
+
+export async function deleteAssignmentMaterial(assignmentId, attachmentId) {
+  const id = Number(assignmentId); const fileId = Number(attachmentId);
+  if (!isPositiveInteger(id) || !isPositiveInteger(fileId)) throw new Error("Materi tugas tidak valid.");
+  const response = await api.delete(`${LEARNING_ASSIGNMENTS_ENDPOINT}/${id}/materials/${fileId}`, await mutationConfig());
+  if (response.data?.success !== true) throw new Error("Penghapusan materi tugas gagal.");
+  return response.data.data;
+}
+
+export async function downloadAssignmentMaterial(assignmentId, attachment) {
+  const id = Number(assignmentId); const fileId = Number(attachment?.id);
+  if (!isPositiveInteger(id) || !isPositiveInteger(fileId) || attachment?.scan_status !== "clean") {
+    throw new Error("Berkas materi tidak tersedia untuk diunduh.");
+  }
+  return api.get(`${LEARNING_ASSIGNMENTS_ENDPOINT}/${id}/materials/${fileId}`, { responseType: "blob" });
+}
+
+export function getAssignmentMaterialPreviewUrl(assignmentId, attachment) {
+  if (!attachment || attachment.scan_status !== "clean") return "";
+  if (typeof attachment.preview_url === "string" && attachment.preview_url) {
+    return resolveApiUrl(attachment.preview_url);
+  }
+  const mime = String(attachment.mimetype || "").toLowerCase();
+  const previewable = attachment.preview_supported === true || ["application/pdf", "image/jpeg", "image/png"].includes(mime);
+  if (!previewable) return "";
+  const id = Number(assignmentId); const fileId = Number(attachment.id);
+  if (!isPositiveInteger(id) || !isPositiveInteger(fileId)) return "";
+  return resolveApiUrl(`${LEARNING_ASSIGNMENTS_ENDPOINT}/${id}/materials/${fileId}/preview`);
 }
 
 export async function deleteLearningAssignment(assignmentId) {

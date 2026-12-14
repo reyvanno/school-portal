@@ -28,6 +28,7 @@ const scheduleMeta = ref(null);
 const scheduleLoading = ref(false);
 const scheduleError = ref("");
 
+const viewMode = ref("weekly");
 const selectedSemester = ref("all");
 const selectedMonth = ref("all");
 const searchQuery = ref("");
@@ -36,6 +37,26 @@ const datesPerPage = 10;
 
 let activeController = null;
 let scheduleRequestId = 0;
+
+const WEEKDAYS = [
+  { index: 0, label: "Senin" },
+  { index: 1, label: "Selasa" },
+  { index: 2, label: "Rabu" },
+  { index: 3, label: "Kamis" },
+  { index: 4, label: "Jumat" },
+  { index: 5, label: "Sabtu" },
+];
+
+const SUBJECT_TONES = ["blue", "green", "purple", "amber", "rose", "teal"];
+
+function subjectTone(name) {
+  const text = String(name || "");
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash * 31 + text.charCodeAt(i)) | 0;
+  }
+  return SUBJECT_TONES[Math.abs(hash) % SUBJECT_TONES.length];
+}
 
 function parseLocalCalendarDate(dateStr) {
   if (typeof dateStr !== "string") return null;
@@ -106,7 +127,7 @@ const monthOptions = computed(() => {
       months.add(row.date.slice(0, 7));
     }
   }
-  const sorted = [...months].sort();
+  const sorted = [...months].sort((a, b) => b.localeCompare(a));
   return [
     { value: "all", label: "Semua bulan" },
     ...sorted.map((key) => ({ value: key, label: formatMonthLabel(key) })),
@@ -140,7 +161,7 @@ const filteredOccurrences = computed(() => {
     if (selectedSemester.value !== "all" && semesterKey(row) !== selectedSemester.value) {
       return false;
     }
-    if (selectedMonth.value !== "all" && !String(row.date || "").startsWith(selectedMonth.value)) {
+    if (viewMode.value === "dated" && selectedMonth.value !== "all" && !String(row.date || "").startsWith(selectedMonth.value)) {
       return false;
     }
     if (q) {
@@ -161,6 +182,63 @@ const filteredOccurrences = computed(() => {
   });
 });
 
+/** Ringkasan pola mingguan (Senin–Sabtu) dari slot unik tahun ajaran terpilih. */
+const weeklyColumns = computed(() => {
+  const byDay = new Map(WEEKDAYS.map((day) => [day.index, new Map()]));
+
+  for (const row of filteredOccurrences.value) {
+    if (row.occurrence_status === "cancelled" || row.record_type === "cancellation") continue;
+    const dayIndex = Number.isInteger(row.weekday) ? row.weekday : null;
+    if (dayIndex === null || !byDay.has(dayIndex)) continue;
+
+    const slotKey = [
+      row.slot_id || row.id,
+      row.start_time,
+      row.end_time,
+      row.subject_id,
+      row.class_id,
+      row.teacher_id,
+    ].join("|");
+
+    const dayMap = byDay.get(dayIndex);
+    if (!dayMap.has(slotKey)) {
+      dayMap.set(slotKey, {
+        key: slotKey,
+        slotNumber: row.slot_number,
+        startTime: row.start_time || "—",
+        endTime: row.end_time || "—",
+        subjectName: row.subject_name || "Mata pelajaran tidak tersedia",
+        className: row.class_name || "",
+        teacherName: row.teacher_name || row.effective_teacher_name || "—",
+        roomName: row.room_name || "",
+        semesterName: row.semester_name || "",
+        validFrom: row.valid_from || "",
+        validTo: row.valid_to || "",
+        tone: subjectTone(row.subject_name),
+        occurrenceCount: 1,
+      });
+    } else {
+      dayMap.get(slotKey).occurrenceCount += 1;
+    }
+  }
+
+  const hasSaturday = byDay.get(5).size > 0;
+  const visibleDays = hasSaturday ? WEEKDAYS : WEEKDAYS.slice(0, 5);
+
+  return visibleDays.map((day) => ({
+    ...day,
+    slots: [...byDay.get(day.index).values()].sort((a, b) =>
+      String(a.startTime).localeCompare(String(b.startTime)) ||
+      (a.slotNumber || 0) - (b.slotNumber || 0),
+    ),
+  }));
+});
+
+const totalWeeklySlots = computed(() =>
+  weeklyColumns.value.reduce((sum, col) => sum + col.slots.length, 0),
+);
+
+/** Daftar per tanggal dengan urutan TERBARU di paling depan (descending). */
 const groupedByDate = computed(() => {
   const groups = new Map();
   for (const row of filteredOccurrences.value) {
@@ -175,7 +253,7 @@ const groupedByDate = computed(() => {
     }
     groups.get(key).items.push(row);
   }
-  return [...groups.values()];
+  return [...groups.values()].sort((a, b) => b.date.localeCompare(a.date));
 });
 
 const paginatedDateGroups = computed(() => {
@@ -184,7 +262,10 @@ const paginatedDateGroups = computed(() => {
 });
 
 const hasActiveLocalFilter = computed(
-  () => selectedSemester.value !== "all" || selectedMonth.value !== "all" || searchQuery.value.trim() !== "",
+  () =>
+    selectedSemester.value !== "all" ||
+    (viewMode.value === "dated" && selectedMonth.value !== "all") ||
+    searchQuery.value.trim() !== "",
 );
 
 function resetLocalFilters() {
@@ -205,8 +286,9 @@ async function resolveProfileAcademicYearId() {
       const assignments = Array.isArray(teacher?.academic_info?.teaching_assignments)
         ? teacher.academic_info.teaching_assignments
         : [];
-      const activeAssignment = assignments.find((a) => a?.active !== false && Number.isSafeInteger(a?.academic_year_id))
-        || assignments.find((a) => Number.isSafeInteger(a?.academic_year_id));
+      const activeAssignment =
+        assignments.find((a) => a?.active !== false && Number.isSafeInteger(a?.academic_year_id)) ||
+        assignments.find((a) => Number.isSafeInteger(a?.academic_year_id));
       if (activeAssignment?.academic_year_id) return activeAssignment.academic_year_id;
     }
   } catch {
@@ -304,7 +386,7 @@ watch(selectedYearId, (nextYearId) => {
   fetchAnnualSchedule(nextYearId);
 });
 
-watch([selectedSemester, selectedMonth, searchQuery], () => {
+watch([selectedSemester, selectedMonth, searchQuery, viewMode], () => {
   currentDatePage.value = 1;
 });
 
@@ -322,7 +404,7 @@ onBeforeUnmount(() => {
         <div>
           <span class="welcome-kicker">AKADEMIK</span>
           <h1>{{ isTeacher ? "Jadwal Mengajar" : "Jadwal Pelajaran" }}</h1>
-          <p>Proyeksi jadwal lengkap untuk satu tahun ajaran sesuai riwayat akademikmu.</p>
+          <p>Jadwal mingguan &amp; kalender proyeksi satu tahun ajaran sesuai riwayat akademikmu.</p>
         </div>
         <div class="schedule-page__year-picker">
           <BaseSelect
@@ -369,14 +451,40 @@ onBeforeUnmount(() => {
         <template #header>
           <div class="schedule-card__heading">
             <div>
-              <h2 class="schedule-card__title">Daftar Jadwal Tahunan</h2>
+              <h2 class="schedule-card__title">
+                {{ viewMode === "weekly" ? "Ringkasan Jadwal Mingguan" : "Kalender Per Tanggal (Terbaru)" }}
+              </h2>
               <p class="schedule-card__description">
-                Menampilkan jadwal efektif per tanggal beserta informasi guru pengganti dan pembatalan resmi.
+                {{
+                  viewMode === "weekly"
+                    ? "Pola jadwal rutin per hari dalam satu tahun ajaran."
+                    : "Proyeksi jadwal per tanggal diurutkan dari tanggal terbaru beserta guru pengganti dan pembatalan."
+                }}
               </p>
             </div>
-            <span v-if="!scheduleLoading && occurrences.length" class="schedule-card__count">
-              {{ filteredOccurrences.length }} sesi · {{ groupedByDate.length }} hari
-            </span>
+
+            <div class="schedule-view-toggle" role="tablist" aria-label="Mode tampilan jadwal">
+              <button
+                type="button"
+                role="tab"
+                class="schedule-view-toggle__btn"
+                :class="{ 'schedule-view-toggle__btn--active': viewMode === 'weekly' }"
+                :aria-selected="viewMode === 'weekly'"
+                @click="viewMode = 'weekly'"
+              >
+                Mingguan
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="schedule-view-toggle__btn"
+                :class="{ 'schedule-view-toggle__btn--active': viewMode === 'dated' }"
+                :aria-selected="viewMode === 'dated'"
+                @click="viewMode = 'dated'"
+              >
+                Per Tanggal
+              </button>
+            </div>
           </div>
         </template>
 
@@ -388,7 +496,7 @@ onBeforeUnmount(() => {
               :options="semesterOptions"
             />
           </div>
-          <div class="schedule-filters__select">
+          <div v-if="viewMode === 'dated'" class="schedule-filters__select">
             <BaseSelect
               v-model="selectedMonth"
               aria-label="Filter bulan"
@@ -434,6 +542,51 @@ onBeforeUnmount(() => {
           title="Belum ada jadwal pada tahun ajaran ini"
           description="Tidak ada slot jadwal yang tercatat untuk tahun ajaran yang dipilih."
         />
+
+        <BaseEmptyState
+          v-else-if="viewMode === 'weekly' && totalWeeklySlots === 0"
+          title="Tidak ada jadwal sesuai filter"
+          description="Coba ubah semester atau kata kunci pencarian."
+        />
+
+        <div v-else-if="viewMode === 'weekly'" class="schedule-weekly-grid" :style="{ '--cols': weeklyColumns.length }">
+          <section v-for="col in weeklyColumns" :key="col.index" class="schedule-weekly-col">
+            <header class="schedule-weekly-col__header">
+              <h3>{{ col.label }}</h3>
+              <span>{{ col.slots.length }} slot</span>
+            </header>
+
+            <div v-if="col.slots.length === 0" class="schedule-weekly-col__empty">
+              Tidak ada jadwal
+            </div>
+
+            <div v-else class="schedule-weekly-col__list">
+              <article
+                v-for="slot in col.slots"
+                :key="slot.key"
+                class="schedule-pill"
+                :class="`schedule-pill--${slot.tone}`"
+              >
+                <div class="schedule-pill__time">
+                  <strong>{{ slot.startTime }} – {{ slot.endTime }}</strong>
+                  <span v-if="slot.slotNumber">Jam ke-{{ slot.slotNumber }}</span>
+                </div>
+                <h4 class="schedule-pill__subject">{{ slot.subjectName }}</h4>
+                <p class="schedule-pill__meta">
+                  <template v-if="isTeacher">
+                    <strong>{{ slot.className || "—" }}</strong>
+                    <span v-if="slot.roomName"> · {{ slot.roomName }}</span>
+                  </template>
+                  <template v-else>
+                    <span>{{ slot.teacherName }}</span>
+                    <span v-if="slot.roomName"> · {{ slot.roomName }}</span>
+                  </template>
+                </p>
+                <p v-if="slot.semesterName" class="schedule-pill__semester">{{ slot.semesterName }}</p>
+              </article>
+            </div>
+          </section>
+        </div>
 
         <BaseEmptyState
           v-else-if="groupedByDate.length === 0"
@@ -496,7 +649,7 @@ onBeforeUnmount(() => {
         </div>
 
         <BasePagination
-          v-if="groupedByDate.length > datesPerPage && !scheduleLoading && !scheduleError"
+          v-if="viewMode === 'dated' && groupedByDate.length > datesPerPage && !scheduleLoading && !scheduleError"
           :model-value="currentDatePage"
           :total-items="groupedByDate.length"
           :per-page="datesPerPage"
@@ -524,14 +677,37 @@ onBeforeUnmount(() => {
 .schedule-summary__card--sub strong { color: #b54708; font-size: 23px; }
 .schedule-summary__card--cancel strong { color: #b42318; font-size: 23px; }
 
-.schedule-card__heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.schedule-card__heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .schedule-card__title { margin: 0 0 4px; color: #1e2d4a; font: 700 16px 'Plus Jakarta Sans', sans-serif; }
 .schedule-card__description { margin: 0; color: #697b9a; font-size: 13px; }
-.schedule-card__count { padding: 5px 10px; border-radius: 999px; background: #f1f5fb; color: #344563; font-size: 11px; font-weight: 700; white-space: nowrap; }
+
+.schedule-view-toggle { display: inline-flex; padding: 3px; border: 1px solid #dce4ef; border-radius: 10px; background: #f4f7fb; gap: 4px; }
+.schedule-view-toggle__btn { padding: 7px 14px; border: 0; border-radius: 7px; background: transparent; color: #52637f; font: 600 12px inherit; cursor: pointer; transition: background .15s, color .15s; }
+.schedule-view-toggle__btn--active { background: #fff; color: #1d4ed8; box-shadow: 0 1px 4px rgb(15 23 42 / 8%); }
 
 .schedule-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 18px; }
 .schedule-filters__select { width: min(100%, 210px); }
 .schedule-filters__search { flex: 1 1 220px; min-height: 40px; padding: 8px 12px; border: 1px solid #d9e0eb; border-radius: 9px; color: #344563; background: #fff; font: inherit; font-size: 13px; }
+
+.schedule-weekly-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 12px; align-items: start; }
+.schedule-weekly-col { display: grid; gap: 10px; padding: 12px; border: 1px solid #e6ecf3; border-radius: 12px; background: #f9fbfd; min-height: 180px; }
+.schedule-weekly-col__header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid #e7edf4; }
+.schedule-weekly-col__header h3 { margin: 0; color: #1e2d4a; font: 700 13px 'Plus Jakarta Sans', sans-serif; }
+.schedule-weekly-col__header span { color: #78869d; font-size: 11px; font-weight: 600; }
+.schedule-weekly-col__empty { padding: 20px 8px; text-align: center; color: #94a3b8; font-size: 12px; }
+.schedule-weekly-col__list { display: grid; gap: 9px; }
+
+.schedule-pill { display: grid; gap: 4px; padding: 11px 12px; border-radius: 10px; border: 1px solid transparent; }
+.schedule-pill--blue { background: #eef4ff; border-color: #d6e4ff; color: #1e3a8a; }
+.schedule-pill--green { background: #ecfdf3; border-color: #c6f3d8; color: #065f46; }
+.schedule-pill--purple { background: #f5f3ff; border-color: #e4dcff; color: #5b21b6; }
+.schedule-pill--amber { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.schedule-pill--rose { background: #fff1f2; border-color: #fecdd3; color: #9f1239; }
+.schedule-pill--teal { background: #f0fdfa; border-color: #ccfbf1; color: #115e59; }
+.schedule-pill__time { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; opacity: .88; }
+.schedule-pill__subject { margin: 2px 0 0; font: 700 13px 'Plus Jakarta Sans', sans-serif; color: #1e2d4a; }
+.schedule-pill__meta { margin: 0; font-size: 11px; color: #475569; }
+.schedule-pill__semester { margin: 2px 0 0; font-size: 10px; color: #64748b; }
 
 .schedule-days { display: grid; gap: 18px; }
 .schedule-day { display: grid; gap: 10px; }
@@ -555,6 +731,9 @@ onBeforeUnmount(() => {
 .schedule-badge--substitute { background: #fffaeb; color: #b54708; }
 .schedule-badge--cancelled { background: #fef3f2; color: #b42318; }
 
+@media (max-width: 1080px) {
+  .schedule-weekly-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 860px) {
   .schedule-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -564,7 +743,7 @@ onBeforeUnmount(() => {
   .schedule-item { grid-template-columns: 1fr; gap: 8px; }
 }
 @media (max-width: 560px) {
-  .schedule-summary { grid-template-columns: 1fr; }
+  .schedule-summary, .schedule-weekly-grid { grid-template-columns: 1fr; }
   .schedule-page__alert-row, .schedule-day__header { flex-direction: column; align-items: flex-start; }
   .schedule-filters__select { width: 100%; }
 }
