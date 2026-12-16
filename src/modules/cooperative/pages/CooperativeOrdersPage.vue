@@ -279,7 +279,7 @@ onBeforeUnmount(() => {
             <template #cell-actions="{ row }">
               <div class="kop-row-actions">
                 <BaseButton
-                  v-if="row.invoice?.pdf_url"
+                  v-if="row.invoice?.state === 'posted' && (row.invoice?.pdf_url || row.invoice?.invoice_pdf_url)"
                   size="sm"
                   variant="outline"
                   :loading="downloadingId === row.id"

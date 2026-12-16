@@ -11,6 +11,14 @@ function isFiniteNumber(value) {
   return typeof value === "number" && Number.isFinite(value);
 }
 
+function generateIdempotencyKey(prefix = "kop") {
+  const randomPart =
+    typeof globalThis.crypto?.randomUUID === "function"
+      ? globalThis.crypto.randomUUID()
+      : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  return `${prefix}-${randomPart}`.slice(0, 128);
+}
+
 function validatePageParams({ page = 1, per_page = 20 } = {}) {
   const safePage = Number(page);
   const safePerPage = Number(per_page);
@@ -73,8 +81,8 @@ function isOrderDetail(order) {
     isOrderSummary(order) &&
       order.student &&
       typeof order.student === "object" &&
-      typeof order.counter_instruction === "string" &&
-      typeof order.pickup_notice === "string" &&
+      (typeof order.counter_instruction === "string" || order.counter_instruction === null) &&
+      (typeof order.pickup_notice === "string" || order.pickup_notice === null) &&
       Array.isArray(order.lines) &&
       order.lines.every(
         (line) =>
@@ -135,7 +143,7 @@ export async function getCatalog({ category = "", search = "", page = 1, per_pag
 
 export async function createOrder({ payment_method_choice = "cash", items = [] } = {}) {
   if (!["cash", "transfer"].includes(payment_method_choice)) {
-    throw new Error("Metode pembayaran harus Tunai (cash) atau Transfer Bank (transfer).");
+    throw new Error("Metode pembayaran harus Tunai atau QRIS.");
   }
   if (!Array.isArray(items) || items.length === 0) {
     throw new Error("Keranjang pesanan masih kosong.");
@@ -158,6 +166,7 @@ export async function createOrder({ payment_method_choice = "cash", items = [] }
   });
 
   const token = await getCsrfToken();
+  const idempotencyKey = generateIdempotencyKey("kop-order");
   const response = await api.post(
     `${KOPERASI_ENDPOINT}/orders`,
     {
@@ -166,7 +175,10 @@ export async function createOrder({ payment_method_choice = "cash", items = [] }
     },
     {
       params: { csrf_token: token },
-      headers: { "X-CSRF-Token": token },
+      headers: {
+        "X-CSRF-Token": token,
+        "Idempotency-Key": idempotencyKey,
+      },
     },
   );
 

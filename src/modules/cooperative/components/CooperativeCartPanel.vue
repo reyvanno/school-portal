@@ -8,6 +8,7 @@ import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseInput from "@/components/common/BaseInput.vue";
 import BaseModal from "@/components/common/BaseModal.vue";
 import BaseRadio from "@/components/common/BaseRadio.vue";
+import qrisKoperasiImg from "@/assets/qris-koperasi.jpeg";
 import {
   PAYMENT_METHOD_OPTIONS,
   formatCurrency,
@@ -146,123 +147,130 @@ function confirmSubmit() {
     />
 
     <div v-else class="kop-cart__body">
-      <ul class="kop-cart__list">
-        <li v-for="item in items" :key="item.product.id" class="kop-cart__item">
-          <div class="kop-cart__item-top">
-            <div class="kop-cart__item-title">
-              <strong>{{ item.product.name }}</strong>
-              <div class="kop-cart__item-meta">
-                <span>{{ formatCurrency(item.product.price, item.product.currency) }} / pcs</span>
-                <BaseBadge v-if="item.product.is_preorder_item" variant="info" size="sm" pill>
-                  Pre-Order
-                </BaseBadge>
+      <div class="kop-cart__scroll-area">
+        <ul class="kop-cart__list">
+          <li v-for="item in items" :key="item.product.id" class="kop-cart__item">
+            <div class="kop-cart__item-top">
+              <div class="kop-cart__item-title">
+                <strong>{{ item.product.name }}</strong>
+                <div class="kop-cart__item-meta">
+                  <span>{{ formatCurrency(item.product.price, item.product.currency) }} / pcs</span>
+                  <BaseBadge v-if="item.product.is_preorder_item" variant="info" size="sm" pill>
+                    Pre-Order
+                  </BaseBadge>
+                </div>
               </div>
-            </div>
-            <button
-              type="button"
-              class="kop-cart__remove"
-              :disabled="submitting"
-              :aria-label="`Hapus ${item.product.name}`"
-              @click="emit('remove-item', item.product.id)"
-            >
-              ×
-            </button>
-          </div>
-
-          <div class="kop-cart__qty-row">
-            <div class="kop-cart__stepper">
               <button
                 type="button"
-                class="kop-cart__step-btn"
+                class="kop-cart__remove"
                 :disabled="submitting"
-                aria-label="Kurangi jumlah"
-                @click="stepQuantity(item, -1)"
+                :aria-label="`Hapus ${item.product.name}`"
+                @click="emit('remove-item', item.product.id)"
               >
-                −
+                ×
               </button>
-              <input
-                type="number"
-                class="kop-cart__qty-input"
-                min="1"
-                :max="maxQuantity(item) ?? undefined"
-                :value="item.qty"
+            </div>
+
+            <div class="kop-cart__qty-row">
+              <div class="kop-cart__stepper">
+                <button
+                  type="button"
+                  class="kop-cart__step-btn"
+                  :disabled="submitting"
+                  aria-label="Kurangi jumlah"
+                  @click="stepQuantity(item, -1)"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  class="kop-cart__qty-input"
+                  min="1"
+                  :max="maxQuantity(item) ?? undefined"
+                  :value="item.qty"
+                  :disabled="submitting"
+                  :aria-label="`Jumlah ${item.product.name}`"
+                  @change="handleManualQty(item, $event.target.value)"
+                />
+                <button
+                  type="button"
+                  class="kop-cart__step-btn"
+                  :disabled="submitting || (maxQuantity(item) !== null && item.qty >= maxQuantity(item))"
+                  aria-label="Tambah jumlah"
+                  @click="stepQuantity(item, 1)"
+                >
+                  +
+                </button>
+              </div>
+              <strong class="kop-cart__subtotal">
+                {{ formatCurrency(item.product.price * item.qty, item.product.currency) }}
+              </strong>
+            </div>
+
+            <div v-if="item.product.requires_custom_name" class="kop-cart__custom-name">
+              <BaseInput
+                size="sm"
+                label="Nama pada Bed / Bordir"
+                placeholder="Contoh: BUDI SANTOSO"
+                required
                 :disabled="submitting"
-                :aria-label="`Jumlah ${item.product.name}`"
-                @change="handleManualQty(item, $event.target.value)"
+                :model-value="item.custom_name_text"
+                :error="!String(item.custom_name_text || '').trim() ? 'Nama bordir wajib diisi.' : ''"
+                @update:model-value="emit('update-custom-name', { productId: item.product.id, customName: $event })"
               />
-              <button
-                type="button"
-                class="kop-cart__step-btn"
-                :disabled="submitting || (maxQuantity(item) !== null && item.qty >= maxQuantity(item))"
-                aria-label="Tambah jumlah"
-                @click="stepQuantity(item, 1)"
-              >
-                +
-              </button>
             </div>
-            <strong class="kop-cart__subtotal">
-              {{ formatCurrency(item.product.price * item.qty, item.product.currency) }}
-            </strong>
-          </div>
+          </li>
+        </ul>
 
-          <div v-if="item.product.requires_custom_name" class="kop-cart__custom-name">
-            <BaseInput
-              size="sm"
-              label="Nama pada Bed / Bordir"
-              placeholder="Contoh: BUDI SANTOSO"
-              required
+        <div class="kop-cart__payment">
+          <span class="kop-cart__section-label">Metode Pembayaran</span>
+          <div class="kop-cart__radios">
+            <BaseRadio
+              v-for="option in PAYMENT_METHOD_OPTIONS"
+              :key="option.value"
+              name="kop-payment-method"
+              :value="option.value"
+              :model-value="paymentMethod"
+              :label="option.label"
+              :description="option.description"
               :disabled="submitting"
-              :model-value="item.custom_name_text"
-              :error="!String(item.custom_name_text || '').trim() ? 'Nama bordir wajib diisi.' : ''"
-              @update:model-value="emit('update-custom-name', { productId: item.product.id, customName: $event })"
+              @update:model-value="emit('update:paymentMethod', $event)"
             />
           </div>
-        </li>
-      </ul>
-
-      <div class="kop-cart__payment">
-        <span class="kop-cart__section-label">Metode Pembayaran</span>
-        <div class="kop-cart__radios">
-          <BaseRadio
-            v-for="option in PAYMENT_METHOD_OPTIONS"
-            :key="option.value"
-            name="kop-payment-method"
-            :value="option.value"
-            :model-value="paymentMethod"
-            :label="option.label"
-            :description="option.description"
-            :disabled="submitting"
-            @update:model-value="emit('update:paymentMethod', $event)"
-          />
         </div>
+
+        <BaseAlert
+          variant="info"
+          :title="paymentMethod === 'transfer' ? 'Pembayaran via QRIS Koperasi' : 'Pembayaran Tunai di Loket Koperasi'"
+        >
+          {{
+            paymentMethod === "transfer"
+              ? "Setelah klik konfirmasi pesanan, pop-up kode QRIS Koperasi langsung terbuka. Scan QRIS sesuai nominal, cetak/unduh Invoice + QRIS, lalu tunjukkan bukti bayar saat mengambil barang di loket."
+              : "Pesanan akan tercatat dengan status Menunggu Pembayaran. Unduh Invoice PDF dan bayar tunai langsung di loket Koperasi pada saat pengambilan barang."
+          }}
+        </BaseAlert>
+
+        <BaseAlert v-if="missingCustomNameItems.length > 0" variant="warning" title="Lengkapi nama bordir">
+          Isi nama custom pada semua item berlabel Nama Bordir sebelum membuat pesanan.
+        </BaseAlert>
       </div>
 
-      <BaseAlert variant="info" title="Pembayaran dilakukan di loket koperasi">
-        {{
-          paymentMethod === "transfer"
-            ? "Tidak ada unggah bukti transfer di portal. Setelah pesanan dibuat, unduh Invoice PDF dan tunjukkan bukti transfer Anda kepada petugas di loket."
-            : "Setelah pesanan dibuat, unduh Invoice PDF dan bawa uang tunai ke loket Koperasi Sekolah untuk verifikasi."
-        }}
-      </BaseAlert>
+      <div class="kop-cart__checkout-bar">
+        <div class="kop-cart__summary">
+          <span>Total Pembayaran</span>
+          <strong>{{ formatCurrency(grandTotal, currency) }}</strong>
+        </div>
 
-      <BaseAlert v-if="missingCustomNameItems.length > 0" variant="warning" title="Lengkapi nama bordir">
-        Isi nama custom pada semua item berlabel Nama Bordir sebelum membuat pesanan.
-      </BaseAlert>
-
-      <div class="kop-cart__summary">
-        <span>Total Pembayaran</span>
-        <strong>{{ formatCurrency(grandTotal, currency) }}</strong>
+        <BaseButton
+          block
+          size="lg"
+          :loading="submitting"
+          :disabled="!canCheckout"
+          @click="openConfirm"
+        >
+          Buat Pesanan
+        </BaseButton>
       </div>
-
-      <BaseButton
-        block
-        size="lg"
-        :loading="submitting"
-        :disabled="!canCheckout"
-        @click="openConfirm"
-      >
-        Buat Pesanan
-      </BaseButton>
     </div>
 
     <BaseModal
@@ -303,6 +311,17 @@ function confirmSubmit() {
             <strong>{{ formatCurrency(grandTotal, currency) }}</strong>
           </div>
         </div>
+
+        <div v-if="paymentMethod === 'transfer'" class="kop-confirm__qris-preview">
+          <img :src="qrisKoperasiImg" alt="Pratinjau QRIS Koperasi" />
+          <div>
+            <strong>Pembayaran via QRIS Koperasi</strong>
+            <p>
+              Setelah Anda menekan <strong>Ya, Konfirmasi &amp; Buat Pesanan</strong>, pop-up kode QRIS ukuran penuh
+              beserta tombol <strong>Cetak Invoice + QRIS</strong> akan langsung tampil di layar.
+            </p>
+          </div>
+        </div>
       </div>
 
       <template #footer>
@@ -320,6 +339,25 @@ function confirmSubmit() {
 </template>
 
 <style scoped>
+.kop-cart {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 104px);
+  overflow: hidden;
+}
+
+.kop-cart :deep(.base-card__header) {
+  flex: 0 0 auto;
+}
+
+.kop-cart :deep(.base-card__body) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .kop-cart__header {
   display: flex;
   align-items: flex-start;
@@ -346,9 +384,35 @@ function confirmSubmit() {
 }
 
 .kop-cart__body {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  overflow: hidden;
+}
+
+.kop-cart__scroll-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kop-cart__checkout-bar {
+  flex: 0 0 auto;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #edf0f5;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .kop-cart__list {
@@ -583,6 +647,40 @@ function confirmSubmit() {
 .kop-confirm__meta strong {
   color: #1b2c50;
   font-size: 14px;
+}
+
+.kop-confirm__qris-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #cfe0ff;
+  border-radius: 10px;
+  background: #f4f8ff;
+}
+
+.kop-confirm__qris-preview img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #dce6f5;
+  background: #fff;
+  flex-shrink: 0;
+}
+
+.kop-confirm__qris-preview strong {
+  display: block;
+  color: #1b2c50;
+  font-size: 12.5px;
+  margin-bottom: 3px;
+}
+
+.kop-confirm__qris-preview p {
+  margin: 0;
+  color: #4a5e7a;
+  font-size: 11.5px;
+  line-height: 1.45;
 }
 
 .kop-confirm__actions {

@@ -38,18 +38,18 @@ export const PAYMENT_METHOD_OPTIONS = [
   {
     value: "cash",
     label: "Tunai di Loket Koperasi",
-    description: "Tunjukkan Invoice resmi dan bayar tunai langsung kepada petugas di loket Koperasi.",
+    description: "Pesanan tercatat Menunggu Pembayaran. Bayar tunai langsung di loket Koperasi saat pengambilan barang.",
   },
   {
     value: "transfer",
-    label: "Transfer Bank",
-    description: "Transfer sesuai total tagihan, lalu tunjukkan Invoice dan bukti transfer di loket (tanpa unggah file).",
+    label: "QRIS Koperasi (Scan QRIS)",
+    description: "Scan QRIS Koperasi sesuai total tagihan, unduh Invoice PDF, lalu tunjukkan bukti bayar QRIS saat ambil barang di loket.",
   },
 ];
 
 export const PAYMENT_METHOD_LABELS = {
   cash: "Tunai di Loket",
-  transfer: "Transfer Bank",
+  transfer: "QRIS",
 };
 
 export const PAYMENT_STATE_META = {
@@ -122,6 +122,36 @@ export function resolveProductImageUrl(imageUrl) {
   const baseUrl = (import.meta.env.VITE_API_BASE_URL || "/odoo-api").replace(/\/+$/, "");
   const normalizedPath = imageUrl.startsWith("/") ? imageUrl : `/${imageUrl}`;
   return `${baseUrl}${normalizedPath}`;
+}
+
+const QRIS_ORDERS_STORAGE_KEY = "school_portal_koperasi_qris_orders";
+
+export function markOrderAsQrisSelected(orderId) {
+  const id = Number(orderId);
+  if (!Number.isSafeInteger(id) || id <= 0) return;
+  try {
+    const raw = window.localStorage.getItem(QRIS_ORDERS_STORAGE_KEY);
+    const parsed = JSON.parse(raw || "[]");
+    const list = Array.isArray(parsed) ? parsed.filter((v) => Number.isSafeInteger(v)) : [];
+    if (!list.includes(id)) {
+      list.push(id);
+      window.localStorage.setItem(QRIS_ORDERS_STORAGE_KEY, JSON.stringify(list.slice(-100)));
+    }
+  } catch {
+    // Abaikan bila localStorage tidak tersedia.
+  }
+}
+
+export function isOrderMarkedAsQris(orderId) {
+  const id = Number(orderId);
+  if (!Number.isSafeInteger(id) || id <= 0) return false;
+  try {
+    const raw = window.localStorage.getItem(QRIS_ORDERS_STORAGE_KEY);
+    const parsed = JSON.parse(raw || "[]");
+    return Array.isArray(parsed) && parsed.includes(id);
+  } catch {
+    return false;
+  }
 }
 
 export function extractApiErrorMessage(error, fallback = "Terjadi kesalahan saat memproses permintaan.") {

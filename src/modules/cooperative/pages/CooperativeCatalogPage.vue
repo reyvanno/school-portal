@@ -17,7 +17,11 @@ import { useToastStore } from "@/stores/toast.store";
 import CooperativeCartPanel from "../components/CooperativeCartPanel.vue";
 import CooperativeProductCard from "../components/CooperativeProductCard.vue";
 import { createOrder, getCatalog } from "../services/cooperative.service";
-import { extractApiErrorMessage, formatQuantity } from "../utils/cooperative.formatters";
+import {
+  extractApiErrorMessage,
+  formatQuantity,
+  markOrderAsQrisSelected,
+} from "../utils/cooperative.formatters";
 
 const router = useRouter();
 const auth = useAuthStore();
@@ -192,10 +196,11 @@ async function handleSubmitOrder() {
   if (submitting.value || cartItems.value.length === 0) return;
   submitError.value = "";
   submitting.value = true;
+  const selectedMethod = paymentMethod.value;
 
   try {
     const order = await createOrder({
-      payment_method_choice: paymentMethod.value,
+      payment_method_choice: selectedMethod,
       items: cartItems.value.map((entry) => ({
         product_id: entry.product.id,
         qty: entry.qty,
@@ -205,13 +210,20 @@ async function handleSubmitOrder() {
       })),
     });
 
+    if (selectedMethod === "transfer") {
+      markOrderAsQrisSelected(order.id);
+    }
+
     cartItems.value = [];
     mobileCartOpen.value = false;
     toast.success(`Pesanan ${order.name} berhasil dibuat.`);
     await router.push({
       name: "cooperative-order-detail",
       params: { id: order.id },
-      query: { created: "1" },
+      query: {
+        created: "1",
+        ...(selectedMethod === "transfer" ? { qris: "1" } : {}),
+      },
     });
   } catch (error) {
     submitError.value = extractApiErrorMessage(error, "Pesanan gagal diproses. Coba kembali.");
@@ -501,7 +513,10 @@ onBeforeUnmount(() => {
 
 .kop-layout__cart {
   position: sticky;
-  top: 20px;
+  top: 16px;
+  max-height: calc(100dvh - 104px);
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
