@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import BaseAlert from "@/components/common/BaseAlert.vue";
 import BaseButton from "@/components/common/BaseButton.vue";
 import BaseTabs from "@/components/common/BaseTabs.vue";
@@ -18,8 +19,22 @@ import {
 import { formatCurrency } from "../utils/library.formatters";
 
 const auth = useAuthStore();
+const route = useRoute();
 
-const activeTab = ref("catalog");
+const ALLOWED_TABS = new Set(["catalog", "my-loans", "my-reservations", "my-fines", "notifications"]);
+const initialTab = typeof route.query.tab === "string" && ALLOWED_TABS.has(route.query.tab)
+  ? route.query.tab
+  : "catalog";
+const activeTab = ref(initialTab);
+
+watch(
+  () => route.query.tab,
+  (nextTab) => {
+    if (typeof nextTab === "string" && ALLOWED_TABS.has(nextTab)) {
+      activeTab.value = nextTab;
+    }
+  },
+);
 const policy = ref(null);
 const policyError = ref("");
 const unreadCount = ref(0);

@@ -1,8 +1,9 @@
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth.store'
+import { useNotificationsStore } from '../stores/notifications.store'
 import { useToastStore } from '../stores/toast.store'
 import { navigation } from '../config/navigation'
 
@@ -12,9 +13,11 @@ import AppTopbar from '../components/layout/AppTopbar.vue'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const notifications = useNotificationsStore()
 const toast = useToastStore()
 
 const sidebarOpen = ref(false)
+let notifPollTimer = null
 
 const userName = computed(() => {
   const user = auth.user
@@ -73,16 +76,31 @@ function closeSidebar() {
 onMounted(() => {
   if (auth.isAuthenticated) {
     auth.loadProfilePhoto()
+    notifications.refreshNotifications()
+    notifPollTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && auth.isAuthenticated) {
+        notifications.refreshNotifications({ force: true })
+      }
+    }, 3 * 60 * 1000)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (notifPollTimer) {
+    window.clearInterval(notifPollTimer)
+    notifPollTimer = null
   }
 })
 
 async function handleLogout() {
   try {
     await auth.logout()
+    notifications.resetStore()
     toast.success('Logout berhasil.')
     await router.replace({ name: 'login' })
   } catch (error) {
     auth.clearSession()
+    notifications.resetStore()
     toast.warning('Sesi lokal diakhiri. Server tidak mengonfirmasi logout.')
     await router.replace({ name: 'login' })
   }
