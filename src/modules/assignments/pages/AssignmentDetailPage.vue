@@ -8,6 +8,7 @@ import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useAuthStore } from "@/stores/auth.store";
+import { useNotificationsStore } from "@/stores/notifications.store";
 import { useToastStore } from "@/stores/toast.store";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
 import { userFacingError } from "@/utils/user-facing-error";
@@ -39,6 +40,7 @@ import {
 
 const route = useRoute();
 const auth = useAuthStore();
+const notifications = useNotificationsStore();
 const toast = useToastStore();
 const { classLabel, subjectLabel, semesterLabel } = useAcademicLabels({ include: ["semesters", "subjects", "classes"] });
 const isTeacher = computed(() => auth.hasRole("subject_teacher"));
@@ -263,8 +265,13 @@ async function sendSubmission() {
       submission.value = await submitMyWork(assignment.value.id, { content: answer.value });
     }
     if (isRevision) revisionReason.value = "";
-    myFileHistory.value = await getMySubmissionFiles(assignment.value.id);
-    answer.value = myFileHistory.value.revisions.at(-1)?.content || answer.value;
+    try {
+      myFileHistory.value = await getMySubmissionFiles(assignment.value.id);
+      answer.value = myFileHistory.value.revisions.at(-1)?.content || answer.value;
+    } catch {
+      // Abaikan kegagalan muat ulang riwayat file agar tidak menimpa status sukses submit.
+    }
+    notifications.refreshNotifications({ force: true });
     toast.success(`Pengumpulan berhasil. Status: ${submissionStateLabels[submission.value.state] || "terkirim"}.`);
   } catch (error) {
     actionError.value = "";
@@ -422,6 +429,7 @@ async function saveGrade(item) {
     };
     if (gradeForms.value[item.id]) gradeForms.value[item.id].reason = "";
     regradingIds.value = { ...regradingIds.value, [item.id]: false };
+    notifications.refreshNotifications({ force: true });
     toast.success(isRegrade ? "Penilaian ulang berhasil disimpan." : "Nilai dan feedback berhasil disimpan.");
   } catch (error) {
     actionError.value = "";
@@ -453,6 +461,7 @@ onBeforeUnmount(() => { requestId += 1; });
             <div v-if="assignment.published_at"><dt>Diberikan pada</dt><dd>{{ formatDateTime(assignment.published_at) }}</dd></div>
             <div><dt>Tenggat</dt><dd>{{ formatDateTime(assignment.due_at) }}</dd></div>
             <div v-if="assignment.assignment_type"><dt>Jenis</dt><dd>{{ assignmentTypeLabels[assignment.assignment_type] || "Tugas pembelajaran" }}</dd></div>
+            <div><dt>Komponen penilaian</dt><dd>{{ assignment.component_name || assignment.component_code || (assignment.component_id ? `Komponen #${assignment.component_id}` : "Tidak tertaut ke komponen") }}</dd></div>
             <div><dt>Nilai maksimum</dt><dd>{{ assignment.max_score ?? "—" }}</dd></div>
           </dl>
           <div v-if="readableAssignmentDescription" class="assignment-detail-page__work">{{ readableAssignmentDescription }}</div>
@@ -560,7 +569,15 @@ onBeforeUnmount(() => { requestId += 1; });
         <BaseCard v-if="canMonitorSubmissions">
           <template #header>
             <div class="assignment-detail-page__submission-heading">
-              <div><h2>Pengumpulan siswa</h2><p class="assignment-detail-page__muted">{{ submissionsTotal ?? "—" }} pengumpulan</p></div>
+              <div>
+                <h2>Pengumpulan siswa</h2>
+                <p class="assignment-detail-page__muted">
+                  {{ submissionsTotal ?? "—" }} pengumpulan
+                  <template v-if="isTeacher">
+                    · <RouterLink :to="{ name: 'grades' }" class="assignment-detail-page__inline-link">Buka rekap Nilai Akademik →</RouterLink>
+                  </template>
+                </p>
+              </div>
               <label v-if="submissionsTotal" class="assignment-detail-page__filter">Status
                 <select v-model="submissionStatusFilter" aria-label="Filter status pengumpulan">
                   <option value="all">Semua status</option>
@@ -649,6 +666,8 @@ onBeforeUnmount(() => { requestId += 1; });
 .assignment-detail-page__material-list li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid #e7edf4;border-radius:8px;background:#fff}
 .assignment-detail-page__link-list a{color:#1d4ed8;font-weight:600;text-decoration:none}
 .assignment-detail-page__link-list a:hover{text-decoration:underline}
+.assignment-detail-page__inline-link{color:#315fe8;font-weight:700;text-decoration:none}
+.assignment-detail-page__inline-link:hover{text-decoration:underline}
 @media(max-width:760px){.assignment-detail-page > header{grid-template-columns:1fr;align-items:start}.assignment-detail-page__metadata{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.assignment-detail-page__metadata{grid-template-columns:1fr}}
 </style>

@@ -9,6 +9,7 @@ import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import DashboardLayout from "@/layouts/DashboardLayout.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
+import { userFacingError } from "@/utils/user-facing-error";
 import { getReportCard, getTeacherReportCard } from "../services/grades.service";
 
 const route = useRoute();
@@ -67,12 +68,16 @@ onBeforeUnmount(() => { requestId += 1; });
         <div class="summary-grid">
           <BaseCard><span class="summary-label">Periode akademik</span><strong>{{ report.academic_year_name || semesterLabel(report.semester_id) }}</strong><small v-if="report.class_name">{{ report.class_name }}</small></BaseCard>
           <BaseCard><span class="summary-label">Status rapor</span><strong class="status-text">{{ states[report.state] }}</strong><small>{{ formatDate(report.published_at) }}</small></BaseCard>
-          <BaseCard><span class="summary-label">Sumber nilai</span><strong>Rapor resmi</strong><small>Nilai sesuai rapor yang diterbitkan sekolah.</small></BaseCard>
+          <BaseCard><span class="summary-label">{{ report.gpa !== undefined && report.gpa !== null ? "Rata-rata nilai" : "Sumber nilai" }}</span><strong>{{ report.gpa !== undefined && report.gpa !== null ? formatScore(report.gpa) : "Rapor resmi" }}</strong><small>Nilai sesuai rapor yang diterbitkan sekolah.</small></BaseCard>
         </div>
         <BaseCard>
           <template #header><div><h2>Nilai Mata Pelajaran</h2><p class="muted">Nilai akhir, batas ketuntasan, dan predikat sesuai snapshot rapor.</p></div></template>
           <BaseEmptyState v-if="report.lines.length === 0" title="Belum ada rincian nilai" description="Snapshot rapor ini belum memiliki baris nilai mata pelajaran." />
-          <div v-else class="table-wrap"><table><thead><tr><th>Mata pelajaran</th><th>Nilai akhir</th><th>Nilai ketuntasan</th><th>Predikat</th><th>Keterangan</th></tr></thead><tbody><tr v-for="line in report.lines" :key="line.subject_id"><td>{{ line.subject_name || "Informasi mata pelajaran belum tersedia" }}</td><td><strong>{{ formatScore(line.final_score) }}</strong></td><td>{{ formatScore(line.passing_score) }}</td><td>{{ line.predicate || "—" }}</td><td><span v-if="line.final_score === null || line.passing_score === null">Belum dapat ditentukan</span><span v-else-if="line.final_score >= line.passing_score" class="pass">Memenuhi</span><span v-else class="not-pass">Belum memenuhi</span></td></tr></tbody></table></div>
+          <div v-else class="table-wrap"><table><thead><tr><th>Mata pelajaran</th><th>Nilai akhir</th><th>Nilai ketuntasan</th><th>Predikat</th><th>Keterangan</th></tr></thead><tbody><tr v-for="line in report.lines" :key="line.subject_id"><td>{{ line.subject_name || "Informasi mata pelajaran belum tersedia" }}</td><td><strong>{{ formatScore(line.final_score) }}</strong></td><td>{{ formatScore(line.passing_score) }}</td><td>{{ line.letter_grade || line.predicate || "—" }}</td><td><span v-if="line.final_score === null || line.passing_score === null">Belum dapat ditentukan</span><span v-else-if="line.final_score >= line.passing_score" class="pass">Memenuhi</span><span v-else class="not-pass">Belum memenuhi</span></td></tr></tbody></table></div>
+        </BaseCard>
+        <BaseCard v-if="report.homeroom_notes">
+          <template #header><div><h2>Catatan Wali Kelas</h2><p class="muted">Catatan resmi wali kelas pada rapor semester ini.</p></div></template>
+          <p class="homeroom-notes">{{ report.homeroom_notes }}</p>
         </BaseCard>
         </template>
       </template>
@@ -88,5 +93,6 @@ onBeforeUnmount(() => { requestId += 1; });
 .detail-page .summary-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
 .detail-page .summary-grid :deep(.base-card) { min-height: 90px; border: 1px solid #e1e8ed; border-radius: 11px; background: #fff; }
 .detail-page .table-wrap { border: 1px solid #e1e8ed; border-radius: 12px; }
+.homeroom-notes { margin: 0; color: #344054; font-size: 13px; line-height: 1.65; white-space: pre-wrap; }
 @media(max-width:650px){.detail-page .summary-grid{grid-template-columns:1fr}}
 </style>

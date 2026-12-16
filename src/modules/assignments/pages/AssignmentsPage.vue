@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
         </template>
 
         <BaseAlert v-if="mutationError" variant="danger" title="Operasi tugas gagal">{{ mutationError }}</BaseAlert>
-        <BaseAlert v-if="isTeacher" variant="info" title="Informasi tugas">Lampiran untuk tugas belum tersedia. Instruksi dan ketentuan penilaian tercantum pada setiap tugas.</BaseAlert>
+        <BaseAlert v-if="isTeacher" variant="info" title="Informasi tugas">Setelah menyimpan draft, buka detail tugas untuk mengunggah materi lampiran, rubrik, atau tautan referensi sebelum dipublikasikan.</BaseAlert>
         <div v-if="auth.hasRole('student') && assignments.length" class="assignment-status-filters" role="group" aria-label="Filter status tugas">
           <button v-for="filter in [{ key: 'all', label: 'Semua' }, { key: 'pending', label: 'Belum dikerjakan' }, { key: 'submitted', label: 'Menunggu pemeriksaan' }, { key: 'late', label: 'Terlambat' }, { key: 'graded', label: 'Sudah dinilai' }, { key: 'unknown', label: 'Status belum tersedia' }]" :key="filter.key" type="button" :disabled="studentStatusLoading" :aria-pressed="studentStatusFilter === filter.key" :class="{ 'assignment-status-filters__active': studentStatusFilter === filter.key }" @click="studentStatusFilter = filter.key">{{ filter.label }}</button>
         </div>
@@ -245,6 +245,7 @@ onBeforeUnmount(() => {
           <label>Instruksi<textarea v-model="createForm.description" rows="4" /></label>
           <label>Jenis tugas<select v-model="createForm.assignment_type"><option value="">Tidak ditentukan</option><option value="homework">Pekerjaan rumah</option><option value="quiz">Kuis</option><option value="project">Proyek</option><option value="practicum">Praktik</option></select></label>
           <label>Komponen penilaian<select v-model="createForm.component_id" :disabled="componentsLoading || !!componentsError"><option value="">Tanpa komponen khusus</option><option v-for="item in assessmentComponents" :key="item.id" :value="String(item.id)">{{ item.name }} ({{ item.code }})</option></select></label>
+          <p v-if="!componentsError" class="assignment-create-form__hint">Pilih komponen penilaian agar nilai tugas otomatis masuk ke rekap Nilai Akademik (Gradebook) dan Rapor.</p>
           <p v-if="componentsError" class="assignment-create-form__hint">{{ componentsError }}</p>
           <label>Nilai maksimum<input v-model="createForm.max_score" type="number" min="0.01" step="any" /></label>
           <label>Tenggat<input v-model="createForm.due_at" type="datetime-local" required /></label>
