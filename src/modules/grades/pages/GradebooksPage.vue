@@ -12,6 +12,7 @@ import { useAuthStore } from "@/stores/auth.store";
 import { getAllMyTeachingAssignments } from "@/modules/assignments/services/assignments.service";
 import { useSemesterOptions } from "../composables/useSemesterOptions";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
+import { userFacingError } from "@/utils/user-facing-error";
 import { getGradebooks } from "../services/grades.service";
 
 const auth = useAuthStore();
@@ -38,7 +39,7 @@ const pageDescription = computed(() => auth.hasRole("student")
   : auth.hasRole("homeroom_teacher")
     ? "Pantau nilai dalam cakupan kelas binaan."
   : "Pantau nilai sesuai penugasan mengajar yang tersedia untuk akunmu.");
-const detailRouteName = computed(() => auth.hasRole("homeroom_teacher") ? "homeroom-grade-detail" : "gradebook-detail");
+const detailRouteName = computed(() => "gradebook-detail");
 
 const stateLabels = { draft: "Draft", submitted: "Diajukan", approved: "Disetujui", locked: "Dikunci" };
 const configLabels = { unconfigured: "Belum dikonfigurasi", incomplete: "Belum lengkap", complete: "Lengkap" };

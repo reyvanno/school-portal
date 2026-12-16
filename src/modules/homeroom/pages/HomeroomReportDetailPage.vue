@@ -8,26 +8,40 @@ import BaseCard from "@/components/common/BaseCard.vue";
 import BaseEmptyState from "@/components/common/BaseEmptyState.vue";
 import BaseSkeleton from "@/components/common/BaseSkeleton.vue";
 import { useAcademicLabels } from "@/composables/useAcademicLabels";
+import { useNotificationsStore } from "@/stores/notifications.store";
 import { useToastStore } from "@/stores/toast.store";
 import { userFacingError } from "@/utils/user-facing-error";
 import { getReportCard, getReportRevisionLogs, getReportRevisions, reviewHomeroomReport, updateHomeroomNote } from "@/modules/grades/services/grades.service";
 
-const route = useRoute(); const toast = useToastStore();
+const route = useRoute(); const toast = useToastStore(); const notifications = useNotificationsStore();
 const { classLabel, semesterLabel } = useAcademicLabels({ include: ["classes", "semesters", "academicYears"] });
-const report = ref(null); const revisions = ref([]); const revisionLogs = ref([]); const loading = ref(false); const error = ref("");
+const report = ref(null); const revisions = ref([]); const revisionLogs = ref([]); const loading = ref(false); const error = ref(""); const historyWarning = ref("");
 const note = ref(""); const noteReason = ref(""); const reviewReason = ref(""); const savingNote = ref(false); const reviewing = ref(false);
 let requestId = 0;
+const stateLabels = { draft: "Draft", generated: "Dibuat (Menunggu Review)", verified: "Terverifikasi", published: "Diterbitkan", locked: "Dikunci" };
 const canReview = computed(() => report.value && ["draft", "generated"].includes(report.value.state));
-const formatScore = (value) => value === null ? "—" : new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(value);
+const formatScore = (value) => value === null || value === undefined ? "—" : new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(value);
 function formatDate(value) { const date = new Date(value); return Number.isNaN(date.getTime()) ? "Tanggal tidak valid" : new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(date); }
 
 async function load() {
-  const current = ++requestId; loading.value = true; error.value = "";
+  const current = ++requestId; loading.value = true; error.value = ""; historyWarning.value = "";
   try {
     const id = route.params.id;
-    const [card, snapshots, logs] = await Promise.all([getReportCard(id), getReportRevisions(id), getReportRevisionLogs(id)]);
+    const card = await getReportCard(id);
     if (current !== requestId) return;
-    report.value = card; note.value = card.homeroom_notes || ""; revisions.value = snapshots.data; revisionLogs.value = logs.data;
+    report.value = card;
+    note.value = card.homeroom_notes || "";
+
+    const [snapshotsRes, logsRes] = await Promise.allSettled([
+      getReportRevisions(id),
+      getReportRevisionLogs(id),
+    ]);
+    if (current !== requestId) return;
+    revisions.value = snapshotsRes.status === "fulfilled" ? snapshotsRes.value.data : [];
+    revisionLogs.value = logsRes.status === "fulfilled" ? logsRes.value.data : [];
+    if (snapshotsRes.status === "rejected" || logsRes.status === "rejected") {
+      historyWarning.value = "Sebagian riwayat snapshot atau log koreksi belum dapat dimuat.";
+    }
   } catch (cause) { if (current !== requestId) return; console.error("Gagal memuat rapor kelas dan histori:", cause); error.value = userFacingError(cause, "Rincian rapor belum dapat dimuat."); }
   finally { if (current === requestId) loading.value = false; }
 }
@@ -35,7 +49,7 @@ async function load() {
 async function saveNote() {
   if (savingNote.value || !noteReason.value.trim()) return;
   savingNote.value = true;
-  try { report.value = await updateHomeroomNote(route.params.id, { note: note.value, reason: noteReason.value }); noteReason.value = ""; toast.success("Catatan wali kelas berhasil disimpan."); await load(); }
+  try { report.value = await updateHomeroomNote(route.params.id, { note: note.value, reason: noteReason.value }); noteReason.value = ""; toast.success("Catatan wali kelas berhasil disimpan."); notifications.refreshNotifications({ force: true }); await load(); }
   catch (cause) { console.error("Gagal menyimpan catatan wali kelas:", cause); toast.error(userFacingError(cause, "Catatan wali kelas gagal disimpan.")); }
   finally { savingNote.value = false; }
 }
@@ -43,7 +57,7 @@ async function saveNote() {
 async function submitReview() {
   if (reviewing.value || !reviewReason.value.trim()) return;
   reviewing.value = true;
-  try { report.value = await reviewHomeroomReport(route.params.id, { reason: reviewReason.value }); reviewReason.value = ""; toast.success("Review rapor berhasil dicatat."); await load(); }
+  try { report.value = await reviewHomeroomReport(route.params.id, { reason: reviewReason.value }); reviewReason.value = ""; toast.success("Review rapor berhasil dicatat."); notifications.refreshNotifications({ force: true }); await load(); }
   catch (cause) { console.error("Gagal mencatat review rapor:", cause); toast.error(userFacingError(cause, "Review rapor gagal dicatat.")); }
   finally { reviewing.value = false; }
 }
@@ -59,7 +73,8 @@ onBeforeUnmount(() => { requestId++; });
     <BaseAlert v-if="error" variant="danger" title="Rincian rapor belum tersedia"><div class="row"><span>{{ error }}</span><BaseButton size="sm" variant="outline" @click="load">Coba lagi</BaseButton></div></BaseAlert>
     <div v-else-if="loading" class="skeletons"><BaseSkeleton variant="rounded" height="150px"/><BaseSkeleton variant="rounded" height="220px"/></div>
     <template v-else-if="report">
-      <BaseCard><div class="summary"><div><small>Siswa</small><strong>{{ report.student_name || "Identitas siswa belum tersedia" }}</strong></div><div><small>Kelas</small><strong>{{ report.class_name || classLabel(report.class_id) }}</strong></div><div><small>Semester</small><strong>{{ semesterLabel(report.semester_id) }}</strong></div><div><small>Status</small><strong>{{ report.state }}</strong></div></div></BaseCard>
+      <BaseCard><div class="summary"><div><small>Siswa</small><strong>{{ report.student_name || "Identitas siswa belum tersedia" }}</strong></div><div><small>Kelas</small><strong>{{ report.class_name || classLabel(report.class_id) }}</strong></div><div><small>Semester</small><strong>{{ semesterLabel(report.semester_id) }}</strong></div><div><small>Status</small><strong>{{ stateLabels[report.state] || report.state }}</strong></div><div v-if="report.gpa !== undefined && report.gpa !== null"><small>Rata-rata (GPA)</small><strong>{{ formatScore(report.gpa) }}</strong></div></div></BaseCard>
+      <BaseAlert v-if="historyWarning" variant="warning" title="Sebagian riwayat belum tersedia">{{ historyWarning }}</BaseAlert>
       <BaseCard><template #header><div><h2>Nilai dari snapshot backend</h2><p class="muted">Wali kelas mendapat ringkasan baca-saja.</p></div></template><BaseEmptyState v-if="!report.lines?.length" title="Belum ada rincian nilai" description="Rapor ini belum memiliki baris nilai yang dikembalikan backend."/><div v-else class="table-wrap"><table><thead><tr><th>Mata pelajaran</th><th>Nilai akhir</th><th>Predikat</th></tr></thead><tbody><tr v-for="line in report.lines" :key="line.subject_id"><td>{{ line.subject_name || "Informasi mata pelajaran belum tersedia" }}</td><td>{{ formatScore(line.final_score) }}</td><td>{{ line.letter_grade || line.predicate || "—" }}</td></tr></tbody></table></div></BaseCard>
       <BaseCard v-if="canReview"><template #header><div><h2>Catatan wali kelas</h2><p class="muted">Simpan catatan dengan alasan perubahan yang wajib.</p></div></template><form class="form" @submit.prevent="saveNote"><label>Catatan<textarea v-model="note" rows="4" /></label><label>Alasan perubahan<input v-model="noteReason" required /></label><BaseButton type="submit" :loading="savingNote" :disabled="!noteReason.trim()">Simpan catatan</BaseButton></form><form class="form review" @submit.prevent="submitReview"><label>Alasan review<input v-model="reviewReason" required /></label><BaseButton type="submit" variant="outline" :loading="reviewing" :disabled="!reviewReason.trim()">Catat review</BaseButton></form></BaseCard>
       <BaseCard v-else><template #header><div><h2>Catatan wali kelas</h2><p class="muted">Catatan ditampilkan sesuai hak akses dan status rapor.</p></div></template><p>{{ report.homeroom_notes || "Tidak ada catatan yang tersedia." }}</p><BaseAlert variant="info" title="Aksi terbatas">Catatan dan review hanya dapat dilakukan pada rapor draft atau generated. Finalisasi dan publikasi tetap kewenangan admin Academy.</BaseAlert></BaseCard>

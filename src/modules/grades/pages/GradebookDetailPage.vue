@@ -20,7 +20,9 @@ const toast = useToastStore();
 const { subjectLabel, academicYearLabel, semesterLabel } = useAcademicLabels({ include: ["academicYears", "semesters", "subjects"] });
 const isTeacher = computed(() => auth.hasRole("subject_teacher"));
 const isHomeroom = computed(() => auth.hasRole("homeroom_teacher"));
-const listRouteName = computed(() => isHomeroom.value ? "homeroom-grades" : "grades");
+const listRouteName = computed(() =>
+  isHomeroom.value && !isTeacher.value ? "homeroom-grades" : "grades",
+);
 const componentForms = ref({});
 const mutationError = ref("");
 const savingComponentId = ref(null);
