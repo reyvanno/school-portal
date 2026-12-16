@@ -1,6 +1,6 @@
-# Dokumentasi API Library (`school_library` `19.0.1.0.0`)
+# Dokumentasi API Library (`school_library` `19.0.1.2.1`)
 
-Kontrak canonical Library yang aktif adalah [`openapi.yaml`](openapi.yaml) dan [`library-vue-handoff.md`](library-vue-handoff.md), yang mencerminkan modul Odoo 19 **`school_library` `19.0.1.0.0`** (`44` operasi HTTP JSON & PDF A5 landscape).
+Kontrak canonical Library yang aktif adalah [`openapi.yaml`](openapi.yaml) (versi `2.1.0`, SHA-256 `01f4766bbee4edf801a7710a7aa819c38313f89902f856c6878496c17f504a68`) dan [`library-vue-handoff.md`](library-vue-handoff.md), yang terdeploy pada staging Odoo 19 **`school_library` `19.0.1.2.1`** terintegrasi dengan `school_academy 19.0.1.16.1` dan `school_koperasi 19.0.1.3.0`.
 
 ## Status & Catatan Integrasi Frontend
 

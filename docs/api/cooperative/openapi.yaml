@@ -1,0 +1,4168 @@
+openapi: 3.0.3
+info:
+  title: School Cooperative Management System (school_koperasi) API
+  version: 19.0.1.3.0
+  description: >-
+    Runtime staging 8070 verified: Academy 19.0.1.16.1 (P1-P5), Library 19.0.1.2.1, Koperasi 19.0.1.3.0, PostgreSQL
+    16.16. Statements below that describe candidate/older deployment phases are preserved as history; per-operation
+    design/historical markers remain authoritative.
+
+
+    Current cumulative candidate: Koperasi 19.0.1.3.0, Academy 19.0.1.16.1 (P1-P5), Library 19.0.1.2.1. The earlier
+    module versions in the following preserved text are historical references.
+
+
+    OpenAPI 3.0.3 specification covering Website/Portal HTTP endpoints and Odoo 19 JSON-RPC model contracts for
+    school_koperasi (integrated with school_academy v19.0.1.10.0).
+
+
+    Additive Vue REST API at /api/v1/koperasi. Existing portal and JSON-RPC contracts are preserved. REST uses the
+    Academy session login/me/logout, not a new authentication system.
+
+    Cumulative merge of the validated PG16 integration and developer update. Academy P1-P5 is retained; 19.0.1.16.1
+    fixes bounded grader attribution without expanding teacher access. Aliases are normalized before the shared
+    idempotency fingerprint; conflicting aliases are rejected. Native IDR accounting, Indonesia chart, stock and
+    payments; no duplicated student master or parallel ledgers.
+  license:
+    name: LGPL-3
+  x-module-version: 19.0.1.3.0
+  x-deployment-status: implemented-staging-8070-frontend-writes-released
+  x-baseline-module-version: 19.0.1.1.0
+  x-implementation-status: deployed_staging
+servers:
+  - url: https://sizing-prodigy-canister.ngrok-free.dev
+    description: "Staging 8070: Basic Auth existing, Odoo session and CSRF; deployed Academy P1–P5, Library and Koperasi"
+  - url: http://127.0.0.1:8070
+    description: Staging host owner, loopback only
+  - url: /
+    description: Same-origin Vue/reverse proxy; deployment origin is configured externally.
+  - url: http://localhost:8069
+    description: Historical developer reference only. Active staging uses 8070; this deployment never targets 8069.
+tags:
+  - name: Student Portal Catalog & Ordering
+    description: Authenticated student website routes in controllers/portal.py
+  - name: Student Portal Order History & PDF
+    description: Authenticated student order tracking and Invoice PDF download routes
+  - name: Authentication & JSON-RPC
+    description: Standard Odoo 19 web/session and dataset RPC endpoints used by Staff integrations
+  - name: Cooperative RPC Models
+    description: Documented JSON-RPC model operations across Bridge, Sales, Invoicing, Inventory, and Purchase
+  - name: Cooperative REST
+    description: Session-authenticated JSON API; staff assignment is explicit, student identity is derived from session.
+security:
+  - odooSessionCookie: []
+paths:
+  /koperasi:
+    get:
+      tags:
+        - Student Portal Catalog & Ordering
+      summary: Render School Cooperative ordering catalog
+      description: >
+        Displays active cooperative product variants (`is_koperasi_product=True`, `sale_ok=True`, `active=True`) along
+        with the logged-in user's Student Data Bridge profile. Non-students see a notice banner with inputs disabled.
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: Filter by `product.template.koperasi_category`
+          schema:
+            $ref: "#/components/schemas/KoperasiCategory"
+        - name: search
+          in: query
+          required: false
+          description: Case-insensitive substring filter on product name (`ilike`)
+          schema:
+            type: string
+        - name: error
+          in: query
+          required: false
+          description: Optional validation error message to display in an alert banner
+          schema:
+            type: string
+      responses:
+        "200":
+          description: HTML cooperative catalog page (`school_koperasi.koperasi_catalog_page`)
+          content:
+            text/html:
+              schema:
+                type: string
+        "302":
+          $ref: "#/components/responses/LoginRedirect"
+        "303":
+          $ref: "#/components/responses/LoginRedirect"
+      operationId: school_get_koperasi
+  /koperasi/order/submit:
+    post:
+      tags:
+        - Student Portal Catalog & Ordering
+      summary: Submit and confirm a cooperative student order
+      description: >
+        Validates CSRF token, `partner.koperasi_is_student`, finite `qty_<product_id> > 0`, stock availability (`qty <=
+        free_qty` unless `is_preorder_item=True`), and `custom_name_<product_id>` for items requiring custom badge text.
+        Automatically confirms the order (`koperasi_status='waiting_payment'`) and posts the linked Customer Invoice.
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: "#/components/schemas/CooperativePortalOrderSubmitForm"
+            example:
+              csrf_token: a1b2c3d4e5f6csrf
+              payment_method_choice: transfer
+              qty_40: 1
+              custom_name_40: SITI AMINAH
+      responses:
+        "200":
+          description: >
+            Validation or eligibility failure re-renders `/koperasi` (`koperasi_catalog_page`) with a descriptive
+            `error_message` banner (e.g., non-student user, empty quantities, insufficient stock, or missing custom
+            badge name).
+          content:
+            text/html:
+              schema:
+                type: string
+        "302":
+          $ref: "#/components/responses/LoginRedirect"
+        "303":
+          description: Order created & confirmed; redirects to `/my/koperasi/orders/{order_id}?order_success=1`
+          headers:
+            Location:
+              schema:
+                type: string
+                example: /my/koperasi/orders/51?order_success=1
+        "400":
+          description: Missing or invalid Odoo CSRF token (`Session expired (invalid CSRF token)`)
+          content:
+            text/html:
+              schema:
+                type: string
+      operationId: school_post_koperasi_order_submit
+      parameters: []
+  /my/koperasi/orders:
+    get:
+      tags:
+        - Student Portal Order History & PDF
+      summary: List logged-in student's confirmed cooperative orders
+      parameters:
+        - name: sortby
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - date
+              - name
+            default: date
+      responses:
+        "200":
+          description: HTML order history page (`school_koperasi.portal_my_koperasi_orders`)
+          content:
+            text/html:
+              schema:
+                type: string
+        "302":
+          $ref: "#/components/responses/LoginRedirect"
+      operationId: school_get_my_koperasi_orders
+  /my/koperasi/orders/page/{page}:
+    get:
+      tags:
+        - Student Portal Order History & PDF
+      summary: Paginated student cooperative orders list
+      parameters:
+        - name: page
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: sortby
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - date
+              - name
+            default: date
+      responses:
+        "200":
+          description: Paginated HTML order history page (`school_koperasi.portal_my_koperasi_orders`)
+          content:
+            text/html:
+              schema:
+                type: string
+        "302":
+          $ref: "#/components/responses/LoginRedirect"
+      operationId: school_get_my_koperasi_orders_page_page
+  /my/koperasi/orders/{order_id}:
+    get:
+      tags:
+        - Student Portal Order History & PDF
+      summary: View cooperative order detail & invoice section
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: order_success
+          in: query
+          required: false
+          description: Truthy flag showing the post-submission success alert
+          schema:
+            type: string
+      responses:
+        "200":
+          description: HTML order detail page (`school_koperasi.portal_koperasi_order_detail`)
+          content:
+            text/html:
+              schema:
+                type: string
+        "302":
+          description: >
+            Unauthenticated users redirect to `/web/login`; unauthorized or nonexistent cooperative orders trigger
+            `AccessError` in `_get_koperasi_order_or_forbid` and redirect to `/my/koperasi/orders`.
+        "303":
+          description: Redirect to `/my/koperasi/orders` on ownership mismatch or missing order
+      operationId: school_get_my_koperasi_orders_order_id
+  /my/koperasi/orders/{order_id}/invoice/pdf:
+    get:
+      tags:
+        - Student Portal Order History & PDF
+      summary: Download official Cooperative Invoice PDF
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Rendered QWeb PDF document (`school_koperasi.action_report_koperasi_invoice`)
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+                example: attachment; filename="Invoice_INV_2026_00001.pdf"
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "302":
+          description: Redirect to `/my/koperasi/orders` (forbidden/not found) or `/web/login` (unauthenticated)
+        "303":
+          description: Redirect to `/my/koperasi/orders` on `AccessError`
+        "404":
+          description: Linked cooperative invoice is missing or not in `'posted'` state
+      operationId: school_get_my_koperasi_orders_order_id_invoice_pdf
+  /web/session/authenticate:
+    post:
+      tags:
+        - Authentication & JSON-RPC
+      summary: Authenticate Odoo session cookie via JSON-RPC
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonRpcSessionAuthRequest"
+      responses:
+        "200":
+          description: JSON-RPC response containing authenticated uid and session context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonRpcResponse"
+      operationId: school_post_web_session_authenticate
+      parameters: []
+  /web/dataset/call_kw/res.partner/name_search:
+    post:
+      tags:
+        - Cooperative RPC Models
+      summary: Search active student contacts via Student Bridge domain
+      description: >
+        Staff/Dual-Role Staff queries `res.partner` with `domain: [["koperasi_is_student", "=", True]]` for Walk-in
+        Cooperative Orders. Uses `_search_koperasi_is_student`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonRpcCallKwRequest"
+            example:
+              jsonrpc: "2.0"
+              method: call
+              id: 1
+              params:
+                model: res.partner
+                method: name_search
+                args: []
+                kwargs:
+                  name: Dewi
+                  domain:
+                    - - koperasi_is_student
+                      - "="
+                      - true
+                  limit: 20
+      responses:
+        "200":
+          description: JSON-RPC result containing matching `[id, display_name]` pairs or JSON-RPC error object
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonRpcResponse"
+      operationId: school_post_web_dataset_call_kw_res_partner_name_search
+      parameters: []
+  /web/dataset/call_kw/sale.order/search_read:
+    post:
+      tags:
+        - Cooperative RPC Models
+      summary: Search and read cooperative orders (Staff only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonRpcCallKwRequest"
+            example:
+              jsonrpc: "2.0"
+              method: call
+              id: 2
+              params:
+                model: sale.order
+                method: search_read
+                args:
+                  - - - is_koperasi_order
+                      - "="
+                      - true
+                  - - name
+                    - partner_id
+                    - student_nis
+                    - student_class
+                    - student_major
+                    - student_cohort
+                    - payment_method_choice
+                    - koperasi_status
+                    - koperasi_invoice_id
+                    - koperasi_payment_state
+                    - amount_total
+                kwargs:
+                  limit: 50
+      responses:
+        "200":
+          description: JSON-RPC list of `CooperativeOrder` records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonRpcResponse"
+      operationId: school_post_web_dataset_call_kw_sale_order_search_read
+      parameters: []
+  /web/dataset/call_button/sale.order/action_confirm:
+    post:
+      tags:
+        - Cooperative RPC Models
+      summary: Confirm walk-in cooperative order & auto-post invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonRpcCallKwRequest"
+            example:
+              jsonrpc: "2.0"
+              method: call
+              id: 3
+              params:
+                model: sale.order
+                method: action_confirm
+                args:
+                  - - 51
+                kwargs: {}
+      responses:
+        "200":
+          description: Confirmation result or `ValidationError` payload inside `error.data`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonRpcResponse"
+      operationId: school_post_web_dataset_call_button_sale_order_action_confirm
+      parameters: []
+  /web/dataset/call_button/account.move/action_verify_register_payment:
+    post:
+      tags:
+        - Cooperative RPC Models
+      summary: Launch Cash/Bank payment verification wizard for Cooperative Invoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonRpcCallKwRequest"
+            example:
+              jsonrpc: "2.0"
+              method: call
+              id: 4
+              params:
+                model: account.move
+                method: action_verify_register_payment
+                args:
+                  - - 120
+                kwargs: {}
+      responses:
+        "200":
+          description: Window action dictionary targeting `account.payment.register` with pre-selected Cash/Bank journal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonRpcResponse"
+      operationId: school_post_web_dataset_call_button_account_move_action_verify_register_payment
+      parameters: []
+  /web/dataset/call_button/stock.picking/button_validate:
+    post:
+      tags:
+        - Cooperative RPC Models
+      summary: Validate outgoing cooperative pickup (enforces Payment Gate) or incoming PO receipt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JsonRpcCallKwRequest"
+            example:
+              jsonrpc: "2.0"
+              method: call
+              id: 5
+              params:
+                model: stock.picking
+                method: button_validate
+                args:
+                  - - 85
+                kwargs: {}
+      responses:
+        "200":
+          description: >
+            Validation result (or backorder wizard action). Raises `UserError` inside `error` if
+            `is_koperasi_pickup=True` and linked invoice is not `paid` / `in_payment`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JsonRpcResponse"
+      operationId: school_post_web_dataset_call_button_stock_picking_button_validate
+      parameters: []
+  /api/v1/koperasi/me:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__me
+      summary: GET /me
+      description: "Authenticated session required. Students can access only their own orders/invoices. "
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestProfile"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: false
+  /api/v1/koperasi/products:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__products
+      summary: GET /products
+      description: "Authenticated session required. Students can access only their own orders/invoices. "
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KoperasiRestProduct"
+                  meta:
+                    $ref: "#/components/schemas/KoperasiRestMeta"
+                required:
+                  - success
+                  - data
+                  - meta
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: false
+    post:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_post__products
+      summary: POST /products
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role.
+        Mutations are atomic and replay-safe per session user/company and Idempotency-Key. Same key with different
+        payload/operation returns 422. "
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: csrf_token
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Native Odoo HTTP CSRF token; send the same token in header and query.
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestProduct"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KoperasiRestProductInput"
+  /api/v1/koperasi/students:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__students
+      summary: GET /students
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role. "
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KoperasiRestStudent"
+                  meta:
+                    $ref: "#/components/schemas/KoperasiRestMeta"
+                required:
+                  - success
+                  - data
+                  - meta
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+  /api/v1/koperasi/orders:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__orders
+      summary: GET /orders
+      description: "Authenticated session required. Students can access only their own orders/invoices. "
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KoperasiRestOrder"
+                  meta:
+                    $ref: "#/components/schemas/KoperasiRestMeta"
+                required:
+                  - success
+                  - data
+                  - meta
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: false
+    post:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_post__orders
+      summary: POST /orders
+      description: Authenticated session required. Students can access only their own orders/invoices. Mutations are atomic
+        and replay-safe per session user/company and Idempotency-Key. Same key with different payload/operation returns
+        422. partner_id is staff-only; students must omit it. Server fixes identity and prices; only active enrolled
+        students and cooperative active products are eligible. Confirmation/invoice posting uses existing native
+        workflow.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: csrf_token
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Native Odoo HTTP CSRF token; send the same token in header and query.
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestOrder"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: false
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KoperasiRestOrderInput"
+  /api/v1/koperasi/invoices:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__invoices
+      summary: GET /invoices
+      description: "Authenticated session required. Students can access only their own orders/invoices. "
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KoperasiRestInvoice"
+                  meta:
+                    $ref: "#/components/schemas/KoperasiRestMeta"
+                required:
+                  - success
+                  - data
+                  - meta
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: false
+  /api/v1/koperasi/pickings:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__pickings
+      summary: GET /pickings
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role. "
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: kind
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KoperasiRestPicking"
+                  meta:
+                    $ref: "#/components/schemas/KoperasiRestMeta"
+                required:
+                  - success
+                  - data
+                  - meta
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+  /api/v1/koperasi/purchases:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__purchases
+      summary: GET /purchases
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role. "
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KoperasiRestPurchase"
+                  meta:
+                    $ref: "#/components/schemas/KoperasiRestMeta"
+                required:
+                  - success
+                  - data
+                  - meta
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+    post:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_post__purchases
+      summary: POST /purchases
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role.
+        Mutations are atomic and replay-safe per session user/company and Idempotency-Key. Same key with different
+        payload/operation returns 422. "
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: csrf_token
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Native Odoo HTTP CSRF token; send the same token in header and query.
+      responses:
+        "201":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestPurchase"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KoperasiRestPurchaseInput"
+  /api/v1/koperasi/journals:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__journals
+      summary: GET /journals
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role. "
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KoperasiRestJournal"
+                  meta:
+                    $ref: "#/components/schemas/KoperasiRestMeta"
+                required:
+                  - success
+                  - data
+                  - meta
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+  /api/v1/koperasi/suppliers:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__suppliers
+      summary: GET /suppliers
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role. "
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KoperasiRestSupplier"
+                  meta:
+                    $ref: "#/components/schemas/KoperasiRestMeta"
+                required:
+                  - success
+                  - data
+                  - meta
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+  /api/v1/koperasi/products/{id}:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__products__id_
+      summary: GET /products/{id}
+      description: "Authenticated session required. Students can access only their own orders/invoices. "
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestProduct"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: false
+    patch:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_patch__products__id_
+      summary: PATCH /products/{id}
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role.
+        Mutations are atomic and replay-safe per session user/company and Idempotency-Key. Same key with different
+        payload/operation returns 422. "
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: csrf_token
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Native Odoo HTTP CSRF token; send the same token in header and query.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestProduct"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KoperasiRestProductPatch"
+  /api/v1/koperasi/orders/{id}:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__orders__id_
+      summary: GET /orders/{id}
+      description: "Authenticated session required. Students can access only their own orders/invoices. "
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestOrder"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: false
+  /api/v1/koperasi/invoices/{id}:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__invoices__id_
+      summary: GET /invoices/{id}
+      description: "Authenticated session required. Students can access only their own orders/invoices. "
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestInvoice"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: false
+  /api/v1/koperasi/pickings/{id}:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__pickings__id_
+      summary: GET /pickings/{id}
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role. "
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestPicking"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+  /api/v1/koperasi/purchases/{id}:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__purchases__id_
+      summary: GET /purchases/{id}
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role. "
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestPurchase"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+  /api/v1/koperasi/orders/{id}/confirm:
+    post:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_post__orders__id__confirm
+      summary: POST /orders/{id}/confirm
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role.
+        Mutations are atomic and replay-safe per session user/company and Idempotency-Key. Same key with different
+        payload/operation returns 422. "
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: csrf_token
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Native Odoo HTTP CSRF token; send the same token in header and query.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestOrder"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KoperasiRestEmpty"
+  /api/v1/koperasi/orders/{id}/cancel:
+    post:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_post__orders__id__cancel
+      summary: POST /orders/{id}/cancel
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role.
+        Mutations are atomic and replay-safe per session user/company and Idempotency-Key. Same key with different
+        payload/operation returns 422. "
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: csrf_token
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Native Odoo HTTP CSRF token; send the same token in header and query.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestOrder"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KoperasiRestEmpty"
+  /api/v1/koperasi/invoices/{id}/pdf:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_get__invoices__id__pdf
+      summary: GET /invoices/{id}/pdf
+      description: "Authenticated session required. Students can access only their own orders/invoices. "
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Authorized cooperative invoice PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: false
+  /api/v1/koperasi/invoices/{id}/payments:
+    post:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_post__invoices__id__payments
+      summary: POST /invoices/{id}/payments
+      description: Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role.
+        Mutations are atomic and replay-safe per session user/company and Idempotency-Key. Same key with different
+        payload/operation returns 422. Native account.payment.register; partial/full payments reconcile the original
+        account.move. Journal must use invoice currency; FX requires native workflow. Never writes payment_state
+        directly. No proof upload.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: csrf_token
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Native Odoo HTTP CSRF token; send the same token in header and query.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestPayment"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KoperasiRestPaymentInput"
+  /api/v1/koperasi/pickings/{id}/validate:
+    post:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_post__pickings__id__validate
+      summary: POST /pickings/{id}/validate
+      description: Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role.
+        Mutations are atomic and replay-safe per session user/company and Idempotency-Key. Same key with different
+        payload/operation returns 422. Include every open move, using quantity=0 for unfulfilled items. Native payment
+        gate and backorder wizard remain mandatory. Lot/serial-tracked products return 422 and require the existing
+        native workflow.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: csrf_token
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Native Odoo HTTP CSRF token; send the same token in header and query.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestPicking"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KoperasiRestPickingInput"
+  /api/v1/koperasi/purchases/{id}/confirm:
+    post:
+      tags:
+        - Cooperative REST
+      operationId: koperasiRest_post__purchases__id__confirm
+      summary: POST /purchases/{id}/confirm
+      description: "Explicit Cooperative Staff role required. Academy administrator alone grants no implicit staff role.
+        Mutations are atomic and replay-safe per session user/company and Idempotency-Key. Same key with different
+        payload/operation returns 422. "
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 128
+        - name: X-CSRF-Token
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: csrf_token
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Native Odoo HTTP CSRF token; send the same token in header and query.
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiRestPurchase"
+                required:
+                  - success
+                  - data
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KoperasiRestEmpty"
+  /api/v1/koperasi/catalog:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiCatalog
+      summary: GET /products
+      description: Active enrolled student or authorized cooperative staff catalog. Same company, product, price and stock
+        policy as the canonical products service.
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/KoperasiCatalog"
+                  meta:
+                    $ref: "#/components/schemas/KoperasiRestMeta"
+                required:
+                  - success
+                  - data
+                  - meta
+                additionalProperties: false
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: false
+  /api/v1/koperasi/orders/{id}/invoice/pdf:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiOrderInvoicePdf
+      summary: GET /invoices/{id}/pdf
+      description: PDF for the posted native invoice of this order. The canonical order and invoice ownership/company checks
+        both apply. Foreign and missing records return 404; authentication is required. Same rendering implementation as
+        the existing invoice PDF endpoint.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Authorized cooperative invoice PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: false
+  /api/v1/koperasi/products/{id}/image:
+    get:
+      tags:
+        - Cooperative REST
+      operationId: koperasiProductImage
+      summary: GET /invoices/{id}/pdf
+      description: Private derived product image. Session, cooperative product and current company are checked. No public
+        attachment URL. Content-Disposition inline, nosniff, private/no-store.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Authorized cooperative invoice PDF
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+            image/gif:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Invalid request JSON; invalid/missing CSRF may instead return Odoo HTML before controller dispatch.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+            text/html:
+              schema:
+                type: string
+        "401":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "403":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "404":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "409":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        "422":
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+        default:
+          description: JSON error envelope. PostgreSQL concurrency exceptions remain eligible for Odoo transaction retry.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KoperasiRestError"
+      x-koperasi-staff-only: false
+components:
+  securitySchemes:
+    odooSessionCookie:
+      type: apiKey
+      in: cookie
+      name: session_id
+      description: Odoo HTTP-only session cookie obtained via `/web/login` or `/web/session/authenticate`.
+  responses:
+    LoginRedirect:
+      description: Redirect to `/web/login` when session is unauthenticated
+      headers:
+        Location:
+          schema:
+            type: string
+            example: /web/login
+  schemas:
+    PaymentMethodChoice:
+      type: string
+      enum:
+        - cash
+        - transfer
+      default: cash
+      description: "`cash` = Cash at Counter, `transfer` = Bank Transfer (counter verification without file upload)"
+    KoperasiStatus:
+      type: string
+      enum:
+        - draft
+        - waiting_payment
+        - ready_pickup
+        - partial_pickup
+        - picked_up
+        - cancelled
+    KoperasiCategory:
+      type: string
+      enum:
+        - uniform
+        - badge_class_major
+        - badge_name
+        - badge_logo
+        - tie_attribute
+        - stationery
+        - other
+    StudentBridgePayload:
+      type: object
+      description: Normalized read-only student payload resolved by `school.koperasi.student.bridge` from `school_academy`
+      properties:
+        is_student:
+          type: boolean
+        nis:
+          type: string
+          nullable: true
+        student_class:
+          type: string
+          nullable: true
+        major:
+          type: string
+          nullable: true
+        cohort:
+          type: string
+          nullable: true
+    CooperativePartnerFields:
+      type: object
+      description: Bridge fields exposed on `res.partner`
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        koperasi_is_student:
+          type: boolean
+        koperasi_student_nis:
+          type: string
+          nullable: true
+        koperasi_student_class:
+          type: string
+          nullable: true
+        koperasi_student_major:
+          type: string
+          nullable: true
+        koperasi_student_cohort:
+          type: string
+          nullable: true
+    CooperativeProduct:
+      type: object
+      description: Fields added to `product.template`
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+            - consu
+            - service
+            - combo
+        is_storable:
+          type: boolean
+        is_koperasi_product:
+          type: boolean
+        koperasi_category:
+          $ref: "#/components/schemas/KoperasiCategory"
+        requires_custom_name:
+          type: boolean
+        is_preorder_item:
+          type: boolean
+        invoice_policy:
+          type: string
+          enum:
+            - order
+            - delivery
+        list_price:
+          type: number
+          format: float
+    CooperativePortalOrderSubmitForm:
+      type: object
+      required:
+        - csrf_token
+      properties:
+        csrf_token:
+          type: string
+        payment_method_choice:
+          $ref: "#/components/schemas/PaymentMethodChoice"
+      additionalProperties:
+        description: >
+          Dynamic line fields parsed by `controllers/portal.py`: `qty_<product_id>` (float > 0) and
+          `custom_name_<product_id>` (string).
+        oneOf:
+          - type: number
+          - type: string
+    CooperativeOrderLine:
+      type: object
+      description: Cooperative fields on `sale.order.line`
+      properties:
+        id:
+          type: integer
+        product_id:
+          type: integer
+        product_uom_qty:
+          type: number
+          format: float
+        qty_delivered:
+          type: number
+          format: float
+        requires_custom_name:
+          type: boolean
+          readOnly: true
+        is_preorder_item:
+          type: boolean
+          readOnly: true
+        custom_name_text:
+          type: string
+          nullable: true
+        price_unit:
+          type: number
+          format: float
+        price_subtotal:
+          type: number
+          format: float
+    CooperativeOrder:
+      type: object
+      description: Cooperative fields on `sale.order`
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        partner_id:
+          type: integer
+        is_koperasi_order:
+          type: boolean
+        payment_method_choice:
+          $ref: "#/components/schemas/PaymentMethodChoice"
+        koperasi_status:
+          $ref: "#/components/schemas/KoperasiStatus"
+        student_nis:
+          type: string
+          readOnly: true
+          nullable: true
+        student_class:
+          type: string
+          readOnly: true
+          nullable: true
+        student_major:
+          type: string
+          readOnly: true
+          nullable: true
+        student_cohort:
+          type: string
+          readOnly: true
+          nullable: true
+        koperasi_invoice_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        koperasi_payment_state:
+          type: string
+          enum:
+            - not_paid
+            - in_payment
+            - paid
+            - partial
+            - reversed
+            - invoicing_legacy
+            - blocked
+          readOnly: true
+        amount_total:
+          type: number
+          format: float
+        order_line:
+          type: array
+          items:
+            $ref: "#/components/schemas/CooperativeOrderLine"
+    CooperativeInvoice:
+      type: object
+      description: Cooperative fields on `account.move` (`move_type='out_invoice'`)
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        partner_id:
+          type: integer
+        is_koperasi_invoice:
+          type: boolean
+        koperasi_order_id:
+          type: integer
+          nullable: true
+        payment_method_choice:
+          $ref: "#/components/schemas/PaymentMethodChoice"
+        koperasi_status:
+          $ref: "#/components/schemas/KoperasiStatus"
+        student_nis:
+          type: string
+          readOnly: true
+          nullable: true
+        student_class:
+          type: string
+          readOnly: true
+          nullable: true
+        student_major:
+          type: string
+          readOnly: true
+          nullable: true
+        student_cohort:
+          type: string
+          readOnly: true
+          nullable: true
+        payment_state:
+          type: string
+        state:
+          type: string
+          enum:
+            - draft
+            - posted
+            - cancel
+    CooperativePicking:
+      type: object
+      description: Cooperative pickup and restock receipt extensions on `stock.picking`
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        is_koperasi_pickup:
+          type: boolean
+          readOnly: true
+        is_koperasi_receipt:
+          type: boolean
+          readOnly: true
+        koperasi_order_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        koperasi_invoice_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        koperasi_payment_state:
+          type: string
+          nullable: true
+          readOnly: true
+        student_nis:
+          type: string
+          nullable: true
+          readOnly: true
+        student_class:
+          type: string
+          nullable: true
+          readOnly: true
+        student_major:
+          type: string
+          nullable: true
+          readOnly: true
+        student_cohort:
+          type: string
+          nullable: true
+          readOnly: true
+        state:
+          type: string
+          enum:
+            - draft
+            - waiting
+            - confirmed
+            - assigned
+            - done
+            - cancel
+    CooperativePurchaseOrder:
+      type: object
+      description: Cooperative restock extension on `purchase.order`
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        is_koperasi_purchase:
+          type: boolean
+    JsonRpcSessionAuthRequest:
+      type: object
+      required:
+        - jsonrpc
+        - method
+        - params
+      properties:
+        jsonrpc:
+          type: string
+          enum:
+            - "2.0"
+        method:
+          type: string
+          enum:
+            - call
+        id:
+          type: integer
+        params:
+          type: object
+          required:
+            - db
+            - login
+            - password
+          properties:
+            db:
+              type: string
+              example: test_school_academy_clean
+            login:
+              type: string
+            password:
+              type: string
+              format: password
+    JsonRpcCallKwRequest:
+      type: object
+      required:
+        - jsonrpc
+        - method
+        - params
+      properties:
+        jsonrpc:
+          type: string
+          enum:
+            - "2.0"
+        method:
+          type: string
+          enum:
+            - call
+        id:
+          type: integer
+        params:
+          type: object
+          required:
+            - model
+            - method
+            - args
+            - kwargs
+          properties:
+            model:
+              type: string
+            method:
+              type: string
+            args:
+              type: array
+              items: {}
+            kwargs:
+              type: object
+              additionalProperties: true
+    JsonRpcResponse:
+      type: object
+      properties:
+        jsonrpc:
+          type: string
+          enum:
+            - "2.0"
+        id:
+          type: integer
+          nullable: true
+        result: {}
+        error:
+          $ref: "#/components/schemas/ErrorResponse"
+    ErrorResponse:
+      type: object
+      description: Standard Odoo JSON-RPC exception envelope (e.g., ValidationError, UserError, AccessError)
+      properties:
+        code:
+          type: integer
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            name:
+              type: string
+              example: odoo.exceptions.UserError
+            message:
+              type: string
+              example: "Cannot validate item handover: The Cooperative Invoice for order S00051 is not fully paid yet."
+            arguments:
+              type: array
+              items:
+                type: string
+            debug:
+              type: string
+    KoperasiRestMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+        total_pages:
+          type: integer
+          minimum: 0
+      required:
+        - page
+        - per_page
+        - total
+        - total_pages
+      additionalProperties: false
+    KoperasiRestError:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - false
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details: {}
+          additionalProperties: false
+      required:
+        - success
+        - error
+      additionalProperties: false
+    KoperasiRestProfile:
+      type: object
+      properties:
+        user_id:
+          type: integer
+          minimum: 1
+        partner_id:
+          type: integer
+          minimum: 1
+        is_staff:
+          type: boolean
+        is_student:
+          type: boolean
+        nis:
+          type: string
+          nullable: true
+        student_class:
+          type: string
+          nullable: true
+        major:
+          type: string
+          nullable: true
+        cohort:
+          type: string
+          nullable: true
+      required:
+        - user_id
+        - partner_id
+        - is_staff
+        - is_student
+        - nis
+        - student_class
+        - major
+        - cohort
+      additionalProperties: false
+    KoperasiRestStudent:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        partner_id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        is_student:
+          type: boolean
+        nis:
+          type: string
+          nullable: true
+        student_class:
+          type: string
+          nullable: true
+        major:
+          type: string
+          nullable: true
+        cohort:
+          type: string
+          nullable: true
+      required:
+        - id
+        - partner_id
+        - name
+        - is_student
+        - nis
+        - student_class
+        - major
+        - cohort
+      additionalProperties: false
+    KoperasiRestProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+            - uniform
+            - badge_class_major
+            - badge_name
+            - badge_logo
+            - tie_attribute
+            - stationery
+            - other
+            - null
+          nullable: true
+        price:
+          type: number
+        currency_id:
+          type: integer
+          minimum: 1
+        free_qty:
+          type: number
+        is_preorder_item:
+          type: boolean
+        requires_custom_name:
+          type: boolean
+        is_storable:
+          type: boolean
+        template_id: &a6
+          type: integer
+          minimum: 1
+        category_label: &a1
+          type: string
+          nullable: true
+        currency: &a2
+          type: string
+        in_stock: &a3
+          type: boolean
+        image_url: *a1
+      required:
+        - id
+        - name
+        - category
+        - price
+        - currency_id
+        - free_qty
+        - is_preorder_item
+        - requires_custom_name
+        - is_storable
+        - template_id
+        - category_label
+        - currency
+        - in_stock
+        - image_url
+      additionalProperties: false
+    KoperasiRestProductInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        price:
+          type: number
+          minimum: 0
+        category:
+          $ref: "#/components/schemas/KoperasiCategory"
+        is_preorder_item:
+          type: boolean
+        requires_custom_name:
+          type: boolean
+        is_storable:
+          type: boolean
+      required:
+        - name
+        - price
+      additionalProperties: false
+    KoperasiRestProductPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        price:
+          type: number
+          minimum: 0
+        category:
+          $ref: "#/components/schemas/KoperasiCategory"
+        is_preorder_item:
+          type: boolean
+        requires_custom_name:
+          type: boolean
+        is_storable:
+          type: boolean
+      required: []
+      additionalProperties: false
+    KoperasiRestItemInput:
+      type: object
+      properties:
+        product_id:
+          type: integer
+          minimum: 1
+        quantity:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+        custom_name:
+          type: string
+          maxLength: 200
+          nullable: true
+        qty:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+        custom_name_text:
+          type: string
+          maxLength: 200
+          nullable: true
+      required:
+        - product_id
+      additionalProperties: false
+      anyOf:
+        - required:
+            - quantity
+        - required:
+            - qty
+      description: quantity/qty and custom_name/custom_name_text are aliases. Supply either spelling or equal normalized
+        values. Boolean, nonfinite, zero and negative quantities and conflicting aliases are rejected before side
+        effects and idempotency fingerprinting. Missing custom text defaults to empty; surrounding whitespace is
+        normalized.
+    KoperasiRestOrderInput:
+      type: object
+      properties:
+        partner_id:
+          type: integer
+          minimum: 1
+        payment_method_choice:
+          $ref: "#/components/schemas/PaymentMethodChoice"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KoperasiRestItemInput"
+          minItems: 1
+          maxItems: 100
+      required:
+        - items
+      additionalProperties: false
+    KoperasiRestOrderLine:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        product_id:
+          type: integer
+          minimum: 1
+        quantity:
+          type: number
+        qty_delivered:
+          type: number
+        custom_name:
+          type: string
+          nullable: true
+        price_unit:
+          type: number
+        subtotal:
+          type: number
+        qty: &a4
+          type: number
+        product_name: *a2
+        qty_remaining:
+          type: number
+          minimum: 0
+        custom_name_text: *a1
+        requires_custom_name: *a3
+        is_preorder_item: *a3
+        price_subtotal: *a4
+      required:
+        - id
+        - product_id
+        - quantity
+        - qty_delivered
+        - custom_name
+        - price_unit
+        - subtotal
+        - qty
+        - product_name
+        - qty_remaining
+        - custom_name_text
+        - requires_custom_name
+        - is_preorder_item
+        - price_subtotal
+      additionalProperties: false
+    KoperasiRestOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        partner_id:
+          type: integer
+          minimum: 1
+        state:
+          type: string
+        koperasi_status:
+          $ref: "#/components/schemas/KoperasiStatus"
+        payment_method_choice:
+          $ref: "#/components/schemas/PaymentMethodChoice"
+        amount_total:
+          type: number
+        currency_id:
+          type: integer
+          minimum: 1
+        invoice_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        payment_state:
+          type: string
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/KoperasiRestOrderLine"
+        date_order:
+          type: string
+          format: date-time
+          nullable: true
+        koperasi_status_label: *a2
+        payment_method_label: *a2
+        currency: *a2
+        item_count:
+          type: integer
+          minimum: 0
+        student:
+          $ref: "#/components/schemas/KoperasiOrderStudent"
+        counter_instruction: *a2
+        pickup_notice: *a2
+        payment_state_label: *a1
+        invoice:
+          type: object
+          properties:
+            id:
+              type: integer
+              minimum: 1
+            name:
+              type: string
+            order_id:
+              type: integer
+              minimum: 1
+              nullable: true
+            state:
+              type: string
+              enum:
+                - draft
+                - posted
+                - cancel
+            payment_state:
+              type: string
+            currency_id:
+              type: integer
+              minimum: 1
+            amount_total:
+              type: number
+            amount_residual:
+              type: number
+            invoice_pdf_url:
+              type: string
+            payments:
+              type: array
+              items:
+                type: object
+                properties:
+                  partial_id:
+                    type: integer
+                    minimum: 1
+                  payment_id:
+                    type: integer
+                    minimum: 1
+                    nullable: true
+                  amount:
+                    type: number
+                  currency_id:
+                    type: integer
+                    minimum: 1
+                  date:
+                    type: string
+                    format: date
+                required:
+                  - partial_id
+                  - payment_id
+                  - amount
+                  - currency_id
+                  - date
+                additionalProperties: false
+            invoice_date:
+              type: string
+              format: date
+              nullable: true
+            currency: &a5
+              type: string
+            payment_state_label: *a5
+            pdf_url: *a5
+          required:
+            - id
+            - name
+            - order_id
+            - state
+            - payment_state
+            - currency_id
+            - amount_total
+            - amount_residual
+            - invoice_pdf_url
+            - payments
+            - invoice_date
+            - currency
+            - payment_state_label
+          additionalProperties: false
+          nullable: true
+      required:
+        - id
+        - name
+        - partner_id
+        - state
+        - koperasi_status
+        - payment_method_choice
+        - amount_total
+        - currency_id
+        - invoice_id
+        - payment_state
+        - lines
+        - date_order
+        - koperasi_status_label
+        - payment_method_label
+        - currency
+        - item_count
+        - student
+        - counter_instruction
+        - pickup_notice
+        - payment_state_label
+        - invoice
+      additionalProperties: false
+    KoperasiRestInvoice:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        order_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        state:
+          type: string
+          enum:
+            - draft
+            - posted
+            - cancel
+        payment_state:
+          type: string
+        currency_id:
+          type: integer
+          minimum: 1
+        amount_total:
+          type: number
+        amount_residual:
+          type: number
+        invoice_pdf_url:
+          type: string
+        payments:
+          type: array
+          items:
+            type: object
+            properties:
+              partial_id:
+                type: integer
+                minimum: 1
+              payment_id:
+                type: integer
+                minimum: 1
+                nullable: true
+              amount:
+                type: number
+              currency_id:
+                type: integer
+                minimum: 1
+              date:
+                type: string
+                format: date
+            required:
+              - partial_id
+              - payment_id
+              - amount
+              - currency_id
+              - date
+            additionalProperties: false
+        invoice_date:
+          type: string
+          format: date
+          nullable: true
+        currency: *a2
+        payment_state_label: *a2
+        pdf_url: *a2
+      required:
+        - id
+        - name
+        - order_id
+        - state
+        - payment_state
+        - currency_id
+        - amount_total
+        - amount_residual
+        - invoice_pdf_url
+        - payments
+        - invoice_date
+        - currency
+        - payment_state_label
+      additionalProperties: false
+    KoperasiRestPaymentInput:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+        journal_id:
+          type: integer
+          minimum: 1
+      required:
+        - amount
+        - journal_id
+      additionalProperties: false
+    KoperasiRestPayment:
+      type: object
+      properties:
+        invoice:
+          $ref: "#/components/schemas/KoperasiRestInvoice"
+        payments:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                minimum: 1
+              amount:
+                type: number
+              state:
+                type: string
+            required:
+              - id
+              - amount
+              - state
+            additionalProperties: false
+      required:
+        - invoice
+        - payments
+      additionalProperties: false
+    KoperasiRestPicking:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        state:
+          type: string
+        kind:
+          type: string
+          enum:
+            - pickup
+            - receipt
+        order_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        backorder_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        moves:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                minimum: 1
+              product_id:
+                type: integer
+                minimum: 1
+              demand:
+                type: number
+              quantity:
+                type: number
+            required:
+              - id
+              - product_id
+              - demand
+              - quantity
+            additionalProperties: false
+      required:
+        - id
+        - name
+        - state
+        - kind
+        - order_id
+        - backorder_id
+        - moves
+      additionalProperties: false
+    KoperasiRestPickingInput:
+      type: object
+      properties:
+        create_backorder:
+          type: boolean
+        moves:
+          type: array
+          items:
+            type: object
+            properties:
+              move_id:
+                type: integer
+                minimum: 1
+              quantity:
+                type: number
+                minimum: 0
+            required:
+              - move_id
+              - quantity
+            additionalProperties: false
+          minItems: 1
+      required:
+        - moves
+      additionalProperties: false
+    KoperasiRestPurchase:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        partner_id:
+          type: integer
+          minimum: 1
+        state:
+          type: string
+        amount_total:
+          type: number
+        currency_id:
+          type: integer
+          minimum: 1
+        receipt_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                minimum: 1
+              product_id:
+                type: integer
+                minimum: 1
+              quantity:
+                type: number
+              price_unit:
+                type: number
+            required:
+              - id
+              - product_id
+              - quantity
+              - price_unit
+            additionalProperties: false
+      required:
+        - id
+        - name
+        - partner_id
+        - state
+        - amount_total
+        - currency_id
+        - receipt_ids
+        - lines
+      additionalProperties: false
+    KoperasiRestPurchaseInput:
+      type: object
+      properties:
+        partner_id:
+          type: integer
+          minimum: 1
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id:
+                type: integer
+                minimum: 1
+              quantity:
+                type: number
+                minimum: 0
+                exclusiveMinimum: true
+              price_unit:
+                type: number
+                minimum: 0
+            required:
+              - product_id
+              - quantity
+              - price_unit
+            additionalProperties: false
+          minItems: 1
+          maxItems: 100
+      required:
+        - partner_id
+        - items
+      additionalProperties: false
+    KoperasiRestJournal:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+            - bank
+            - cash
+        currency_id:
+          type: integer
+          minimum: 1
+      required:
+        - id
+        - name
+        - type
+        - currency_id
+      additionalProperties: false
+    KoperasiRestSupplier:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+      required:
+        - id
+        - name
+      additionalProperties: false
+    KoperasiRestEmpty:
+      type: object
+      properties: {}
+      required: []
+      additionalProperties: false
+    KoperasiOrderStudent:
+      type: object
+      properties:
+        partner_id: *a6
+        name: *a2
+        nis: *a1
+        student_class: *a1
+        major: *a1
+        cohort: *a1
+      required:
+        - partner_id
+        - name
+        - nis
+        - student_class
+        - major
+        - cohort
+      additionalProperties: false
+    KoperasiCatalogStudent:
+      type: object
+      properties:
+        partner_id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        nis: &a7
+          type: string
+          nullable: true
+        student_class: *a7
+        major: *a7
+        cohort: *a7
+        is_student: *a3
+      required:
+        - partner_id
+        - name
+        - nis
+        - student_class
+        - major
+        - cohort
+        - is_student
+      additionalProperties: false
+    KoperasiCatalog:
+      type: object
+      properties:
+        student:
+          $ref: "#/components/schemas/KoperasiCatalogStudent"
+        categories:
+          type: array
+          items:
+            type: object
+            properties:
+              value:
+                $ref: "#/components/schemas/KoperasiCategory"
+              label: *a2
+            required:
+              - value
+              - label
+            additionalProperties: false
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KoperasiRestProduct"
+      required:
+        - student
+        - categories
+        - items
+      additionalProperties: false

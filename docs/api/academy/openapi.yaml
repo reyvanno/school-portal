@@ -1,8 +1,22 @@
 openapi: 3.0.3
 info:
   title: Dokumentasi API Sistem Manajemen SMK — Odoo 19 dan Vue.js
-  version: 2.10.0-academy.p1p2p3p4p5.1
+  version: 2.11.0-academy.p1p2p3p4p5.koperasi.1
   description: >-
+    Runtime staging 8070 verified: Academy 19.0.1.16.1 (P1-P5), Library 19.0.1.2.1, Koperasi 19.0.1.3.0, PostgreSQL
+    16.16. Statements below that describe candidate/older deployment phases are preserved as history; per-operation
+    design/historical markers remain authoritative.
+
+
+    The owner-approved Koperasi integration of 14 December 2026 supersedes the historical 20 November exclusion for
+    Koperasi only. Other design/historical operations retain their existing status. The authoritative Koperasi contract
+    remains openapi-koperasi.yaml.
+
+
+    Current integration candidate targets Academy 19.0.1.16.1, retaining P1-P5. Deployment statements for 19.0.1.16.0
+    below describe the prior runtime; candidate publication is gated on actual integration deployment.
+
+
     KONTRAK API UTAMA FRONTEND — Academy P1–P5 sudah terdeploy dan tervalidasi pada staging 8070. Operasi berstatus
     design atau historical_not_active tetap merupakan rancangan atau referensi historis; bukan jaminan endpoint aktif.
 
@@ -69,26 +83,36 @@ info:
     KEPEMILIKAN KONTRAK LIBRARY: Subset Library legacy dalam dokumen ini dipertahankan untuk kompatibilitas historis.
     Kontrak Library existing yang authoritative tetap openapi-library.yaml 2.1.0; perubahan P1–P5 tidak mengubah kontrak
     Library atau Koperasi.
+
+    Integrasi Koperasi: kewajiban native account.move pada proyeksi school.finance.obligation; pembayaran lintas layar
+    memakai operasi/idempotency yang sama. Seluruh fitur Academy P1–P5 dipertahankan. Tidak mengonversi nominal tagihan
+    Academy atau denda Library.
   contact:
     name: Tim Pengembang Sistem SMK
   x-contract-family: academy-cumulative-p1-p2-p3-p4-p5
-  x-module-version: 19.0.1.16.0
-  x-baseline: Kumulatif dari staging P1-P3 19.0.1.14.0 / OpenAPI 2.8.0; kandidat P1-P5 SHA256
-    a0f6fa730b7f0f965aae33c8242dedcfc27514b737663f439c05df3995608dab.
+  x-module-version: 19.0.1.16.1
+  x-baseline: Existing deployed Academy P1-P5 19.0.1.16.0 / OpenAPI 2.10.0 plus the validated PG16 Koperasi integration;
+    prior references are preserved in x-previous-baseline.
   x-implementation-status: deployed_staging
   x-previous-contract-baseline: Kumulatif dari P1–P2 19.0.1.13.0; menggantikan kontrak frontend utama 2.5.0 setelah deployment P1–P3 19.0.1.14.0.
-  x-deployment-status: ACADEMY_P1_P5_STAGING_DEPLOYMENT_PASS_FRONTEND_WRITES_RELEASED
+  x-deployment-status: implemented-staging-8070-frontend-writes-released
+  x-previous-deployed-contract: 2.10.0-academy.p1p2p3p4p5.1
+  x-runtime-module-targets:
+    school_academy: 19.0.1.16.1
+    school_library: 19.0.1.2.1
+    school_koperasi: 19.0.1.3.0
+  x-previous-baseline: Kumulatif dari staging P1-P3 19.0.1.14.0 / OpenAPI 2.8.0; kandidat P1-P5 SHA256
+    a0f6fa730b7f0f965aae33c8242dedcfc27514b737663f439c05df3995608dab.
 servers:
   - url: https://sizing-prodigy-canister.ngrok-free.dev
-    description: Staging 8070 aktif; Basic Auth existing + sesi Odoo/CSRF
+    description: "Staging 8070: Basic Auth existing, Odoo session and CSRF; deployed Academy P1–P5, Library and Koperasi"
     x-basic-auth-required: true
   - url: http://127.0.0.1:8070
-    description: Staging lokal pada host owner
+    description: Staging host owner, loopback only
   - url: /
     description: Origin yang sama untuk Vue.js dan API melalui reverse proxy yang diarahkan ke staging 8070.
   - url: http://localhost:8069
-    description: Referensi historis kontrak 2.5.0; environment terpisah, bukan server Academy staging. Jangan gunakan untuk
-      integrasi staging.
+    description: Historical developer reference only. Active staging uses 8070; this deployment never targets 8069.
     x-historical: true
 tags:
   - name: Autentikasi
@@ -196,6 +220,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       security: []
+      parameters: []
   /api/v1/auth/logout:
     post:
       tags:
@@ -274,6 +299,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/auth/me:
     get:
       tags:
@@ -346,6 +372,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/auth/change-password:
     post:
       tags:
@@ -429,6 +456,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/accounts:
     get:
       tags:
@@ -612,6 +640,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/accounts/{id}/credential-slip:
     get:
       tags:
@@ -1136,6 +1165,7 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
       x-implementation-status: implemented
       x-deployed-module-version: 19.0.1.14.0
+      parameters: []
   /api/v1/academy/students/{id}:
     get:
       tags:
@@ -1495,6 +1525,7 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
       x-implementation-status: implemented
       x-deployed-module-version: 19.0.1.14.0
+      parameters: []
   /api/v1/academy/teachers/{id}:
     get:
       tags:
@@ -1849,6 +1880,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/academy/departments/{id}:
     get:
       tags:
@@ -2198,6 +2230,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/academy/classes/{id}:
     get:
       tags:
@@ -2547,6 +2580,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/academy/academic-years/{id}:
     get:
       tags:
@@ -2903,6 +2937,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/academy/semesters/{id}:
     get:
       tags:
@@ -3259,6 +3294,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/academy/subjects/{id}:
     get:
       tags:
@@ -3631,6 +3667,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/academy/teaching-assignments/{id}:
     get:
       tags:
@@ -3978,6 +4015,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/academy/homeroom-assignments/{id}:
     get:
       tags:
@@ -4349,6 +4387,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/academy/class-enrollments/{id}:
     get:
       tags:
@@ -4732,6 +4771,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/academy/assignments/{id}:
     get:
       tags:
@@ -5147,6 +5187,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       x-implementation-status: implemented
+      parameters: []
   /api/v1/academy/grades/{id}:
     get:
       tags:
@@ -5742,6 +5783,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/academy/students/imports/{batch_id}/commit:
     post:
       tags:
@@ -6105,6 +6147,7 @@ paths:
       description: "REFERENSI HISTORIS: operasi ini tidak aktif pada kandidat school_academy 19.0.1.9.0. Respons/schema/role
         historis dipertahankan untuk dokumentasi kompatibilitas, bukan jaminan runtime. Tidak ada alias otomatis.
         Canonical memakai slot_id dan date serta validasi occurrence, bukan payload legacy langsung."
+      parameters: []
   /api/v1/attendance/sessions/{id}:
     get:
       tags:
@@ -7408,6 +7451,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/library/books/{id}:
     get:
       tags:
@@ -7752,6 +7796,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/library/books/{id}/copies:
     get:
       tags:
@@ -8121,6 +8166,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/library/loans/{id}:
     get:
       tags:
@@ -8733,6 +8779,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/cooperative/products:
     get:
       tags:
@@ -8915,6 +8962,7 @@ paths:
       deprecated: true
       description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
         aman untuk operasi ini.
+      parameters: []
   /api/v1/cooperative/products/{id}:
     get:
       tags:
@@ -9270,6 +9318,7 @@ paths:
       deprecated: true
       description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
         aman untuk operasi ini.
+      parameters: []
   /api/v1/cooperative/stock-moves:
     get:
       tags:
@@ -9467,6 +9516,7 @@ paths:
       deprecated: true
       description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
         aman untuk operasi ini.
+      parameters: []
   /api/v1/canteen/menus:
     get:
       tags:
@@ -9649,6 +9699,7 @@ paths:
       deprecated: true
       description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
         aman untuk operasi ini.
+      parameters: []
   /api/v1/canteen/menus/{id}:
     get:
       tags:
@@ -10004,6 +10055,7 @@ paths:
       deprecated: true
       description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
         aman untuk operasi ini.
+      parameters: []
   /api/v1/canteen/stock-moves:
     get:
       tags:
@@ -10202,6 +10254,7 @@ paths:
       deprecated: true
       description: Route lama belum aktif di staging. Migrasi ke /api/v1/commerce direncanakan pada Fase C/D; belum ada alias
         aman untuk operasi ini.
+      parameters: []
   /api/v1/cooperative/sales:
     get:
       tags:
@@ -10397,6 +10450,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
+      parameters: []
   /api/v1/cooperative/sales/{id}:
     get:
       tags:
@@ -10945,6 +10999,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
+      parameters: []
   /api/v1/canteen/sales/{id}:
     get:
       tags:
@@ -11494,6 +11549,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       deprecated: true
+      parameters: []
     get:
       tags:
         - Kantin
@@ -12177,6 +12233,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
       security: []
+      parameters: []
   /api/v1/academy/schedule-slots:
     get:
       tags:
@@ -12344,6 +12401,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
       x-csrf-required: true
+      parameters: []
   /api/v1/academy/schedule-slots/{slot_id}:
     get:
       tags:
@@ -12642,6 +12700,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
       x-csrf-required: true
+      parameters: []
   /api/v1/academy/my-schedule:
     get:
       tags:
@@ -13157,6 +13216,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
       x-csrf-required: true
+      parameters: []
   /api/v1/finance/spp/bills:
     get:
       tags:
@@ -13313,6 +13373,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
       x-csrf-required: true
+      parameters: []
   /api/v1/finance/spp/bills/{bill_id}:
     get:
       tags:
@@ -13543,6 +13604,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
       x-csrf-required: true
+      parameters: []
   /api/v1/finance/spp/payments/{payment_id}/reverse:
     post:
       tags:
@@ -14288,6 +14350,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
       x-csrf-required: true
+      parameters: []
   /api/v1/academy/spp/bills:
     get:
       tags:
@@ -14444,6 +14507,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
       x-csrf-required: true
+      parameters: []
   /api/v1/academy/spp/bills/{bill_id}:
     get:
       tags:
@@ -14674,6 +14738,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
       x-csrf-required: true
+      parameters: []
   /api/v1/academy/spp/payments/{payment_id}/reverse:
     post:
       tags:
@@ -15332,6 +15397,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/commerce/units:
     get:
       tags:
@@ -15500,6 +15566,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/commerce/units/{unit_id}:
     get:
       tags:
@@ -15753,6 +15820,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/commerce/staff-assignments/{assignment_id}:
     patch:
       tags:
@@ -16009,6 +16077,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/commerce/products:
     post:
       tags:
@@ -16086,6 +16155,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+      parameters: []
   /api/v1/commerce/products/{product_id}/stock-movements:
     post:
       tags:
@@ -16586,6 +16656,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
+      parameters: []
   /api/v2/academy/teacher-competencies/{record_id}:
     get:
       tags:
@@ -17109,6 +17180,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
+      parameters: []
   /api/v2/academy/teaching-assignments/{record_id}:
     get:
       tags:
@@ -17698,6 +17770,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
+      parameters: []
   /api/v2/academy/schedule-slots/{slot_id}:
     get:
       tags:
@@ -18231,6 +18304,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
+      parameters: []
   /api/v2/academy/learning-assignments:
     get:
       tags:
@@ -18500,6 +18574,7 @@ paths:
           $ref: "#/components/responses/AcademyConflict"
         "422":
           $ref: "#/components/responses/AcademyValidationError"
+      parameters: []
   /api/v2/academy/learning-assignments/{assignment_id}:
     get:
       tags:
@@ -19329,6 +19404,7 @@ paths:
           $ref: "#/components/responses/AcademyConflict"
         "422":
           $ref: "#/components/responses/AcademyValidationError"
+      parameters: []
   /api/v2/academy/gradebooks:
     get:
       tags:
@@ -19539,6 +19615,7 @@ paths:
           $ref: "#/components/responses/AcademyConflict"
         "422":
           $ref: "#/components/responses/AcademyValidationError"
+      parameters: []
   /api/v2/academy/gradebooks/{gradebook_id}:
     get:
       tags:
@@ -20453,6 +20530,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
+      parameters: []
   /api/v1/academy/fees/bills/{bill_id}:
     get:
       tags:
@@ -20820,6 +20898,7 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IntegratedError"
+      parameters: []
   /api/v1/academy/fees/payments/{payment_id}/reverse:
     post:
       tags:
@@ -21108,6 +21187,7 @@ paths:
           $ref: "#/components/responses/AcademyConflict"
         "422":
           $ref: "#/components/responses/AcademyValidationError"
+      parameters: []
   /api/v1/academy/attendance/sessions/{session_id}:
     get:
       tags:
@@ -22540,6 +22620,7 @@ paths:
               - academy
               - spp
               - library
+              - koperasi
       responses:
         "200":
           description: Berhasil; record ledger asal tetap authoritative.
@@ -22615,7 +22696,12 @@ paths:
       description: CSRF wajib. Idempotency-Key header atau idempotency_key body wajib dan harus konsisten. Satu kunci disimpan
         per upaya pembayaran dan dipakai ulang saat retry; kunci baru untuk cicilan berbeda. Academy fee memerlukan
         alokasi eksplisit. cash/bank_transfer untuk Academy/SPP; qris/other tambahan hanya Library. Refund/reversal
-        tidak diubah.
+        tidak diubah. Koperasi uses account.move and native Accounting payments. journal_id is required for an explicit
+        journal; common forms may omit it and select cash/bank using method. Reuse the same key, amount and journal
+        across Koperasi and integrated views. Accounting history contains invoice-specific reconciliation allocations,
+        not copied receipts. reference is accepted for common-form compatibility; the native payment memo remains the
+        invoice reference. Native payment receipts use payment_id; allocation amounts remain authoritative for this
+        invoice.
       x-roles:
         - academic_admin
         - finance_staff
@@ -22642,43 +22728,68 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                amount:
-                  type: number
-                  exclusiveMinimum: true
-                  minimum: 0
-                method:
-                  type: string
-                  enum:
-                    - cash
-                    - bank_transfer
-                    - qris
-                    - other
-                reference:
-                  type: string
-                idempotency_key:
-                  type: string
-                  minLength: 1
-                  maxLength: 200
-                allocations:
-                  type: array
-                  items:
-                    type: object
-                    properties:
-                      line_id:
-                        type: integer
-                      amount:
-                        type: number
-                    required:
-                      - line_id
-                      - amount
-                    additionalProperties: false
-              required:
-                - amount
-                - method
-                - reference
-              additionalProperties: false
+              anyOf:
+                - type: object
+                  properties:
+                    amount:
+                      type: number
+                      exclusiveMinimum: true
+                      minimum: 0
+                    method:
+                      type: string
+                      enum:
+                        - cash
+                        - bank_transfer
+                        - qris
+                        - other
+                    reference:
+                      type: string
+                    idempotency_key:
+                      type: string
+                      minLength: 1
+                      maxLength: 200
+                    allocations:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          line_id:
+                            type: integer
+                          amount:
+                            type: number
+                        required:
+                          - line_id
+                          - amount
+                        additionalProperties: false
+                  required:
+                    - amount
+                    - method
+                    - reference
+                  additionalProperties: false
+                - type: object
+                  properties:
+                    amount:
+                      type: number
+                      minimum: 0
+                      exclusiveMinimum: true
+                    journal_id:
+                      type: integer
+                      minimum: 1
+                    idempotency_key:
+                      type: string
+                      minLength: 1
+                      maxLength: 128
+                    method:
+                      type: string
+                      enum:
+                        - cash
+                        - bank_transfer
+                    reference:
+                      type: string
+                  required:
+                    - amount
+                    - journal_id
+                  additionalProperties: false
       responses:
         "200":
           description: Berhasil; record ledger asal tetap authoritative.
@@ -22695,7 +22806,9 @@ paths:
                     type: object
                     properties:
                       payment:
-                        $ref: "#/components/schemas/IntegratedPayment"
+                        oneOf:
+                          - $ref: "#/components/schemas/IntegratedPayment"
+                          - $ref: "#/components/schemas/KoperasiRestPayment"
                       obligation:
                         $ref: "#/components/schemas/IntegratedObligation"
                     required:
@@ -23081,6 +23194,7 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
       x-implementation-status: implemented
       x-deployed-module-version: 19.0.1.14.0
+      parameters: []
   /api/v2/academy/learning-assignments/{assignment_id}/materials:
     get:
       operationId: academy_learning_materials_list
@@ -28368,6 +28482,7 @@ components:
             - academy
             - spp
             - library
+            - koperasi
         source_id:
           type: integer
         source_reference:
@@ -28395,11 +28510,18 @@ components:
         payments:
           type: array
           items:
-            $ref: "#/components/schemas/IntegratedPayment"
+            oneOf:
+              - $ref: "#/components/schemas/IntegratedPayment"
+              - $ref: "#/components/schemas/KoperasiAccountingAllocation"
         lines:
           type: array
           items:
             $ref: "#/components/schemas/IntegratedLine"
+        currency_code:
+          type: string
+          pattern: ^[A-Z]{3}$
+          description: IDR for Academy/SPP/Library per existing contracts; native invoice currency for Koperasi. Group totals by
+            currency; never convert or sum mixed currencies implicitly.
       required:
         - id
         - source
@@ -28891,6 +29013,924 @@ components:
           type: string
           format: date-time
           nullable: true
+    KoperasiAccountingAllocation:
+      type: object
+      properties:
+        partial_id:
+          type: integer
+          minimum: 1
+        payment_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        amount:
+          type: number
+        currency_id:
+          type: integer
+          minimum: 1
+        date:
+          type: string
+          format: date
+      required:
+        - partial_id
+        - payment_id
+        - amount
+        - currency_id
+        - date
+      additionalProperties: false
+    KoperasiRestMeta:
+      type: object
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        per_page:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+        total_pages:
+          type: integer
+          minimum: 0
+      required:
+        - page
+        - per_page
+        - total
+        - total_pages
+      additionalProperties: false
+    KoperasiRestError:
+      type: object
+      properties:
+        success:
+          type: boolean
+          enum:
+            - false
+        error:
+          type: object
+          required:
+            - code
+            - message
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details: {}
+          additionalProperties: false
+      required:
+        - success
+        - error
+      additionalProperties: false
+    KoperasiRestProfile:
+      type: object
+      properties:
+        user_id:
+          type: integer
+          minimum: 1
+        partner_id:
+          type: integer
+          minimum: 1
+        is_staff:
+          type: boolean
+        is_student:
+          type: boolean
+        nis:
+          type: string
+          nullable: true
+        student_class:
+          type: string
+          nullable: true
+        major:
+          type: string
+          nullable: true
+        cohort:
+          type: string
+          nullable: true
+      required:
+        - user_id
+        - partner_id
+        - is_staff
+        - is_student
+        - nis
+        - student_class
+        - major
+        - cohort
+      additionalProperties: false
+    KoperasiRestStudent:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        partner_id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        is_student:
+          type: boolean
+        nis:
+          type: string
+          nullable: true
+        student_class:
+          type: string
+          nullable: true
+        major:
+          type: string
+          nullable: true
+        cohort:
+          type: string
+          nullable: true
+      required:
+        - id
+        - partner_id
+        - name
+        - is_student
+        - nis
+        - student_class
+        - major
+        - cohort
+      additionalProperties: false
+    KoperasiRestProduct:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        category:
+          type: string
+          enum:
+            - uniform
+            - badge_class_major
+            - badge_name
+            - badge_logo
+            - tie_attribute
+            - stationery
+            - other
+            - null
+          nullable: true
+        price:
+          type: number
+        currency_id:
+          type: integer
+          minimum: 1
+        free_qty:
+          type: number
+        is_preorder_item:
+          type: boolean
+        requires_custom_name:
+          type: boolean
+        is_storable:
+          type: boolean
+        template_id:
+          type: integer
+          minimum: 1
+        category_label: &a33
+          type: string
+          nullable: true
+        currency:
+          type: string
+        in_stock:
+          type: boolean
+        image_url: *a33
+      required:
+        - id
+        - name
+        - category
+        - price
+        - currency_id
+        - free_qty
+        - is_preorder_item
+        - requires_custom_name
+        - is_storable
+        - template_id
+        - category_label
+        - currency
+        - in_stock
+        - image_url
+      additionalProperties: false
+    KoperasiRestProductInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        price:
+          type: number
+          minimum: 0
+        category:
+          $ref: "#/components/schemas/KoperasiCategory"
+        is_preorder_item:
+          type: boolean
+        requires_custom_name:
+          type: boolean
+        is_storable:
+          type: boolean
+      required:
+        - name
+        - price
+      additionalProperties: false
+    KoperasiRestProductPatch:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        price:
+          type: number
+          minimum: 0
+        category:
+          $ref: "#/components/schemas/KoperasiCategory"
+        is_preorder_item:
+          type: boolean
+        requires_custom_name:
+          type: boolean
+        is_storable:
+          type: boolean
+      required: []
+      additionalProperties: false
+    KoperasiRestItemInput:
+      type: object
+      properties:
+        product_id:
+          type: integer
+          minimum: 1
+        quantity:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+        custom_name:
+          type: string
+          maxLength: 200
+          nullable: true
+        qty:
+          type: number
+          exclusiveMinimum: true
+          minimum: 0
+        custom_name_text:
+          type: string
+          maxLength: 200
+          nullable: true
+      required:
+        - product_id
+      additionalProperties: false
+      anyOf:
+        - required:
+            - quantity
+        - required:
+            - qty
+      description: quantity/qty and custom_name/custom_name_text are aliases. Supply either spelling or equal normalized
+        values. Boolean, nonfinite, zero and negative quantities and conflicting aliases are rejected before side
+        effects and idempotency fingerprinting. Missing custom text defaults to empty; surrounding whitespace is
+        normalized.
+    KoperasiRestOrderInput:
+      type: object
+      properties:
+        partner_id:
+          type: integer
+          minimum: 1
+        payment_method_choice:
+          $ref: "#/components/schemas/PaymentMethodChoice"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KoperasiRestItemInput"
+          minItems: 1
+          maxItems: 100
+      required:
+        - items
+      additionalProperties: false
+    KoperasiRestOrderLine:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        product_id:
+          type: integer
+          minimum: 1
+        quantity:
+          type: number
+        qty_delivered:
+          type: number
+        custom_name:
+          type: string
+          nullable: true
+        price_unit:
+          type: number
+        subtotal:
+          type: number
+        qty: &a35
+          type: number
+        product_name:
+          type: string
+        qty_remaining:
+          type: number
+          minimum: 0
+        custom_name_text:
+          type: string
+          nullable: true
+        requires_custom_name: &a34
+          type: boolean
+        is_preorder_item: *a34
+        price_subtotal: *a35
+      required:
+        - id
+        - product_id
+        - quantity
+        - qty_delivered
+        - custom_name
+        - price_unit
+        - subtotal
+        - qty
+        - product_name
+        - qty_remaining
+        - custom_name_text
+        - requires_custom_name
+        - is_preorder_item
+        - price_subtotal
+      additionalProperties: false
+    KoperasiRestOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        partner_id:
+          type: integer
+          minimum: 1
+        state:
+          type: string
+        koperasi_status:
+          $ref: "#/components/schemas/KoperasiStatus"
+        payment_method_choice:
+          $ref: "#/components/schemas/PaymentMethodChoice"
+        amount_total:
+          type: number
+        currency_id:
+          type: integer
+          minimum: 1
+        invoice_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        payment_state:
+          type: string
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/KoperasiRestOrderLine"
+        date_order:
+          type: string
+          format: date-time
+          nullable: true
+        koperasi_status_label: &a36
+          type: string
+        payment_method_label: *a36
+        currency: *a36
+        item_count:
+          type: integer
+          minimum: 0
+        student:
+          $ref: "#/components/schemas/KoperasiOrderStudent"
+        counter_instruction: *a36
+        pickup_notice: *a36
+        payment_state_label:
+          type: string
+          nullable: true
+        invoice:
+          type: object
+          properties:
+            id:
+              type: integer
+              minimum: 1
+            name:
+              type: string
+            order_id:
+              type: integer
+              minimum: 1
+              nullable: true
+            state:
+              type: string
+              enum:
+                - draft
+                - posted
+                - cancel
+            payment_state:
+              type: string
+            currency_id:
+              type: integer
+              minimum: 1
+            amount_total:
+              type: number
+            amount_residual:
+              type: number
+            invoice_pdf_url:
+              type: string
+            payments:
+              type: array
+              items:
+                type: object
+                properties:
+                  partial_id:
+                    type: integer
+                    minimum: 1
+                  payment_id:
+                    type: integer
+                    minimum: 1
+                    nullable: true
+                  amount:
+                    type: number
+                  currency_id:
+                    type: integer
+                    minimum: 1
+                  date:
+                    type: string
+                    format: date
+                required:
+                  - partial_id
+                  - payment_id
+                  - amount
+                  - currency_id
+                  - date
+                additionalProperties: false
+            invoice_date:
+              type: string
+              format: date
+              nullable: true
+            currency: &a37
+              type: string
+            payment_state_label: *a37
+            pdf_url: *a37
+          required:
+            - id
+            - name
+            - order_id
+            - state
+            - payment_state
+            - currency_id
+            - amount_total
+            - amount_residual
+            - invoice_pdf_url
+            - payments
+            - invoice_date
+            - currency
+            - payment_state_label
+          additionalProperties: false
+          nullable: true
+      required:
+        - id
+        - name
+        - partner_id
+        - state
+        - koperasi_status
+        - payment_method_choice
+        - amount_total
+        - currency_id
+        - invoice_id
+        - payment_state
+        - lines
+        - date_order
+        - koperasi_status_label
+        - payment_method_label
+        - currency
+        - item_count
+        - student
+        - counter_instruction
+        - pickup_notice
+        - payment_state_label
+        - invoice
+      additionalProperties: false
+    KoperasiRestInvoice:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        order_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        state:
+          type: string
+          enum:
+            - draft
+            - posted
+            - cancel
+        payment_state:
+          type: string
+        currency_id:
+          type: integer
+          minimum: 1
+        amount_total:
+          type: number
+        amount_residual:
+          type: number
+        invoice_pdf_url:
+          type: string
+        payments:
+          type: array
+          items:
+            type: object
+            properties:
+              partial_id:
+                type: integer
+                minimum: 1
+              payment_id:
+                type: integer
+                minimum: 1
+                nullable: true
+              amount:
+                type: number
+              currency_id:
+                type: integer
+                minimum: 1
+              date:
+                type: string
+                format: date
+            required:
+              - partial_id
+              - payment_id
+              - amount
+              - currency_id
+              - date
+            additionalProperties: false
+        invoice_date:
+          type: string
+          format: date
+          nullable: true
+        currency: &a38
+          type: string
+        payment_state_label: *a38
+        pdf_url: *a38
+      required:
+        - id
+        - name
+        - order_id
+        - state
+        - payment_state
+        - currency_id
+        - amount_total
+        - amount_residual
+        - invoice_pdf_url
+        - payments
+        - invoice_date
+        - currency
+        - payment_state_label
+      additionalProperties: false
+    KoperasiRestPaymentInput:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+        journal_id:
+          type: integer
+          minimum: 1
+      required:
+        - amount
+        - journal_id
+      additionalProperties: false
+    KoperasiRestPayment:
+      type: object
+      properties:
+        invoice:
+          $ref: "#/components/schemas/KoperasiRestInvoice"
+        payments:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                minimum: 1
+              amount:
+                type: number
+              state:
+                type: string
+            required:
+              - id
+              - amount
+              - state
+            additionalProperties: false
+      required:
+        - invoice
+        - payments
+      additionalProperties: false
+    KoperasiRestPicking:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        state:
+          type: string
+        kind:
+          type: string
+          enum:
+            - pickup
+            - receipt
+        order_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        backorder_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        moves:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                minimum: 1
+              product_id:
+                type: integer
+                minimum: 1
+              demand:
+                type: number
+              quantity:
+                type: number
+            required:
+              - id
+              - product_id
+              - demand
+              - quantity
+            additionalProperties: false
+      required:
+        - id
+        - name
+        - state
+        - kind
+        - order_id
+        - backorder_id
+        - moves
+      additionalProperties: false
+    KoperasiRestPickingInput:
+      type: object
+      properties:
+        create_backorder:
+          type: boolean
+        moves:
+          type: array
+          items:
+            type: object
+            properties:
+              move_id:
+                type: integer
+                minimum: 1
+              quantity:
+                type: number
+                minimum: 0
+            required:
+              - move_id
+              - quantity
+            additionalProperties: false
+          minItems: 1
+      required:
+        - moves
+      additionalProperties: false
+    KoperasiRestPurchase:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        partner_id:
+          type: integer
+          minimum: 1
+        state:
+          type: string
+        amount_total:
+          type: number
+        currency_id:
+          type: integer
+          minimum: 1
+        receipt_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+                minimum: 1
+              product_id:
+                type: integer
+                minimum: 1
+              quantity:
+                type: number
+              price_unit:
+                type: number
+            required:
+              - id
+              - product_id
+              - quantity
+              - price_unit
+            additionalProperties: false
+      required:
+        - id
+        - name
+        - partner_id
+        - state
+        - amount_total
+        - currency_id
+        - receipt_ids
+        - lines
+      additionalProperties: false
+    KoperasiRestPurchaseInput:
+      type: object
+      properties:
+        partner_id:
+          type: integer
+          minimum: 1
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              product_id:
+                type: integer
+                minimum: 1
+              quantity:
+                type: number
+                minimum: 0
+                exclusiveMinimum: true
+              price_unit:
+                type: number
+                minimum: 0
+            required:
+              - product_id
+              - quantity
+              - price_unit
+            additionalProperties: false
+          minItems: 1
+          maxItems: 100
+      required:
+        - partner_id
+        - items
+      additionalProperties: false
+    KoperasiRestJournal:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+            - bank
+            - cash
+        currency_id:
+          type: integer
+          minimum: 1
+      required:
+        - id
+        - name
+        - type
+        - currency_id
+      additionalProperties: false
+    KoperasiRestSupplier:
+      type: object
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+      required:
+        - id
+        - name
+      additionalProperties: false
+    KoperasiRestEmpty:
+      type: object
+      properties: {}
+      required: []
+      additionalProperties: false
+    KoperasiOrderStudent:
+      type: object
+      properties:
+        partner_id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        nis: &a39
+          type: string
+          nullable: true
+        student_class: *a39
+        major: *a39
+        cohort: *a39
+      required:
+        - partner_id
+        - name
+        - nis
+        - student_class
+        - major
+        - cohort
+      additionalProperties: false
+    KoperasiCatalogStudent:
+      type: object
+      properties:
+        partner_id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+        nis: &a40
+          type: string
+          nullable: true
+        student_class: *a40
+        major: *a40
+        cohort: *a40
+        is_student:
+          type: boolean
+      required:
+        - partner_id
+        - name
+        - nis
+        - student_class
+        - major
+        - cohort
+        - is_student
+      additionalProperties: false
+    KoperasiCatalog:
+      type: object
+      properties:
+        student:
+          $ref: "#/components/schemas/KoperasiCatalogStudent"
+        categories:
+          type: array
+          items:
+            type: object
+            properties:
+              value:
+                $ref: "#/components/schemas/KoperasiCategory"
+              label:
+                type: string
+            required:
+              - value
+              - label
+            additionalProperties: false
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/KoperasiRestProduct"
+      required:
+        - student
+        - categories
+        - items
+      additionalProperties: false
+    KoperasiCategory:
+      type: string
+      enum:
+        - uniform
+        - badge_class_major
+        - badge_name
+        - badge_logo
+        - tie_attribute
+        - stationery
+        - other
+    KoperasiStatus:
+      type: string
+      enum:
+        - draft
+        - waiting_payment
+        - ready_pickup
+        - partial_pickup
+        - picked_up
+        - cancelled
+    PaymentMethodChoice:
+      type: string
+      enum:
+        - cash
+        - transfer
+      default: cash
+      description: "`cash` = Cash at Counter, `transfer` = Bank Transfer (counter verification without file upload)"
 security:
   - odooSession: []
 x-staging-deployment:

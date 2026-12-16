@@ -1,62 +1,26 @@
-# School Cooperative API Documentation
+# School Cooperative API Documentation (`school_koperasi` `19.0.1.3.0`)
 
-Folder ini disiapkan untuk dokumentasi kontrak API dan panduan integrasi frontend Vue.js dengan modul School Cooperative pada Odoo 19 Community.
+Folder ini berisi kontrak API resmi modul **School Cooperative (`school_koperasi`)** pada Odoo 19 Community untuk integrasi frontend Vue.js.
 
-## Current Status
+## Kontrak Canonical
 
-<badge color="warning">Pending Official API Contract</badge>
+- Backend: addon Odoo `school_koperasi`.
+- Versi addon staging aktif: `19.0.1.3.0` (terintegrasi dengan `school_academy 19.0.1.16.1` & `school_library 19.0.1.2.1`).
+- OpenAPI: [`openapi.yaml`](openapi.yaml), versi `19.0.1.3.0` (`23` paths).
+- SHA-256: `1654d16573980d2a6d9d2264fa63d8026959372d49474af0f246004b3e2bfcb7`.
+- Status: **DEPLOYED TO STAGING** (`https://sizing-prodigy-canister.ngrok-free.dev`).
 
-OpenAPI resmi untuk modul Cooperative belum tersedia di folder ini.
+## Fitur Utama
 
-Oleh karena itu, integrasi frontend dengan backend Cooperative belum boleh dilakukan berdasarkan asumsi atau menggunakan endpoint dari modul lain.
-
-## Planned Documentation Structure
-
-```text
-cooperative/
-├── README.md
-└── openapi.yaml
-```
-
-File `openapi.yaml` akan ditambahkan setelah tim backend menyediakan kontrak API resmi yang telah disepakati.
-
-## Implementation Restrictions
-
-Sebelum kontrak API resmi tersedia:
-
-1. Jangan membuat endpoint API berdasarkan asumsi.
-2. Jangan menggunakan endpoint Academy atau Library sebagai pengganti API Cooperative.
-3. Jangan mengarang request body, response schema, maupun parameter.
-4. Jangan menghubungkan halaman frontend ke endpoint yang belum dikonfirmasi.
-5. Jangan menganggap endpoint yang tercantum pada OpenAPI gabungan lama sebagai endpoint aktif.
-6. Jangan menggunakan mock data sebagai bukti bahwa integrasi backend sudah berhasil.
-
-## Required Backend Handoff
-
-Sebelum integrasi frontend dimulai, tim backend perlu menyediakan:
-
-- OpenAPI Specification resmi.
-- Daftar endpoint yang telah diimplementasikan.
-- Struktur request dan response.
-- Informasi autentikasi dan otorisasi.
-- Daftar role dan hak akses.
-- Mekanisme CSRF untuk operasi mutasi.
-- Contoh respons API.
-- Informasi server atau staging untuk pengujian.
+- Katalog produk (`/api/v1/koperasi/catalog`, `/api/v1/koperasi/products`, `/api/v1/koperasi/products/{id}/image`)
+- Pemesanan siswa & konfirmasi/pembatalan (`/api/v1/koperasi/orders`)
+- Invoice & unduh PDF (`/api/v1/koperasi/orders/{id}/invoice/pdf`, `/api/v1/koperasi/invoices/{id}/pdf`)
+- Pembayaran, pickup/validasi stok, dan preorder.
 
 ## Integration Status
 
 | Requirement | Status |
 |---|---|
-| Official OpenAPI | Pending |
-| API endpoint documentation | Pending |
-| Authentication and authorization | Pending |
-| Request and response schema | Pending |
-| Frontend integration | Not started |
-| End-to-end testing | Pending |
-
-## Update Policy
-
-README ini harus diperbarui setelah tim backend menyerahkan kontrak API resmi.
-
-Setiap perubahan kontrak harus disinkronkan dengan OpenAPI dan dikonfirmasi sebelum digunakan dalam implementasi frontend.
+| Official OpenAPI | Available (`openapi.yaml` `19.0.1.3.0`) |
+| Staging Deployment | Deployed (`19.0.1.3.0`, live `200 OK`) |
+| Frontend Module | Implemented (`src/modules/cooperative/`) |

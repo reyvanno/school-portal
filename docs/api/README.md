@@ -8,16 +8,18 @@ Dokumentasi dipisahkan berdasarkan modul backend agar implementasi frontend meng
 
 | Module | Documentation | Status |
 |---|---|---|
-| Academy | `./academy/` | Dokumentasi tersedia |
-| Library | `./library/` | Dokumentasi tersedia |
-| Cooperative | `./cooperative/` | Menunggu kontrak resmi |
+| Academy | `./academy/` | Dokumentasi tersedia (`19.0.1.16.1`, OpenAPI `2.11.0-academy.p1p2p3p4p5.koperasi.1`) |
+| Library | `./library/` | Dokumentasi tersedia (`19.0.1.2.1`, OpenAPI `2.1.0`) |
+| Cooperative | `./cooperative/` | Dokumentasi tersedia (`19.0.1.3.0`, OpenAPI `19.0.1.3.0`) |
 
-## UAT dan kandidat kontrak terbaru
+## Status Deployment Staging 3 Modul
 
-- Evidence backend Academy/Library 30 November 2026 berada di [`../uat/`](../uat/README.md); status Vue/browser tetap NOT_VERIFIED.
-- Academy canonical saat ini adalah OpenAPI 2.4.0 di [`academy/openapi.yaml`](academy/openapi.yaml). Ini kandidat clone-only, bukan bukti deployment staging.
+- Ketiga modul telah diintegrasikan dan dideploy ke staging (`https://sizing-prodigy-canister.ngrok-free.dev`, PostgreSQL 16.16):
+  - **Academy:** `19.0.1.16.1` — [`academy/openapi.yaml`](academy/openapi.yaml) (`2.11.0-academy.p1p2p3p4p5.koperasi.1`)
+  - **Library:** `19.0.1.2.1` — [`library/openapi.yaml`](library/openapi.yaml) (`2.1.0`)
+  - **Cooperative:** `19.0.1.3.0` — [`cooperative/openapi.yaml`](cooperative/openapi.yaml) (`19.0.1.3.0`)
 - Kandidat lama tetap di [`candidates/`](candidates/README.md) untuk provenance; jangan gunakan sebagai kontrak aktif Academy.
-- Status clone, staging, dan runtime harus dibaca terpisah pada README/integration-notes tiap modul.
+- Status clone, staging, dan runtime tetap dibaca terpisah pada README/integration-notes tiap modul.
 
 ## Documentation Structure
 

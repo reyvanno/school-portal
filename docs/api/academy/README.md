@@ -3,16 +3,16 @@
 ## Kontrak canonical
 
 - Backend: addon Odoo `school_academy`.
-- Versi addon staging aktif: `19.0.1.16.0` (PostgreSQL 16.16, P1–P5 deployed).
-- OpenAPI: [`openapi.yaml`](openapi.yaml), versi `2.10.0-academy.p1p2p3p4p5.1`.
-- SHA-256: `abcd3422e584a4d86731533bc71da8926200ae1f2d08fe6adc50443eb3214cad`.
-- Status: **DEPLOYED TO STAGING** (P1 biodata & foto profil, P2 jadwal satu tahun ajaran, P3 detail riwayat kehadiran siswa, P4 pengelolaan tugas & lampiran materi/preview, P5 gradebook & regrade).
+- Versi addon staging aktif: `19.0.1.16.1` (PostgreSQL 16.16, P1–P5 + integrasi Library & Koperasi deployed).
+- OpenAPI: [`openapi.yaml`](openapi.yaml), versi `2.11.0-academy.p1p2p3p4p5.koperasi.1`.
+- SHA-256: `4ebcfc37bf9be56173417802506c06c0b178529d3d96775f59e4116fa5a0f665`.
+- Status: **DEPLOYED TO STAGING** (P1 biodata & foto profil, P2 jadwal satu tahun ajaran, P3 detail riwayat kehadiran siswa, P4 pengelolaan tugas & lampiran materi/preview, P5 gradebook & regrade, serta integrasi master siswa & tagihan bersama Library & Koperasi).
 
 `openapi.yaml` adalah satu-satunya kontrak Academy yang dipakai untuk implementasi frontend. Periksa `x-implementation-status`, `x-roles`, `x-data-scope`, `x-csrf-required`, dan deskripsi pada operasi.
 
 ## Status deployment
 
-Rilis P1–P5 (`school_academy 19.0.1.16.0`, OpenAPI `2.10.0-academy.p1p2p3p4p5.1`) telah dideploy ke staging (`https://sizing-prodigy-canister.ngrok-free.dev`). Catatan migrasi PG16 & rilis P1–P3 sebelumnya tercatat di [`handoff/ACADEMY_P1_P2_P3_STAGING_DEPLOYMENT_RESULT.md`](handoff/ACADEMY_P1_P2_P3_STAGING_DEPLOYMENT_RESULT.md).
+Rilis terintegrasi (`school_academy 19.0.1.16.1`, OpenAPI `2.11.0-academy.p1p2p3p4p5.koperasi.1`) telah dideploy ke staging (`https://sizing-prodigy-canister.ngrok-free.dev`). Catatan migrasi PG16 & rilis P1–P3 sebelumnya tercatat di [`handoff/ACADEMY_P1_P2_P3_STAGING_DEPLOYMENT_RESULT.md`](handoff/ACADEMY_P1_P2_P3_STAGING_DEPLOYMENT_RESULT.md).
 
 ## Dokumen
 
